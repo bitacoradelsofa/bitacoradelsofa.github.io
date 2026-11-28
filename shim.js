@@ -79,3 +79,5 @@ const dictObj=makeDict(),ttsObj=makeTts();
 window.claude={use:name=>new Promise(res=>setTimeout(()=>{if(name==='dictation')res(dictObj);else if(name==='sample')res(sample());else if(name==='tts')res(ttsObj);else if(name==='room'){connect();res(room)}else res(null)},0))};
 BS.offClaude=true;
 })();
+
+;addEventListener("hashchange",function(){if(/[#&]r=/.test(location.hash))location.reload();});
