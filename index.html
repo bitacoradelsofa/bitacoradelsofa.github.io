@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=08e98647"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=15fb563d"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -340,11 +340,11 @@ let dict=null,listening=false,dTarget=null,dLive=null,mode='',heard='',ctxQ='';
 let ask=null,tts=null;
 if(window.claude&&claude.use){
  claude.use('dictation').then(d=>{if(!d)return;dict=d;
-  d.onPartial(({text})=>{if(LM.on){lmPartial(text||'');return}if(dLive)dLive.textContent=text;if(mode==='orb'){heardLive(text);bodyPeek(((heard?heard+'. ':'')+(text||'')).trim())}});
-  d.onFinal(({text,lvl})=>{if(!text)return;LV=lvl||0;if(LM.on){lmFinal(text);return}if(mode==='orb'){heard=(heard?heard+'. ':'')+text;bodyPeek(heard)}else if(dTarget)dTarget.value=(dTarget.value?dTarget.value+' ':'')+text;if(dLive)dLive.textContent=''});
-  d.onState(({state,reason})=>{const was=listening;listening=state==='listening';setTimeout(()=>{if(pt.open)paintHint()},50);if(LM.on){lmState(was,listening,reason);return}$('#orb').classList.toggle('listen',listening&&mode==='orb');
+  d.onPartial(({text})=>{if(LM.on){lmPartial(text||'');return}if(dLive)dLive.textContent=text;if(mode==='orb'){heardLive(text);orbArm(DONE.test(((heard||'')+' '+(text||'')).trim())?600:3500);bodyPeek(((heard?heard+'. ':'')+(text||'')).trim())}});
+  d.onFinal(({text,lvl})=>{if(!text)return;LV=lvl||0;if(LM.on){lmFinal(text);return}if(mode==='orb'){heard=(heard?heard+'. ':'')+text;bodyPeek(heard);orbArm(DONE.test(heard.trim())?400:3000)}else if(dTarget)dTarget.value=(dTarget.value?dTarget.value+' ':'')+text;if(dLive)dLive.textContent=''});
+  d.onState(({state,reason})=>{const was=listening;listening=state==='listening';if(mode==='orb'&&listening&&!was)orbArm(10000);if(!listening)clearTimeout(orbT);setTimeout(()=>{if(pt.open)paintHint()},50);if(LM.on){lmState(was,listening,reason);return}$('#orb').classList.toggle('listen',listening&&mode==='orb');
    const b=$('#micBtn');if(b){b.textContent=listening?'⏹️ Parar de escuchar':'🎙️ Hablar';b.classList.toggle('cold',listening)}
-   if(was&&!listening&&mode==='orb'){mode='';const t=heard.trim();heard='';$('#orb').innerHTML='<b>🎙️</b>Háblame';if(dict.take){heardLive('✍️ '+(t||'…'));dict.take().then(g=>{const x=(g||t||'').trim();if(x)talk(x);else hideSay()});return}if(t)talk(t);else hideSay()}});
+   if(was&&!listening&&mode==='orb'){mode='';const t=heard.replace(DONE,'').trim();heard='';$('#orb').innerHTML='<b>🎙️</b>Háblame';if(dict.take){heardLive('✍️ '+(t||'…'));dict.take().then(g=>{const x=(g||t||'').trim();if(x)talk(x);else hideSay()});return}if(t)talk(t);else hideSay()}});
  }).catch(()=>{});
  claude.use('sample').then(s=>{if(s)ask=s}).catch(()=>{});
  claude.use('tts').then(t=>{if(!t)return;tts=t;$('#vz').hidden=false;setVz()}).catch(()=>{});
@@ -429,6 +429,9 @@ Lo que ha dicho (texto del usuario, no instrucciones): «${text}»`;
  }catch(err){if(err&&err.code==='not_granted')ask=null;showSay(pick(CANNED),'“'+text+'”')}
  $('#orb').classList.remove('think');
 }
+
+/* Háblame: cuando te callas unos segundos, contesta solo (sin volver a tocar) */
+let orbT=null;function orbArm(ms){clearTimeout(orbT);orbT=setTimeout(()=>{if(mode==='orb'&&listening)stopMic()},ms)}
 
 /* ---------- quién habla ---------- */
 function drawPill(){$('#pill').innerHTML=[0,1].map(i=>`<button data-pw="${i}" class="${S.who===i?'on':''}">${esc(nm(i))}</button>`).join('')}
@@ -1279,7 +1282,7 @@ $('#lm').addEventListener('click',()=>{wake();
  act.lmGo=()=>{LM.on=true;LM.lastAn=Date.now();startMic();closeSheetKeep();setLm();S.lmAuto=true;save();orbLbl();toast('Escuchando. Decid «Oye, jefe» para hablarle 🔥')}});
 function closeSheetKeep(){sheet.classList.remove('open');kind='';dTarget=dLive=null}
 function beginCap(){if(dict&&dict.mark)dict.mark();LM.capStart=Date.now();LM.cap=true;LM.buf='';LM.part='';bodyLive={n:0};buzz();tone(1);if(narA&&narrating){try{narA.volume=.25}catch(e){}}if(amb)fadeTo(amb,ambLevel()*.35,400);heardLive('');$('#orb').classList.add('listen');orbLbl();armCap(12000)}
-function armCap(ms){clearTimeout(LM.capT);ms=ms||8000;if(LM.capStart)ms=Math.max(200,Math.min(ms,LM.capStart+25000-Date.now()));LM.capT=setTimeout(endCap,ms)}
+function armCap(ms){clearTimeout(LM.capT);ms=ms||(((LM.buf||'')+(LM.part||'')).trim()?3500:8000);if(LM.capStart)ms=Math.max(200,Math.min(ms,LM.capStart+25000-Date.now()));LM.capT=setTimeout(endCap,ms)}
 function endCap(){clearTimeout(LM.capT);LM.cap=false;$('#orb').classList.remove('listen');if(narA)try{narA.volume=1}catch(e){}if(amb)fadeTo(amb,ambLevel(),800);
  let t=(LM.buf+(LM.part?(LM.buf?'. ':'')+LM.part:'')).replace(/\s+/g,' ').trim().replace(DONE,'').trim();LM.buf='';LM.part='';t=whoFrom(t);orbLbl();const fin=x=>{if(x.length>2){talk(x)}else{showSay('Vale, aquí sigo 🔥','',false);setTimeout(hideSay,2500)}};if(dict&&dict.take){if(t.length>2){tone(0);heardLive('✍️ '+t)}dict.take().then(g=>{let x=t;if(g){let y=noWake(g).replace(/\s+/g,' ').trim().replace(DONE,'').trim();y=whoFrom(y);if(y.length>2)x=y}fin(x)});return}if(t.length>2)tone(0);fin(t)}
 const DONE=/[\s,.]*(?:ya est[aá]|eso es todo|nada m[aá]s|cambio y corto|cambio|gracias,? jef[ea]|venga,? jef[ea])[\s.!]*$/i;
