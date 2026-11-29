@@ -1,8 +1,8 @@
 /* Bitácora del Sofá: todo guardado en el dispositivo para usarla sin wifi */
-const APP='bs-app-v1',MEDIA='bs-media';
+const APP='bs-app-v2',MEDIA='bs-media';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-const keyOf=r=>{const u=new URL(r.url);u.search='';u.hash='';return u.href};
+const keyOf=r=>{const u=new URL(r.url);u.hash='';if(r.mode==='navigate'||/\/(media|vosk)\//.test(u.pathname)||!/[?&]v=/.test(u.search))u.search='';return u.href};
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
  if(/\/(media|vosk)\//.test(u.pathname)){e.respondWith(media(r));return}
  
