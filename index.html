@@ -212,8 +212,43 @@ body.tele .hint{display:none}
 .carta{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:110px;height:160px;border-radius:12px;background:#fbf6ea;color:var(--c);border:3px solid var(--c);box-shadow:0 10px 24px #0008;margin:6px auto}.carta b{font-size:30px}.carta span{font-size:40px}.carta small{font-size:12px;opacity:.8}
 .cpair{display:flex;align-items:center;justify-content:center;gap:12px}.cpair>span{font-size:28px}
 .halves{position:absolute;left:0;right:0;bottom:0;height:34%;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;z-index:2;touch-action:none;user-select:none}.halves>div{border-radius:18px;background:#ffffff12;border:2px solid #ffffff22;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:clamp(18px,3vw,28px);color:#fff;transition:background .08s}.halves>div.on{background:#ff8a3d66;border-color:#ff8a3d}.halves small{font-size:12px;opacity:.6;font-weight:400}
+
+/* ---- pantalla limpia ---- */
+.bot .mid{position:relative}
+.bot .pill{position:absolute;right:calc(100% + 12px);bottom:10px;gap:5px}
+.bot .pill button{min-height:32px;padding:5px 12px;font-size:13px}
+
+.top{justify-content:space-between;background:linear-gradient(#0d0a0fbb,transparent);padding:10px 14px 26px}
+.top h1{font-size:15px;opacity:.55;font-weight:600}
+.tbar{display:flex;gap:8px;align-items:center}
+.tb{background:#0d0a0f99;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #ffffff1f;color:#f3e4cf;border-radius:999px;padding:8px 14px;font-size:14px;min-height:38px}
+.tb.ic{width:40px;padding:0;font-size:18px;display:grid;place-items:center}
+.tb.on,.tb[aria-expanded="true"]{background:#ff8a3d;color:#1a0f06;border-color:#ff8a3d}
+#lm.rec{background:#e5484d;color:#fff;border-color:#e5484d}
+.bot{display:flex;align-items:flex-end;justify-content:center;position:relative;background:linear-gradient(transparent,#0d0a0fcc 60%);padding-top:30px}
+.bot .mid{margin-bottom:4px}
+.bot .act{position:absolute;right:14px;bottom:max(16px,env(safe-area-inset-bottom))}
+.orb{width:92px;height:92px;font-size:14px}
+.pan{position:fixed;z-index:70;background:#120c0ff2;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff1a;border-radius:18px;padding:12px 14px 14px;box-shadow:0 18px 60px #000a;opacity:0;pointer-events:none;transform:translateY(-6px) scale(.98);transition:opacity .2s,transform .2s;max-width:min(92vw,460px);max-height:76vh;overflow:auto}
+.pan.on{opacity:1;pointer-events:auto;transform:none}
+#pScene,#pMenu{top:58px;right:14px}
+#pAct{right:14px;bottom:76px;transform:translateY(6px) scale(.98)}
+#pAct.on{transform:none}
+.pan h4{margin:10px 2px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f3e4cf88;font-weight:700}
+.pan h4:first-child{margin-top:2px}
+.pg{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px}
+.pg+.pg{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff12}
+#pAct .dock{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:min(86vw,400px)}
+#pAct .dock button{min-height:72px;font-size:13.5px}
+#pAct .dock .side{min-width:0;background:#ffffff12}
+.top{flex-wrap:nowrap}.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}.tbar{flex:none}
+@media(max-width:560px){.top h1{font-size:13px}#lm{padding:7px 11px;font-size:13px}#pScene,#pMenu{left:10px;right:10px;max-width:none}#pAct{left:10px;right:10px;max-width:none}#pAct .dock{width:auto}}
+.ui.idle .top,.ui.idle .bot .act{opacity:0;transition:opacity 1.2s}
+.ui.idle .orb{opacity:.35;transition:opacity 1.2s;box-shadow:none}
+.ui.idle #lm{opacity:1}
+.ui.idle .top{opacity:1;background:none}.ui.idle .top h1,.ui.idle #bScene,.ui.idle #bMenu{opacity:0;transition:opacity 1.2s}
 #phones.on{background:#2e7d32}.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.qr{text-align:center}.qrbox{background:#fff;border-radius:12px;padding:8px;max-width:240px;margin:8px auto}.qrbox svg{width:100%;height:auto;display:block}
-body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando #orb,body.mando video{display:none!important}
+body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando #orb,body.mando video,body.mando .tbar,body.mando .act,body.mando .pan,body.mando .pill{display:none!important}
 #mando{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 0%,#2a1a10,#0b0806 70%);color:#f3e9dc;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow:auto;font-size:16px}
 #mando .mtop b{font-size:20px;display:block}#mando .mtop small{opacity:.6}#mando button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:16px}
 #mando .mmic{background:#ff8a3d;color:#1a0f06;font-weight:800;font-size:22px;min-height:120px}#mando .mlmb{background:#ffffff14;width:100%}#mando .mheard{opacity:.7;min-height:20px;font-size:14px}
@@ -226,50 +261,64 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 <div class="vig" id="vig"></div>
 <div id="body" role="status"><div id="bbox"></div><div id="blab"></div></div>
 <div id="gate"><h2>Bitácora del Sofá</h2><p class="sub" style="font-size:18px">Ponte cómodo, baja la luz y sube el volumen.</p><div id="gateBtns" style="display:flex;flex-direction:column;gap:4px;width:min(90vw,360px)"></div></div>
-<div class="hint" id="hint">toca el fondo para esconder o sacar los botones</div>
+<div class="hint" id="hint">toca la pantalla para esconder o sacar los botones</div>
 <div class="say" id="say" aria-live="polite"></div>
 <div id="choices"></div>
 <div class="scene" id="scene"></div>
 <div class="ui" id="ui">
  <div class="top">
   <h1>Bitácora del Sofá</h1>
-  <div class="chips"><button class="chip" data-amb="fuego">🔥 Hoguera</button>
-  <button class="chip" data-amb="espacio">🌌 Espacio</button>
-  <button class="chip" data-amb="nieve">❄️ Nevada</button>
-  <button class="chip" data-amb="navidad">🎡 Feria de invierno</button>
-  <button class="chip" data-amb="lluvia">🌧️ Lluvia</button>
-  <button class="chip" data-amb="club">🎷 Club de jazz</button>
-  <button class="chip" data-amb="oeste">🤠 Taberna del oeste</button>
-  <button class="chip" id="snd">🔊 Sonido</button>
-  <button class="chip" id="nr">🎙️ Narrador</button>
-  <button class="chip" id="subt">💬 Subtítulos: no</button>
-  <button class="chip" id="offb">📥 Preparar sin wifi</button>
-  <button class="chip" id="phones">📱 Conectar móvil</button>
-  <button class="chip" id="tv">📺 Modo tele</button>
-  <button class="chip" id="lm">🎧 Escucha: no</button>
-  <button class="chip" id="nomus">🎵 Música del fondo: sí</button>
-  <button class="chip" id="sorp">🎲 Escena sorpresa: no</button>
-  <button class="chip" id="wh">💭 Susurros</button>
-  <button class="chip" id="vz" hidden>🔈 Voz del compi</button>
-  <button class="chip" id="vzm">🗣️ Voz: IA</button>
-  <button class="chip" id="calmBtn">🌊 Calma</button></div>
+  <div class="tbar">
+   <button class="chip tb" id="lm">🎧 Escucha: no</button>
+   <button class="tb ic" id="bScene" aria-label="Escena" title="Escena">🌄</button>
+   <button class="tb ic" id="bMenu" aria-label="Ajustes" title="Ajustes">☰</button>
+  </div>
  </div>
  <div class="bot">
   <div class="mid">
    <div class="pill" id="pill"></div>
    <button class="orb" id="orb" aria-label="Háblame"><b>🎙️</b>Háblame</button>
-   <button class="side" id="dicho"><b>😂</b>¡Lo ha dicho!</button>
   </div>
-  <div class="dock">
+  <button class="tb act" id="bAct">✨ Actividades</button>
+ </div>
+</div>
+<div class="pan" id="pScene">
+ <h4>Escena</h4>
+ <div class="pg"><button class="chip" data-amb="fuego">🔥 Hoguera</button>
+  <button class="chip" data-amb="espacio">🌌 Espacio</button>
+  <button class="chip" data-amb="nieve">❄️ Nevada</button>
+  <button class="chip" data-amb="lluvia">🌧️ Lluvia</button>
+  <button class="chip" data-amb="club">🎷 Club de jazz</button>
+  <button class="chip" data-amb="oeste">🤠 Taberna del oeste</button></div>
+ <div class="pg"><button class="chip" id="sorp">🎲 Escena sorpresa: no</button></div>
+</div>
+<div class="pan" id="pMenu">
+ <h4>Sonido</h4>
+ <div class="pg"><button class="chip" id="snd">🔊 Sonido</button>
+  <button class="chip" id="nomus">🎵 Música del fondo: sí</button>
+  <button class="chip" id="nr">🎙️ Narrador</button>
+  <button class="chip" id="vz" hidden>🔈 Voz del compi</button>
+  <button class="chip" id="vzm">🗣️ Voz: IA</button>
+  <button class="chip" id="subt">💬 Subtítulos: no</button></div>
+ <h4>El compi</h4>
+ <div class="pg"><button class="chip" id="wh">💭 Susurros</button>
+  <button class="chip" id="calmBtn">🌊 Calma</button></div>
+ <h4>Conexión y pantalla</h4>
+ <div class="pg chips"><button class="chip" id="offb">📥 Preparar sin wifi</button>
+  <button class="chip" id="phones">📱 Conectar móvil</button>
+  <button class="chip" id="tv">📺 Modo tele</button></div>
+</div>
+<div class="pan" id="pAct">
+ <div class="dock">
+   <button data-open="pinta"><b>🎨</b>Pinta</button>
+   <button data-open="misiones"><b>🧪</b>Juegos y retos</button>
+   <button data-open="apuestas"><b>🎰</b>Apuestas</button>
+   <button data-open="historias"><b>📖</b>Historias</button>
+   <button data-open="musica"><b>🎶</b>Música</button>
    <button data-open="cuerpo"><b>🫀</b>Cuerpo</button>
    <button data-open="medir"><b>📊</b>Medidores</button>
-   <button data-open="historias"><b>📖</b>Historias</button>
-   <button data-open="misiones"><b>🧪</b>Laboratorio</button>
-   <button data-open="apuestas"><b>🎰</b>Apuestas</button>
-   <button data-open="pinta"><b>🎨</b>Pinta</button>
-   <button data-open="musica"><b>🎶</b>Música</button>
-   <button data-open="replay"><b>📼</b>Replay</button>
-  </div>
+   <button data-open="replay"><b>📼</b>La noche</button>
+   <button class="side" id="dicho"><b>😂</b>¡Lo ha dicho!</button>
  </div>
 </div>
 <section class="sheet" id="sheet" aria-live="polite"></section>
@@ -312,8 +361,9 @@ const METERS=[
  {k:'temp',q:'🌡️ ¿Qué temperatura notas?',o:[['🥶','helado'],['❄️','fresco'],['😌','normal'],['🔥','calor'],['🌋','lava']]},
  {k:'espeso',q:'🥤 Espesómetro',o:[['💧','agua'],['🥛','normal'],['🍦','cremoso'],['🍯','espeso'],['🧱','cemento']]}
 ];
-const AMB={navidad:'una feria navideña de invierno, de noche, con noria y carrusel iluminados, mucha niebla y nevando',fuego:'la hoguera',espacio:'un viaje lento entre las estrellas',nieve:'un pueblo de montaña enterrado en nieve, de noche, nevando bajo una farola',lluvia:'un coche parado en el tráfico de una ciudad china llena de neones, de noche y diluviando',club:'un club de jazz privado y en penumbra, con sillones rojos, una cantante en un mini escenario y un whisky con hielo en la mano',oeste:'un saloon del lejano oeste de madrugada, con chimenea, velas, vaqueros jugando al póker y luz tenue'};
-const SCENE={navidad:'🎡 Feria de invierno',fuego:'🔥 Junto a la hoguera',espacio:'🌌 Viaje espacial',nieve:'❄️ Nevada',lluvia:'🌧️ Lluvia de neón',club:'🎷 Club de jazz',oeste:'🤠 Taberna del oeste'};
+const AMB={fuego:'la hoguera',espacio:'un viaje lento entre las estrellas',nieve:'un pueblo de montaña enterrado en nieve, de noche, nevando bajo una farola',lluvia:'un coche parado en el tráfico de una ciudad china llena de neones, de noche y diluviando',club:'un club de jazz privado y en penumbra, con sillones rojos, una cantante en un mini escenario y un whisky con hielo en la mano',oeste:'un saloon del lejano oeste de madrugada, con chimenea, velas, vaqueros jugando al póker y luz tenue'};
+const SCENE={fuego:'🔥 Junto a la hoguera',espacio:'🌌 Viaje espacial',nieve:'❄️ Nevada',lluvia:'🌧️ Lluvia de neón',club:'🎷 Club de jazz',oeste:'🤠 Taberna del oeste'};
+if(S.amb&&!(S.amb in AMB)){S.amb='fuego';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const PERSONA={club:'el barman de un club de jazz clandestino, elegante y socarrón',oeste:'el tabernero de una vieja taberna del lejano oeste, con mucha sorna'};
 const WHISPERS={
  any:['¿Notas algo en el cuerpo ahora mismo?','¿Qué es lo más bonito de la pantalla?','El jazz, en una palabra.','Si este momento fuera una comida…','¿De qué color es esto que sentís?','¿Qué notas en las manos?','Si el sofá pudiera hablar, ¿qué diría?','¿Algún detalle del juego que nunca habías visto?','¿Cuánto tiempo creéis que lleváis? Sin mirar.','¿Qué os apetece comer? Específico.','¿Qué canción describe a tu colega ahora?','Si pudieras teletransportarte ahora mismo…'],
@@ -325,7 +375,7 @@ const WHISPERS={
  oeste:['Un forastero acaba de entrar en la taberna… ¿cómo es?','¿Cómo se llama vuestro caballo?','El tabernero os pregunta de dónde venís. ¿Qué le decís?','¿Qué se bebe en esta taberna?']};
 const NAR={fuego_intro:'Acercaos al fuego… Esta noche, nadie tiene prisa.',fuego_1:'Cerrad los ojos un momento… y escuchad cómo cruje la leña. ¿Qué notáis en la cara?',fuego_2:'Mirad la llama más alta… no apartéis la vista. ¿Qué forma tiene?',fuego_3:'Respirad hondo… El calor sube por las manos. ¿Hasta dónde llega?',
  m_fin1:'La música se apaga, poco a poco… ¿A dónde os ha llevado?',m_fin2:'Volved despacio… Contadme. ¿Qué habéis visto?',m_fin3:'Ya está… Respirad. ¿Qué os ha hecho sentir?',
- navidad_intro:'Las luces de la feria se encienden entre la niebla… Huele a castañas asadas. Y la nieve cruje bajo vuestros pies.',navidad_1:'Mirad la noria… ¿A quién os gustaría llevar ahí arriba esta noche?',navidad_2:'Escuchad la nieve bajo los pies… ¿A qué os recuerda este olor a castañas y a chocolate caliente?',
+
  nieve_intro:'Fuera nieva… y el mundo se ha quedado en silencio.',nieve_1:'Escuchad el viento… ¿Notáis el frío en las orejas?',nieve_2:'Seguid un solo copo con la mirada… hasta que desaparezca. ¿A dónde ha ido?',
  lluvia_intro:'Llueve sobre el cristal… y aquí dentro, estáis a salvo.',lluvia_1:'Elegid una gota… y seguidla hasta abajo. ¿Qué os ha hecho sentir?',lluvia_2:'Escuchad la lluvia… ¿A qué os recuerda?',
  club_intro:'Bienvenidos al club… La mesa del fondo es vuestra.',club_1:'El pianista acaba de mirar hacia vuestra mesa… ¿Qué os quiere decir?',club_2:'Cerrad los ojos… ¿Qué se bebe esta noche en el club?',
@@ -333,7 +383,7 @@ const NAR={fuego_intro:'Acercaos al fuego… Esta noche, nadie tiene prisa.',fue
  espacio_intro:'Flotáis entre las estrellas… Aquí arriba, el tiempo no existe.',espacio_1:'Elegid una estrella… y miradla fijamente. ¿De qué color es en realidad?',espacio_2:'Si pudierais mandar un mensaje a la Tierra ahora mismo… ¿qué diríais?',
  any_1:'Quedaos quietos… y notad vuestro cuerpo. ¿Dónde está el calor ahora mismo?',any_2:'Mirad a vuestro compañero… ¿Qué animal sería esta noche?',any_3:'Escuchad la música… ¿A qué lugar os lleva?',nubes_1:'Mirad las nubes… sin hablar. Cada uno, en silencio, elige una forma.',nubes_2:'Ahora, por turnos… ¿Qué habéis visto?',capsula:'Anoche os dejasteis un mensaje… Ya podéis abrirlo.',calma:'Inspira despacio… y suelta. Todo está bien. Esto pasa… y estáis en casa.'};
 Object.assign(NAR,{"g_1": "Si este sofá tuviera nombre y apellidos… ¿cómo se llamaría?", "g_2": "Mirad vuestras manos un momento… ¿Son vuestras de verdad?", "g_3": "¿Qué es lo último que os ha hecho reír… y por qué ha sido tan gracioso?", "g_4": "Respirad hondo… ¿A qué huele ahora mismo la habitación?", "g_5": "Si pudierais meteros dentro del videojuego… ¿qué personaje seríais?", "g_6": "Cerrad los ojos diez segundos… ¿Qué colores veis?", "g_7": "Si pudierais comer cualquier cosa del mundo ahora mismo… ¿qué sería? Sed muy concretos.", "g_8": "Mirad a vuestro compañero… ¿Qué está pensando? Adivinadlo.", "g_9": "Poneos la mano en el pecho… ¿Notáis el corazón? ¿Va rápido o despacio?", "g_10": "Si esta noche fuera una película… ¿cómo se llamaría?", "g_11": "¿Qué parte de vuestro cuerpo está más relajada ahora mismo?", "g_12": "Escuchad el silencio entre canción y canción… ¿Qué hay ahí?", "g_13": "Si pudierais mandar un mensaje a vuestro yo de hace diez años… ¿qué le diríais?", "g_14": "¿Cuál ha sido la mejor jugada de la noche? Defendedla como si fuera arte.", "g_15": "Si vuestro compañero fuera un instrumento… ¿cuál sería?", "g_16": "Tocad la tela del sofá… Describídsela a alguien que nunca ha tocado nada.", "g_17": "Inventad una palabra nueva… para lo que sentís ahora mismo.", "g_18": "Si esta habitación flotase en el espacio… ¿hacia dónde iría?", "g_19": "¿Qué canción pondríais ahora mismo… para que todo fuera perfecto?", "g_20": "Mirad la pantalla… y elegid un detalle en el que nunca os habíais fijado.", "g_21": "¿Qué pesa más ahora mismo… vuestra cabeza o vuestros pies?", "g_22": "Si el tiempo fuera un líquido… ¿a qué velocidad está cayendo ahora?", "g_23": "¿Qué haríais si ahora mismo se fuera la luz… y solo quedara la música?", "g_24": "De todo lo que ha pasado esta noche… ¿qué momento os gustaría guardar en un tarro?"});
-const MEDIA_OK=['navidad','fuego','nieve','lluvia','club','oeste','espacio'];
+const MEDIA_OK=['fuego','nieve','lluvia','club','oeste','espacio'];
 const CANNED=['Apuntado 📝','Eso queda en la bitácora 😌','Guardado para mañana 😂','Anotado, crack','Hecho. Seguid a lo vuestro 🔥'];
 
 /* ---------- capacidades ---------- */
@@ -1224,7 +1274,7 @@ vid.addEventListener('playing',()=>{vidOK=true;vid.classList.add('on')});
 vid.addEventListener('error',()=>{vidOK=false;vid.classList.remove('on')});
 const AMBF={lluvia:.75},ambLevel=()=>{if(S.snd===false)return 0;const k=amb&&amb.src?(Object.keys(AMBF).find(x=>amb.src.includes('/'+x+'.mp3')||amb.src.includes('/'+x+'_'))):null;return (narrating?.13:.42)*(k?AMBF[k]:1)};
 function fadeTo(a,v,ms){if(!a)return;const s=a.volume,t0=Date.now();clearInterval(a._f);a._f=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/ms);try{a.volume=Math.max(0,Math.min(1,s+(v-s)*k))}catch(e){}if(k>=1){clearInterval(a._f);if(v===0&&a!==amb)a.pause()}},50)}
-const AUDV={club:'2',oeste:'',navidad:''};function ambSrc(a){return a in AUDV?'media/a/'+a+'_'+(S.nomus?'s':'m')+AUDV[a]+'.mp3':'media/'+a+'.mp3'}
+const AUDV={club:'2',oeste:''};function ambSrc(a){return a in AUDV?'media/a/'+a+'_'+(S.nomus?'s':'m')+AUDV[a]+'.mp3':'media/'+a+'.mp3'}
 function setMedia(a){if(MANDO)return;if(!MEDIA_OK.includes(a))return;vid.classList.remove('on');vidOK=false;vid.src='media/'+a+'.mp4';vid.play().catch(()=>{});
  if(!unlocked)return;const old=amb,n=new Audio(ambSrc(a));n.loop=true;n.volume=0;amb=n;n.play().then(()=>fadeTo(n,ambLevel(),2500)).catch(()=>{});if(old)fadeTo(old,0,2000)}
 function playClip(url,onEnd){if(!unlocked||S.nr===false){onEnd&&onEnd();return}
@@ -1260,7 +1310,7 @@ Inventa UNA pregunta corta, original y sorprendente para lanzarles ahora: que le
  }catch(err){if(err&&err.code==='not_granted')ask=null}}
 
 /* ---------- cambiar de escena hablando ---------- */
-const SCW=[['navidad',/navidad|navideñ|feria|mercadillo|noria|carrusel|winter/],['fuego',/fuego|hoguera|chimenea|fogata|lumbre/],['nieve',/nieve|nevada|invierno|nevando/],['lluvia',/lluvia|llueve|lloviendo/],['club',/club|jazz|blues|saxo|swing/],['oeste',/oeste|taberna|saloon|western|vaquer|cowboy|forajid/],['espacio',/espacio|estrellas|galaxia|cosmos|universo|nave/]];
+const SCW=[['fuego',/fuego|hoguera|chimenea|fogata|lumbre/],['nieve',/nieve|nevada|invierno|nevando/],['lluvia',/lluvia|llueve|lloviendo/],['club',/club|jazz|blues|saxo|swing/],['oeste',/oeste|taberna|saloon|western|vaquer|cowboy|forajid/],['espacio',/espacio|estrellas|galaxia|cosmos|universo|nave/]];
 const SCV=/vuelve|volvamos|volver|vamos|ll[eé]va(me|nos)|pon(me|nos)?\b|cambia|quiero|queremos|me siento|nos sentimos|estoy en|estamos en|parece|esto es|suena a|me lleva|nos lleva|transporta|teletransporta|m[eé]te(me|nos)/;
 function localScene(t){t=t.toLowerCase();if(!SCV.test(t))return null;const m=SCW.filter(([,r])=>r.test(t));return m.length===1?m[0][0]:(m.length?m[m.length-1][0]:null)}
 /* ---------- el cuerpo al instante: palabras clave ---------- */
@@ -1623,7 +1673,7 @@ $('#nomus').addEventListener('click',()=>{S.nomus=!S.nomus;save();setNomus();if(
 setNomus();
 
 /* ---------- arrastrar la fila de botones de arriba ---------- */
-(()=>{const c=document.querySelector('.chips');if(!c)return;let d=null,moved=false;
+(()=>{const c=null;if(!c)return;let d=null,moved=false;
  c.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;d={x:e.clientX,s:c.scrollLeft,id:e.pointerId};moved=false});
  addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x;if(Math.abs(dx)>4){moved=true;c.classList.add('drag');c.scrollLeft=d.s-dx}});
  addEventListener('pointerup',()=>{if(d){d=null;setTimeout(()=>c.classList.remove('drag'),0)}});
@@ -1744,8 +1794,20 @@ const cv=$('#c'),cx=cv.getContext('2d');let W=0,H=0,P=[],drawn='',lastT=performa
 function rs(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);drawn=''}
 addEventListener('resize',rs);rs();
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-cv.addEventListener('click',()=>{if(kind)return closeSheet();wake();$('#ui').classList.toggle('hide');$('#hint').style.opacity=0});
+cv.addEventListener('click',e=>{if(e.__pan)return;if(kind)return closeSheet();wake();$('#ui').classList.toggle('hide');$('#hint').style.opacity=0});
 setTimeout(()=>$('#hint').style.opacity=0,7000);
+/* ---- pantalla limpia: paneles y desvanecido ---- */
+(()=>{const P={bScene:'pScene',bMenu:'pMenu',bAct:'pAct'};
+ const close=except=>{let any=false;Object.entries(P).forEach(([b,p])=>{if(p===except)return;if($('#'+p).classList.contains('on'))any=true;$('#'+p).classList.remove('on');$('#'+b).setAttribute('aria-expanded','false')});return any};
+ Object.entries(P).forEach(([b,p])=>$('#'+b).addEventListener('click',e=>{e.stopPropagation();const on=!$('#'+p).classList.contains('on');close(p);$('#'+p).classList.toggle('on',on);$('#'+b).setAttribute('aria-expanded',on?'true':'false');poke()}));
+ document.addEventListener('click',e=>{if(!e.target.closest('.pan')&&!e.target.closest('.tb')&&close())e.__pan=1},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ document.querySelectorAll('#pScene [data-amb]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>close(),250)));
+ document.querySelectorAll('#pAct [data-open], #pAct #dicho').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>close(),50)));
+ let it=null;const ui=$('#ui');
+ function poke(){ui.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>{if(document.querySelector('.pan.on')||document.querySelector('.sheet.open'))return poke();ui.classList.add('idle')},12000)}
+ ['pointermove','pointerdown','keydown','touchstart','wheel'].forEach(ev=>document.addEventListener(ev,poke,{passive:true}));poke();
+ window.__panClose=close})();
 const R=Math.random;
 function fire(dt,now,fresh){if(fresh)P=[];
  cx.globalCompositeOperation='source-over';cx.fillStyle='#0b0606';cx.fillRect(0,0,W,H);
