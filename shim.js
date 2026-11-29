@@ -29,7 +29,7 @@ function getRoom(){let {r,k}=hashParams();if(r&&k&&/^[A-Z0-9]{6}$/.test(r)){try{
  BS.off={
   list:async()=>{let r;try{r=await fetch('files.json',{cache:'no-store'})}catch(e){r=await caches.match(abs('files.json'))}return r.json()},
   status:async(filter)=>{let L=await BS.off.list();if(filter)L=L.filter(x=>filter.test(x[0]));const c=await caches.open(C);let have=0,tot=0,n=0;for(const [p,s] of L){tot+=s;if(await c.match(abs(p))){have+=s;n++}}return{have,tot,n,all:L.length}},
-  core:async()=>{const c=await caches.open('bs-app-v2');const here=location.href.split('#')[0].split('?')[0];const L=[here,abs('./'),abs('index.html'),abs('shim.js'),abs('mqtt.min.js'),abs('qrcode.js'),abs('config.js'),abs('jsqr.js'),abs('manifest.webmanifest'),abs('icon-180.png'),abs('icon-192.png'),abs('icon-512.png'),abs('files.json'),...[...document.scripts].map(x=>x.src).filter(x=>x&&x.startsWith(location.origin))];
+  core:async()=>{const c=await caches.open('bs-app-v2');const here=location.href.split('#')[0].split('?')[0];const L=[here,abs('./'),abs('index.html'),abs('shim.js'),abs('mqtt.min.js'),abs('qrcode.js'),abs('config.js'),abs('jsqr.js'),abs('lame.min.js'),abs('manifest.webmanifest'),abs('icon-180.png'),abs('icon-192.png'),abs('icon-512.png'),abs('files.json'),...[...document.scripts].map(x=>x.src).filter(x=>x&&x.startsWith(location.origin))];
    for(const u of [...new Set(L)]){try{const r=await fetch(u,{cache:'no-store'});if(r.ok&&r.status===200)await c.put(u,r)}catch(e){}}},
   download:async(onP,filter,stop)=>{await BS.off.core();let L=await BS.off.list();if(filter)L=L.filter(x=>filter.test(x[0]));const c=await caches.open(C);let have=0,tot=0;L.forEach(x=>tot+=x[1]);
    for(const [p,s] of L){if(stop&&stop())return false;const u=abs(p);if(!(await c.match(u))){let ok=false;for(let t=0;t<3&&!ok;t++){try{const r=await fetch(u,{cache:'no-store'});if(r.ok&&r.status===200){await c.put(u,r);ok=true}}catch(e){await new Promise(z=>setTimeout(z,1500))}}if(!ok)throw new Error('No se pudo bajar '+p)}have+=s;onP&&onP(have,tot)}return true},
@@ -121,6 +121,26 @@ function makeTts(){if(!window.speechSynthesis&&!BS.gkey())return null;let voice=
    if(/L16|pcm/i.test(mime)){const rate=+(mime.match(/rate=(\d+)/)||[0,24000])[1];const h=new DataView(new ArrayBuffer(44));const w=(o,s)=>[...s].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');h.setUint32(4,36+raw.length,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,raw.length,true);blob=new Blob([h.buffer,raw],{type:'audio/wav'})}else blob=new Blob([raw],{type:mime});
    const a=new Audio(URL.createObjectURL(blob));await new Promise(res=>{a.onended=res;a.onerror=res;a.play().catch(res)});return true}catch(e){}}gOff=Date.now()+120000;return false};
  return{speak:async t=>{if(BS.ttsMode()!=='local'&&await gem(t))return;if(window.speechSynthesis)await local(t)}}}
+/* ---------- Groq (Whisper large-v3-turbo): el oído bueno, gratis ---------- */
+BS.qkey=()=>{try{return localStorage.getItem('bs_groq')||''}catch(e){return''}};BS.setQkey=k=>{try{localStorage.setItem('bs_groq',k)}catch(e){}};
+BS.qPrompt=()=>{let n=['Chaves','Isra'];try{const s=JSON.parse(localStorage.getItem('bitacora-sofa-v1')||'{}');if(Array.isArray(s.names)&&s.names.length===2)n=s.names}catch(e){}return n[0]+' e '+n[1]+', dos colegas charlando de noche en el sofá. Oye, jefe.'};
+let lameP=null;const loadLame=()=>lameP||(lameP=new Promise((res,rej)=>{if(window.lamejs)return res();const s=document.createElement('script');s.src='lame.min.js';s.onload=res;s.onerror=()=>{lameP=null;rej()};document.head.appendChild(s)}));
+function toMp3(parts){let mx=0;parts.forEach(p=>{for(let i=0;i<p.length;i++){const a=Math.abs(p[i]);if(a>mx)mx=a}});const g=mx>0?Math.min(10,.9/mx):1;
+ const enc=new lamejs.Mp3Encoder(1,16000,32),out=[];
+ for(const p of parts){const s=new Int16Array(p.length);for(let i=0;i<p.length;i++){const v=Math.max(-1,Math.min(1,p[i]*g));s[i]=v<0?v*32768:v*32767}for(let i=0;i<s.length;i+=1152){const b=enc.encodeBuffer(s.subarray(i,i+1152));if(b.length)out.push(new Uint8Array(b))}}
+ const e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'})}
+/* Whisper se inventa frases en los silencios (créditos de subtítulos de YouTube…): fuera */
+const HALL=/amara\.org|subt[ií]tul(?:os|ado)\s+(?:realizad|por|cread|hech)|suscr[ií]b|gracias por ver|gracias por (?:su|tu) atenci|^[\s.…,¡!¿?-]*$|^(?:mm+|eh+|ah+)[.…]*$/i;
+BS.qBytes=0;BS.qReq=0;
+BS.groq=async parts=>{const key=BS.qkey();if(!key||BS.qBusy>Date.now())return null;try{await loadLame()}catch(e){return null}
+ const blob=toMp3(parts),fd=new FormData();fd.append('model','whisper-large-v3-turbo');fd.append('language','es');fd.append('temperature','0');fd.append('response_format','verbose_json');fd.append('prompt',BS.qPrompt());fd.append('file',blob,'a.mp3');
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);BS.qBytes+=blob.size;BS.qReq++;
+ try{const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:fd,signal:ac.signal});
+  if(r.status===429){BS.qBusy=Date.now()+(+r.headers.get('retry-after')||30)*1000;return null}if(r.status===401){BS.qBad=true;return null}if(!r.ok)return null;
+  const j=await r.json(),P=BS.qPrompt().toLowerCase();
+  const segs=Array.isArray(j.segments)?j.segments.filter(s=>!(s.no_speech_prob>.6&&s.avg_logprob<-.7)&&!HALL.test(String(s.text).trim())&&String(s.text).trim().toLowerCase()!==P):null;
+  const t=(segs?segs.map(s=>s.text).join(' '):String(j.text||'')).replace(/\s+/g,' ').trim();
+  return(!t||HALL.test(t)||t.toLowerCase()===P)?'':t}catch(e){return null}finally{clearTimeout(tm)}};
 /* ---------- oído Gemini (graba + transcribe; funciona en iPhone) ---------- */
 function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return null;
  let want=false,stream=null,ac=null,src=null,proc=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle';
@@ -140,7 +160,7 @@ function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMe
    const j=await r.json();let t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim().replace(/^["«“]|["»”]$/g,'').trim();
    if(!t||t==='-'||/^[-–.\s]*$/.test(t)||/^\[?(m[uú]sica|ruido|silencio|risas?)\]?\.?$/i.test(t))return'';return t}
   throw{code:'busy'}};
- BS.gTr=transcribe;
+ BS.gemTr=transcribe;BS.gTr=async parts=>{if(BS.qkey()){const t=await BS.groq(parts);if(t!==null)return t}return transcribe(parts)};
  const flush=(final)=>{const parts=seg.slice();if(final){seg=null;interimSent=false}
   if(final){if(segMs<MIN_MS)return;busy++;queue=queue.then(()=>transcribe(parts)).then(t=>{if(t&&t!==lastF){lastF=t;cbF({text:t})}}).catch(e=>{if(e&&e.code==='nokey'){want=false;stopAll();setState('idle','not_granted')}}).finally(()=>busy--)}
   else{transcribe(parts).then(t=>{if(t&&seg)cbP({text:t})}).catch(()=>{})}};
@@ -162,16 +182,28 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='Mac
 BS.earMode=()=>{try{return localStorage.getItem('bs_ear')||'auto'}catch(e){return'auto'}};BS.setEar=m=>{try{localStorage.setItem('bs_ear',m)}catch(e){}};
 /* ---------- oído local (Vosk, sin internet ni límites) + Gemini solo para lo que se le dice al jefe ---------- */
 function makeVosk(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||typeof WebAssembly!=='object')return null;
- let want=false,stream=null,ac=null,src=null,proc=null,rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle',lastP='';
+ let want=false,stream=null,ac=null,src=null,proc=null,rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},cbA=null,state='idle',lastP='';
+ /* bloques para Groq: detector de voz propio (energía con suelo de ruido adaptable) */
+ let vFloor=.004,vOn=false,vLoud=0,vQuiet=0,seg=[],segMs=0,segPk=0,blk=[],blkMs=0,blkPk=0,blkV=[],idleMs=0,qQ=Promise.resolve(),wl=null;
+ const wake=async()=>{try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
+ document.addEventListener('visibilitychange',()=>{if(want&&document.visibilityState==='visible')wake()});
+ const flushBlk=()=>{if(!blk.length)return;const parts=blk,ms=blkMs,pk=blkPk,vt=blkV.join(' ').trim();blk=[];blkMs=0;blkPk=0;blkV=[];
+  if(!cbA)return;qQ=qQ.then(async()=>{const t=BS.qkey()?await BS.groq(parts):null;if(t)cbA({text:t,lvl:pk,ms});else if(t===null&&vt)cbA({text:vt,lvl:pk,ms,rough:true})})};
+ const vad=(x,rms,ms)=>{const thr=Math.max(.01,vFloor*3);const loud=rms>thr;
+  if(!vOn){if(!loud)vFloor=vFloor*.97+rms*.03;vLoud=loud?vLoud+ms:0;pre.push(x);preMs+=ms;while(preMs>450&&pre.length>1)preMs-=pre.shift().length/16;
+   if(vLoud>=150){vOn=true;seg=pre.slice();segMs=preMs;segPk=rms;pre=[];preMs=0;vQuiet=0}else{idleMs+=ms;if(blk.length&&(idleMs>4000||(blkMs>=3000&&idleMs>2500)))flushBlk()}return}
+  seg.push(x);segMs+=ms;if(rms>segPk)segPk=rms;vQuiet=loud?0:vQuiet+ms;
+  if(vQuiet>=700||segMs>20000){vOn=false;vLoud=0;idleMs=0;if(segMs-vQuiet>=300){blk.push(...seg);blkMs+=segMs;if(segPk>blkPk)blkPk=segPk}seg=[];segMs=0;if(blkMs>=10000)flushBlk()}};
+ let pre=[],preMs=0;
  const setState=(s,reason)=>{if(state===s)return;state=s;cbS({state:s,reason})};
  const SR=16000;let rate=48000,chunks=[],total=0,markAt=-1,peak=0,capPeak=0;
  let modelP=null;const loadModel=()=>{if(modelP)return modelP;modelP=new Promise((res,rej)=>{const go=()=>BS.off.model().then(u=>Vosk.createModel(u)).then(res,rej);if(window.Vosk)go();else{const s=document.createElement('script');s.src='vosk/vosk.js';s.onload=go;s.onerror=()=>rej(new Error('vosk'));document.head.appendChild(s)}});modelP.catch(()=>{modelP=null});return modelP};
  const down=b=>{const r=rate/SR,n=Math.floor(b.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*r),z=Math.min(b.length,Math.floor((i+1)*r));let s=0;for(let j=a;j<z;j++)s+=b[j];o[i]=s/Math.max(1,z-a)}return o};
  const onAudio=e=>{if(!want)return;const ib=e.inputBuffer,raw=ib.getChannelData(0);try{rec&&rec.acceptWaveform(ib)}catch(err){}
-  const x=down(raw);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const rms=Math.sqrt(s/x.length);if(rms>peak)peak=rms;if(markAt>=0&&rms>capPeak)capPeak=rms;
+  const x=down(raw);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const rms=Math.sqrt(s/x.length);if(rms>peak)peak=rms;vad(x,rms,x.length/16);if(markAt>=0&&rms>capPeak)capPeak=rms;
   chunks.push(x);total+=x.length;let keep=0;for(let i=chunks.length-1;i>=0;i--){keep+=chunks[i].length;if(keep>SR*45){chunks.splice(0,i);break}}};
  const stopAll=()=>{try{proc&&proc.disconnect()}catch(e){}try{src&&src.disconnect()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{rec&&rec.remove()}catch(e){}try{ac&&ac.close()}catch(e){}proc=src=stream=ac=rec=null};
- const api={engine:'vosk',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,lvl:()=>peak,
+ const api={engine:'vosk',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,onAccurate:f=>cbA=f,accurate:()=>!!(cbA&&BS.qkey()),lvl:()=>peak,
   mark:()=>{markAt=Math.max(0,total-SR*2);capPeak=0},capLvl:()=>capPeak,
   /* audio desde mark() hasta ahora → Gemini (texto fiel). null si no hay clave o falla: entonces vale el texto local */
   take:async()=>{if(markAt<0)return null;const from=markAt;markAt=-1;const key=BS.gkey();if(!key||!BS.gTr)return null;
@@ -185,10 +217,10 @@ function makeVosk(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserM
    if(!want){stopAll();return}
    rec=new model.KaldiRecognizer(rate);
    rec.on('partialresult',m=>{const t=(m.result&&m.result.partial||'').trim();if(t&&t!==lastP){lastP=t;cbP({text:t})}});
-   rec.on('result',m=>{const t=(m.result&&m.result.text||'').trim();lastP='';const l=peak;peak=0;if(t)cbF({text:t,lvl:l})});
+   rec.on('result',m=>{const t=(m.result&&m.result.text||'').trim();lastP='';const l=peak;peak=0;if(t){blkV.push(t);cbF({text:t,lvl:l})}});
    src=ac.createMediaStreamSource(stream);proc=ac.createScriptProcessor(4096,1,1);proc.onaudioprocess=onAudio;src.connect(proc);const z=ac.createGain();z.gain.value=0;proc.connect(z);z.connect(ac.destination);
-   stream.getTracks()[0].onended=()=>{if(want){want=false;stopAll();setState('idle','error')}};setState('listening')},
-  stop:async()=>{if(!want&&!stream)return;want=false;try{rec&&rec.retrieveFinalResult()}catch(e){}await new Promise(r=>setTimeout(r,450));stopAll();setState('idle','viewer_stopped')},
+   stream.getTracks()[0].onended=()=>{if(want){want=false;stopAll();setState('idle','error')}};wake();setState('listening')},
+  stop:async()=>{if(!want&&!stream)return;want=false;if(vOn&&segMs>300){blk.push(...seg);blkMs+=segMs}vOn=false;seg=[];segMs=0;flushBlk();try{wl&&wl.release()}catch(e){}wl=null;try{rec&&rec.retrieveFinalResult()}catch(e){}await new Promise(r=>setTimeout(r,450));stopAll();setState('idle','viewer_stopped')},
   preload:()=>loadModel().catch(()=>{})};
  return api}
 function pickDict(){const web=makeDict(),ear=makeEar(),vk=makeVosk(),m=BS.earMode(),phone=BS.role==='0'||BS.role==='1';

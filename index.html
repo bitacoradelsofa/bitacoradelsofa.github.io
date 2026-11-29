@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=ca7d3bae"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=cc40a840"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -390,6 +390,7 @@ let dict=null,listening=false,dTarget=null,dLive=null,mode='',heard='',ctxQ='';
 let ask=null,tts=null;
 if(window.claude&&claude.use){
  claude.use('dictation').then(d=>{if(!d)return;dict=d;
+  if(d.onAccurate)d.onAccurate(({text,lvl})=>accHeard(text,lvl));
   d.onPartial(({text})=>{if(LM.on){lmPartial(text||'');return}if(dLive)dLive.textContent=text;if(mode==='orb'){heardLive(text);orbArm(DONE.test(((heard||'')+' '+(text||'')).trim())?600:3500);bodyPeek(((heard?heard+'. ':'')+(text||'')).trim())}});
   d.onFinal(({text,lvl})=>{if(!text)return;LV=lvl||0;if(LM.on){lmFinal(text);return}if(mode==='orb'){heard=(heard?heard+'. ':'')+text;bodyPeek(heard);orbArm(DONE.test(heard.trim())?400:3000)}else if(dTarget)dTarget.value=(dTarget.value?dTarget.value+' ':'')+text;if(dLive)dLive.textContent=''});
   d.onState(({state,reason})=>{const was=listening;listening=state==='listening';if(mode==='orb'&&listening&&!was)orbArm(10000);if(!listening)clearTimeout(orbT);setTimeout(()=>{if(pt.open)paintHint()},50);if(LM.on){lmState(was,listening,reason);return}$('#orb').classList.toggle('listen',listening&&mode==='orb');
@@ -1348,11 +1349,13 @@ function lmPartial(t){if(LM.cap){LM.part=t;bodyPeek((LM.buf?LM.buf+'. ':'')+t);i
  const m=wakeAt(t);if(m){beginCap();LM.part=t.slice(m.e);if(LM.part.trim())heardLive(LM.part)}}
 /* escucha de fondo: si en la charla alguien describe una sensación con una parte del cuerpo, sale el cuerpo (sin «oye jefe») */
 const bodyRecent={};
+function accHeard(t,lvl){t=String(t||'').trim();if(!t)return;if(typeof LV!=='undefined')LV=lvl||LV;addHeard(t);if(!(typeof MANDO!=='undefined'&&MANDO)&&!LM.cap)bodyFromHeard(t,S.who)}
+function fastBody(t){if(typeof rEmit==='function')rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:typeof LV!=='undefined'?LV:0,fast:1})}
 function bodyFromHeard(t,who){if(!t||!S.cur)return;t=fixNames(t);if(wakeAt(t))return;const BM=bodyMentions(t);if(!BM.length)return;const now=Date.now(),w=(who===0||who===1)?who:S.who;
- const nw=BM.filter(lb=>{const k=w+'|'+lb[0]+'|'+lb[1];if(bodyRecent[k]&&now-bodyRecent[k]<45000)return false;bodyRecent[k]=now;return true});if(!nw.length)return;
+ const nw=BM.filter(lb=>{const k=lb[0]+'|'+lb[1];if(bodyRecent[k]&&now-bodyRecent[k]<45000)return false;bodyRecent[k]=now;return true});if(!nw.length)return;
  nw.forEach(lb=>{const e=add({type:'talk',who:w,text:String(t).slice(0,240)});e.x=ZONES[lb[0]][0];e.y=ZONES[lb[0]][1];e.s=lb[1];e.zona=lb[0];e.side=lb[2];e.tipo='cuerpo';e.auto=1;save();share(e)});
  if(!busyUI())bodyQ(nw)}
-function lmFinal(t){addHeard(t);if(LM.cap){LM.buf+=(LM.buf?'. ':'')+noWake(t);bodyPeek(LM.buf);LM.part='';armCap(DONE.test(LM.buf.trim())?600:0);return}
+function lmFinal(t){if(!(dict&&dict.accurate&&dict.accurate()))addHeard(t);else if(typeof MANDO!=='undefined'&&MANDO&&!LM.cap&&!wakeAt(t))fastBody(t);if(LM.cap){LM.buf+=(LM.buf?'. ':'')+noWake(t);bodyPeek(LM.buf);LM.part='';armCap(DONE.test(LM.buf.trim())?600:0);return}
  const m=wakeAt(t);if(m){beginCap();const rest=t.slice(m.e).trim();if(rest){LM.buf=rest;bodyPeek(rest);armCap()}}else if(!(typeof MANDO!=='undefined'&&MANDO))bodyFromHeard(t,S.who)}
 function lmState(was,now,reason){setLm();orbLbl();if(now){LM.fails=0;if(LM.capNext){LM.capNext=false;beginCap()}return}
  if(!was||!LM.on)return;if(LM.cap)endCap();
@@ -1691,8 +1694,12 @@ function offSheet(){openSheet('off',`<h2>📥 Usar la Bitácora sin wifi</h2><p 
  BS.off.status().then(st=>{show(st.have,st.tot);if(st.have>=st.tot)go.style.display='none'}).catch(()=>{tx.textContent='No puedo mirar lo guardado en este navegador.'});
  go.onclick=async()=>{if(offRun)return;offRun=true;go.textContent='⏳ Descargando… (no cierres la página)';try{await BS.off.download(show);go.style.display='none';offLbl()}catch(e){tx.textContent='⚠️ Se ha cortado: '+(e.message||e)+'. Dale otra vez y sigue donde se quedó.';go.textContent='🔁 Seguir descargando'}offRun=false}}
 $('#offb').addEventListener('click',offSheet);setTimeout(offLbl,2500);
-function keySheet(){openSheet('key',`<h2>🔑 IA de la Bitácora</h2><p class="sub">Fuera de Claude, la IA (charlar con el jefe, Pinta, teorías, teléfono escacharrado…) usa <b>Google Gemini</b>, que es gratis. Pega aquí tu clave de <b>aistudio.google.com/apikey</b>. Se guarda solo en este navegador.</p><input id="gk" type="password" placeholder="AIza…" style="width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ffffff33;background:#0006;color:inherit"><button class="big" data-a="gksave" style="margin-top:12px">Guardar</button>`);act.gksave=()=>{const v=$('#gk').value.trim();if(v.length<20){toast('Esa clave parece incompleta');return}BS.setGkey(v);toast('Guardada. Recargando…');setTimeout(()=>location.reload(),800)}}
-if(!MANDO&&window.BS&&!BS.gkey()){const kb=document.createElement('button');kb.className='chip on';kb.textContent='🔑 Activar IA';kb.onclick=keySheet;const c=document.querySelector('.chips');if(c)c.prepend(kb)}
+function keySheet(){const g=BS.gkey(),q=BS.qkey(),inp='width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ffffff33;background:#0006;color:inherit;margin-top:6px';openSheet('key',`<h2>🔑 Claves de la IA</h2><p class="sub">Se guardan solo en este ordenador. Los móviles las reciben solos al escanear el QR.</p>
+<p style="margin-top:14px"><b>🎧 Groq</b> ${q?'✅':'⚠️ falta'} <span class="sub">— el oído bueno: entiende lo que decís toda la noche. Gratis en <b>console.groq.com</b> → API Keys.</span></p><input id="qk" type="password" placeholder="${q?'(guardada) pega otra para cambiarla':'gsk_…'}" style="${inp}">
+<p style="margin-top:14px"><b>🧠 Gemini</b> ${g?'✅':'⚠️ falta'} <span class="sub">— el compi, Pinta, momentos… Gratis en <b>aistudio.google.com/apikey</b>.</span></p><input id="gk" type="password" placeholder="${g?'(guardada) pega otra para cambiarla':'AIza… o AQ.…'}" style="${inp}">
+<button class="big" data-a="gksave" style="margin-top:14px">Guardar</button>`);
+act.gksave=()=>{const a=$('#gk').value.trim(),b=$('#qk').value.trim();if(!a&&!b){toast('Pega al menos una clave');return}if(a&&a.length<20){toast('La de Gemini parece incompleta');return}if(b&&!/^gsk_[A-Za-z0-9]{20,}$/.test(b)){toast('La de Groq empieza por gsk_ y es más larga');return}if(a)BS.setGkey(a);if(b)BS.setQkey(b);toast('Guardado. Recargando…');setTimeout(()=>location.reload(),800)}}
+if(!MANDO&&window.BS){const kb=document.createElement('button');kb.id='keyb';const lb=()=>{const g=!!BS.gkey(),q=!!BS.qkey();kb.className='chip'+(g&&q?'':' on');kb.textContent=g&&q?'🔑 Claves ✅':'🔑 Activar IA'+(g&&!q?' (falta Groq)':'')};lb();kb.onclick=keySheet;const c=document.querySelector('.chips');if(c)c.prepend(kb)}
 /* ---------- escena sorpresa ---------- */
 var ambT=Date.now(),sorpNext=(30+Math.random()*10)*60000;
 function setSorp(){const b=$('#sorp');if(b){b.textContent='🎲 Escena sorpresa: '+(S.sorp?'sí':'no');b.classList.toggle('on',!!S.sorp)}}
@@ -1719,14 +1726,14 @@ function hostHooks(){if(MANDO||!room)return;
   if(pend){clearTimeout(pend.tm);const q=pend.d;pend=null;lastT={t:now,text:q.text,lvl:q.lvl};doTalk(q)}
   pend={d,tm:setTimeout(()=>{const q=pend.d;pend=null;lastT={t:Date.now(),text:q.text,lvl:q.lvl};doTalk(q)},phones[0]&&phones[1]?2000:0)}});
  const recent=[];
- room.on('heard',d=>{if(!d||typeof d.x!=='string'||!d.x.trim()||!(d.p===0||d.p===1))return;const now=Date.now(),lvl=+d.lvl||0;while(recent.length&&now-recent[0].t>8000)recent.shift();
+ room.on('heard',d=>{if(!d||typeof d.x!=='string'||!d.x.trim()||!(d.p===0||d.p===1))return;if(d.fast){bodyFromHeard(d.x,d.p);return}const now=Date.now(),lvl=+d.lvl||0;while(recent.length&&now-recent[0].t>8000)recent.shift();
   const r=recent.find(r=>same(r.x,d.x));if(r){if(r.pend&&lvl>r.lvl){r.lvl=lvl;r.p=d.p;r.x=d.x}return}
   const it={t:now,x:d.x,p:d.p,lvl,pend:true};recent.push(it);
   setTimeout(()=>{it.pend=false;addHeard(it.x,it.p);bodyFromHeard(it.x,it.p)},phones[0]&&phones[1]?1500:0)});
  room.on('press',d=>{if(!d||!(d.p===0||d.p===1))return;const h=remoteKeys.cb;if(h)h(d.p,!!d.down,d)});
  room.on('pick',d=>{if(d&&remoteKeys.pick&&d.id===remoteKeys.pick.id&&d.p===remoteKeys.pick.p)remoteKeys.pick.cb(String(d.v))});
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
- room.on('hello',()=>{rEmit('ui',rUI);rEmit('names',{names:S.names});if(window.BS&&BS.gkey())rEmit('gk',{k:BS.gkey()})});
+ room.on('hello',()=>{rEmit('ui',rUI);rEmit('names',{names:S.names});if(window.BS&&(BS.gkey()||BS.qkey()))rEmit('gk',{k:BS.gkey(),q:BS.qkey()})});
  room.on('cmd',d=>{if(!d)return;if(d.open==='mano')manoSheet();else if(d.open==='apuestas')betSheet();else if(d.open==='pinta')paintOpen()});
  room.onPeers(ps=>{phones=[0,1].map(p=>(ps||[]).some(x=>x&&x.presence&&x.presence.mando===p));const oye=(ps||[]).some(x=>x&&x.presence&&x.presence.oye);if(oye!==PH){PH=oye;window.PH=oye;
    if(oye){if(LM.on){LM.on=false;if(LM.cap)endCap();stopMic()}toast('📱 Ahora os escuchan los móviles; el ordenador deja de escuchar')}
@@ -1754,7 +1761,7 @@ function mandoBoot(){document.body.classList.add('mando');S.snd=false;unlocked=f
  const offL=()=>BS.off.status(/^vosk\//).then(st=>{el.querySelector('.moff').textContent=st.have>=st.tot?'✅ Oído guardado en el móvil: ya no gasta datos'+(BS.ios&&!BS.standalone?' · 📲 ábrela desde la pantalla de inicio para que el iPhone no lo borre':''):'📥 La primera vez el oído baja 44 MB (mejor con wifi)'}).catch(()=>{});offL();setInterval(offL,15000);
  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>rEmit('cmd',{open:b.dataset.q}));
  const mo=new MutationObserver(()=>{el.querySelector('.mmic').innerHTML=$('#orb').innerHTML.replace(/<br>/g,' ');el.querySelector('.mlmb').textContent=LM.on&&!listening?'👆 Toca para empezar a escuchar':$('#lm').textContent});mo.observe($('#orb'),{childList:true,subtree:true,characterData:true});mo.observe($('#lm'),{childList:true,subtree:true,characterData:true});
- if(room){room.presence({mando:MP,oye:false});let oyeP=false;setInterval(()=>{const o=!!(LM.on&&listening);if(o!==oyeP){oyeP=o;room.presence({mando:MP,oye:o})}},1200);room.on('ui',d=>{if(d)mandoUI(d)});room.on('gk',d=>{if(d&&typeof d.k==='string'&&d.k.length>=20&&d.k.length<200&&d.k!==BS.gkey()){BS.setGkey(d.k);toast('🔑 IA activada desde el ordenador')}});room.on('names',d=>{if(d&&Array.isArray(d.names)&&d.names.length===2){S.names=d.names.map(x=>String(x).slice(0,20));save();setName()}});
+ if(room){room.presence({mando:MP,oye:false});let oyeP=false;setInterval(()=>{const o=!!(LM.on&&listening);if(o!==oyeP){oyeP=o;room.presence({mando:MP,oye:o})}},1200);room.on('ui',d=>{if(d)mandoUI(d)});room.on('gk',d=>{if(!d)return;let ch=false;if(typeof d.k==='string'&&d.k.length>=20&&d.k.length<200&&d.k!==BS.gkey()){BS.setGkey(d.k);ch=true}if(typeof d.q==='string'&&/^gsk_/.test(d.q)&&d.q.length<200&&d.q!==BS.qkey()){BS.setQkey(d.q);ch=true}if(ch)toast('🔑 Claves activadas desde el ordenador')});room.on('names',d=>{if(d&&Array.isArray(d.names)&&d.names.length===2){S.names=d.names.map(x=>String(x).slice(0,20));save();setName()}});
   const st=()=>{el.querySelector('.mst').textContent=BS.connected()?'Conectado a la sala '+BS.room.r+' ✅':'Conectando…'};setInterval(st,1500);rEmit('hello',{p:MP})}
  S.who=MP;
  /* el móvil escucha por defecto: basta un toque (el iPhone exige tocar para abrir el micro) */
