@@ -351,7 +351,7 @@ if(window.claude&&claude.use){
  }).catch(()=>{});
 }
 let teleHere=false;
-function startMic(){if(!dict||listening)return;try{dict.start().catch(()=>{mode='';$('#orb').innerHTML='<b>🎙️</b>Háblame';toast('El micro no ha arrancado')})}catch(e){}}
+function startMic(){if(!dict||listening)return;try{dict.start().catch(e=>{mode='';$('#orb').innerHTML='<b>🎙️</b>Háblame';toast(e&&e.message&&/clave/.test(e.message)?'🔑 Falta activar la IA (o conecta este móvil por QR)':(e&&e.code==='not_granted'?'🎙️ Dale permiso al micro en el navegador':'El micro no ha arrancado'))})}catch(e){}}
 function stopMic(){if(dict&&listening){try{dict.stop().catch(()=>{})}catch(e){}}}
 
 /* ---------- la brasa que escucha ---------- */
@@ -1603,7 +1603,7 @@ function hostHooks(){if(MANDO||!room)return;
  room.on('press',d=>{if(!d||!(d.p===0||d.p===1))return;const h=remoteKeys.cb;if(h)h(d.p,!!d.down,d)});
  room.on('pick',d=>{if(d&&remoteKeys.pick&&d.id===remoteKeys.pick.id&&d.p===remoteKeys.pick.p)remoteKeys.pick.cb(String(d.v))});
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
- room.on('hello',()=>{rEmit('ui',rUI);rEmit('names',{names:S.names})});
+ room.on('hello',()=>{rEmit('ui',rUI);rEmit('names',{names:S.names});if(window.BS&&BS.gkey())rEmit('gk',{k:BS.gkey()})});
  room.on('cmd',d=>{if(!d)return;if(d.open==='mano')manoSheet();else if(d.open==='apuestas')betSheet();else if(d.open==='pinta')paintOpen()});
  room.onPeers(ps=>{phones=[0,1].map(p=>(ps||[]).some(x=>x&&x.presence&&x.presence.mando===p));const b=$('#phones');if(b){const n=phones.filter(Boolean).length;b.textContent=n?`📱 ${n} móvil${n>1?'es':''}`:'📱 Conectar móvil';b.classList.toggle('on',n>0)}});
  rEmit('names',{names:S.names})}
@@ -1618,13 +1618,15 @@ const _halves=typeof halves==='function'?halves:null;
 var mUI={mode:"idle"};
 function mandoBoot(){document.body.classList.add('mando');S.snd=false;unlocked=false;try{vid.pause();vid.removeAttribute('src')}catch(e){}
  const el=document.createElement('div');el.id='mando';el.innerHTML=`<div class="mtop"><b>📱 Mando de <span class="mname"></span></b><small class="mst">Conectando…</small></div>
- <button class="mmic">🎙️ Háblame</button><div class="mlm"><button class="mlmb">🎧 Escucha continua: no</button></div><div class="mheard"></div>
+ <button class="mmic">🎙️ Háblame</button><div class="mlm"><button class="mlmb">🎧 Escucha continua: no</button></div><div class="mheard"></div><div class="mlm"><button class="mearb"></button></div>
  <div class="mgame"></div><div class="mquick"><button data-q="mano">🤜🤛 Duelos</button><button data-q="apuestas">🎰 Apuestas</button><button data-q="pinta">🎨 Pinta</button></div>`;document.body.appendChild(el);
  const setName=()=>{el.querySelector('.mname').textContent=nm(MP)};setName();
  el.querySelector('.mmic').onclick=()=>{$('#orb').click()};el.querySelector('.mlmb').onclick=()=>{$('#lm').click()};
+ const earL=()=>{const e=BS.earEngine();el.querySelector('.mearb').textContent='👂 Oído: '+(e==='gemini'?'IA (graba y transcribe)':'del navegador')+(BS.earMode()==='auto'?' · auto':'')};earL();
+ el.querySelector('.mearb').onclick=()=>{const e=BS.earEngine();BS.setEar(e==='gemini'?'web':'gemini');toast('Cambiando de oído…');setTimeout(()=>location.reload(),600)};
  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>rEmit('cmd',{open:b.dataset.q}));
  const mo=new MutationObserver(()=>{el.querySelector('.mmic').innerHTML=$('#orb').innerHTML.replace(/<br>/g,' ');el.querySelector('.mlmb').textContent=$('#lm').textContent});mo.observe($('#orb'),{childList:true,subtree:true,characterData:true});mo.observe($('#lm'),{childList:true,subtree:true,characterData:true});
- if(room){room.presence({mando:MP});room.on('ui',d=>{if(d)mandoUI(d)});room.on('names',d=>{if(d&&Array.isArray(d.names)&&d.names.length===2){S.names=d.names.map(x=>String(x).slice(0,20));save();setName()}});
+ if(room){room.presence({mando:MP});room.on('ui',d=>{if(d)mandoUI(d)});room.on('gk',d=>{if(d&&typeof d.k==='string'&&d.k.length>=20&&d.k.length<200&&d.k!==BS.gkey()){BS.setGkey(d.k);toast('🔑 IA activada desde el ordenador')}});room.on('names',d=>{if(d&&Array.isArray(d.names)&&d.names.length===2){S.names=d.names.map(x=>String(x).slice(0,20));save();setName()}});
   const st=()=>{el.querySelector('.mst').textContent=BS.connected()?'Conectado a la sala '+BS.room.r+' ✅':'Conectando…'};setInterval(st,1500);rEmit('hello',{p:MP})}
  S.who=MP}
 function mandoUI(d){mUI=d;const g=$('#mando .mgame');if(!g)return;const mine=d.p==null||d.p===MP;

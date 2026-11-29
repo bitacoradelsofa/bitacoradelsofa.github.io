@@ -46,7 +46,7 @@ function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
   rec.onerror=e=>{lastReason=e.error==='not-allowed'||e.error==='service-not-allowed'?'not_granted':(e.error||'error');if(lastReason==='not_granted')want=false};
   rec.onend=()=>{if(want&&lastReason!=='not_granted'){try{rec.start();return}catch(e){}}setState('idle',want?lastReason:'viewer_stopped');want=false};
   rec.onstart=()=>{lastReason='stopped';setState('listening')}};
- return{onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,
+ return{engine:'web',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,
   start:()=>new Promise((res,rej)=>{try{if(!rec)mk();want=true;rec.start();res()}catch(e){if(String(e).includes('already'))res();else rej({code:'dismissed',message:String(e)})}}),
   stop:()=>new Promise(res=>{want=false;try{rec&&rec.stop()}catch(e){}setTimeout(res,300)})}}
 /* ---------- IA (Gemini) ---------- */
@@ -75,7 +75,49 @@ function makeTts(){if(!window.speechSynthesis&&!BS.gkey())return null;let voice=
    if(/L16|pcm/i.test(mime)){const rate=+(mime.match(/rate=(\d+)/)||[0,24000])[1];const h=new DataView(new ArrayBuffer(44));const w=(o,s)=>[...s].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');h.setUint32(4,36+raw.length,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,raw.length,true);blob=new Blob([h.buffer,raw],{type:'audio/wav'})}else blob=new Blob([raw],{type:mime});
    const a=new Audio(URL.createObjectURL(blob));await new Promise(res=>{a.onended=res;a.onerror=res;a.play().catch(res)});return true}catch(e){}}gOff=Date.now()+120000;return false};
  return{speak:async t=>{if(await gem(t))return;if(window.speechSynthesis)await local(t)}}}
-const dictObj=makeDict(),ttsObj=makeTts();
+/* ---------- oído Gemini (graba + transcribe; funciona en iPhone) ---------- */
+function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return null;
+ let want=false,stream=null,ac=null,src=null,proc=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle';
+ const setState=(s,reason)=>{if(state===s)return;state=s;cbS({state:s,reason})};
+ const SR=16000;let rate=48000,ring=[],ringLen=0,seg=null,floor=.004,speakMs=0,quietMs=0,segMs=0,interimSent=false,busy=0,queue=Promise.resolve(),lastF='';
+ const PRE=.5,END_MS=900,MAX_MS=25000,MIN_MS=350;
+ const down=b=>{const r=rate/SR,n=Math.floor(b.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*r),z=Math.min(b.length,Math.floor((i+1)*r));let s=0;for(let j=a;j<z;j++)s+=b[j];o[i]=s/Math.max(1,z-a)}return o};
+ const wav=parts=>{let n=0;parts.forEach(p=>n+=p.length);const pk=new Float32Array(n);let o=0;parts.forEach(p=>{pk.set(p,o);o+=p.length});let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(pk[i]));const g=mx>0?Math.min(8,.9/mx):1;
+  const b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(p,s)=>{for(let i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,pk[i]*g));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Uint8Array(b)};
+ const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+ const EM=['gemini-flash-lite-latest','gemini-3.5-flash-lite','gemini-flash-latest','gemini-3.8-flash'];const ebad={};
+ const PROMPT='Transcribe literalmente, en español de España, lo que dice la persona que habla cerca del micrófono (registro coloquial, puede haber tacos, risas o frases a medias). Ignora música, la tele, una voz de narrador o locutor sonando de fondo y ruidos. Devuelve SOLO el texto transcrito, sin comillas ni comentarios. Si no hay habla clara de alguien cerca, devuelve exactamente: -';
+ const transcribe=async parts=>{const key=BS.gkey();if(!key)throw{code:'nokey'};const data=b64(wav(parts));
+  for(const m of EM.filter(m=>!(ebad[m]>Date.now()))){let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{inline_data:{mime_type:'audio/wav',data}},{text:PROMPT}]}],generationConfig:{temperature:0,maxOutputTokens:400,thinkingConfig:{thinkingBudget:0}}})})}catch(e){continue}
+   if(r.status===400){r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{inline_data:{mime_type:'audio/wav',data}},{text:PROMPT}]}],generationConfig:{temperature:0,maxOutputTokens:400}})}).catch(()=>null);if(!r)continue}
+   if(r.status===404){ebad[m]=Date.now()+864e5;continue}if(!r.ok){ebad[m]=Date.now()+(r.status===429?30000:15000);continue}
+   const j=await r.json();let t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim().replace(/^["«“]|["»”]$/g,'').trim();
+   if(!t||t==='-'||/^[-–.\s]*$/.test(t)||/^\[?(m[uú]sica|ruido|silencio|risas?)\]?\.?$/i.test(t))return'';return t}
+  throw{code:'busy'}};
+ const flush=(final)=>{const parts=seg.slice();if(final){seg=null;interimSent=false}
+  if(final){if(segMs<MIN_MS)return;busy++;queue=queue.then(()=>transcribe(parts)).then(t=>{if(t&&t!==lastF){lastF=t;cbF({text:t})}}).catch(e=>{if(e&&e.code==='nokey'){want=false;stopAll();setState('idle','not_granted')}}).finally(()=>busy--)}
+  else{transcribe(parts).then(t=>{if(t&&seg)cbP({text:t})}).catch(()=>{})}};
+ const onAudio=e=>{if(!want)return;const x=down(e.inputBuffer.getChannelData(0));const ms=x.length/SR*1000;let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const rms=Math.sqrt(s/x.length);
+  const thr=Math.max(.012,floor*3.2),loud=rms>thr;
+  if(!seg){if(!loud)floor=floor*.95+rms*.05;ring.push(x);ringLen+=x.length;while(ringLen-ring[0].length>SR*PRE){ringLen-=ring.shift().length}
+   speakMs=loud?speakMs+ms:0;if(speakMs>=120){seg=ring.slice();ring=[];ringLen=0;segMs=speakMs;quietMs=0;interimSent=false}return}
+  seg.push(x);segMs+=ms;quietMs=loud?0:quietMs+ms;
+  if(!interimSent&&segMs>2600&&quietMs<300){interimSent=true;flush(false)}
+  if(quietMs>=END_MS||segMs>=MAX_MS){speakMs=0;flush(true)}};
+ const stopAll=()=>{try{proc&&proc.disconnect()}catch(e){}try{src&&src.disconnect()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}proc=src=stream=ac=null;seg=null;ring=[];ringLen=0};
+ return{engine:'gemini',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,
+  start:async()=>{if(want&&stream)return;if(!BS.gkey())throw{code:'unavailable',message:'Falta la clave de IA'};want=true;
+   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){want=false;setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
+   ac=new (window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch(e){}rate=ac.sampleRate;src=ac.createMediaStreamSource(stream);proc=ac.createScriptProcessor(4096,1,1);proc.onaudioprocess=onAudio;src.connect(proc);const z=ac.createGain();z.gain.value=0;proc.connect(z);z.connect(ac.destination);
+   stream.getTracks()[0].onended=()=>{if(want){want=false;stopAll();setState('idle','error')}};setState('listening')},
+  stop:async()=>{const had=!!seg;if(had)flush(true);want=false;stopAll();await queue.catch(()=>{});setState('idle','viewer_stopped')}}}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+BS.earMode=()=>{try{return localStorage.getItem('bs_ear')||'auto'}catch(e){return'auto'}};BS.setEar=m=>{try{localStorage.setItem('bs_ear',m)}catch(e){}};
+function pickDict(){const web=makeDict(),ear=makeEar(),m=BS.earMode();if(!ear)return web;if(m==='web'&&web)return web;if(m==='gemini')return ear;
+ /* auto: en iPhone (cualquier navegador) o sin dictado del navegador → Gemini */ return(IOS||!web)?ear:web}
+BS.ios=IOS;
+const dictObj=pickDict(),ttsObj=makeTts();BS.earEngine=()=>dictObj&&dictObj.engine||'web';
 window.claude={use:name=>new Promise(res=>setTimeout(()=>{if(name==='dictation')res(dictObj);else if(name==='sample')res(sample());else if(name==='tts')res(ttsObj);else if(name==='room'){connect();res(room)}else res(null)},0))};
 BS.offClaude=true;
 })();
