@@ -17,6 +17,41 @@ function hashParams(){const h=new URLSearchParams(location.hash.slice(1));return
 function getRoom(){let {r,k}=hashParams();if(r&&k&&/^[A-Z0-9]{6}$/.test(r)){try{localStorage.setItem('bs_room',JSON.stringify({r,k}))}catch(e){}return{r,k,fromLink:true}}
  try{const s=JSON.parse(localStorage.getItem('bs_room')||'null');if(s&&s.r&&s.k)return s}catch(e){}
  const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';r=[...rnd(6)].map(x=>AB[x%AB.length]).join('');k=b64(rnd(16));try{localStorage.setItem('bs_room',JSON.stringify({r,k}))}catch(e){}return{r,k}}
+/* ---------- sin wifi: guardar en el dispositivo, app instalable, unirse por QR desde la app ---------- */
+(function(){
+ const MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const SA=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ BS.standalone=SA;BS.mobile=MOB;
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ setTimeout(()=>{try{BS.off.core()}catch(e){}},6000);
+ const C='bs-media',abs=p=>new URL(p,location.href.split('#')[0].split('?')[0]).href;
+ BS.off={
+  list:async()=>{let r;try{r=await fetch('files.json',{cache:'no-store'})}catch(e){r=await caches.match(abs('files.json'))}return r.json()},
+  status:async(filter)=>{let L=await BS.off.list();if(filter)L=L.filter(x=>filter.test(x[0]));const c=await caches.open(C);let have=0,tot=0,n=0;for(const [p,s] of L){tot+=s;if(await c.match(abs(p))){have+=s;n++}}return{have,tot,n,all:L.length}},
+  core:async()=>{const c=await caches.open('bs-app-v1');const here=location.href.split('#')[0].split('?')[0];const L=[here,abs('./'),abs('index.html'),abs('shim.js'),abs('mqtt.min.js'),abs('qrcode.js'),abs('config.js'),abs('jsqr.js'),abs('manifest.webmanifest'),abs('icon-180.png'),abs('icon-192.png'),abs('icon-512.png'),abs('files.json')];
+   for(const u of [...new Set(L)]){try{const r=await fetch(u,{cache:'no-store'});if(r.ok&&r.status===200)await c.put(u,r)}catch(e){}}},
+  download:async(onP,filter,stop)=>{await BS.off.core();let L=await BS.off.list();if(filter)L=L.filter(x=>filter.test(x[0]));const c=await caches.open(C);let have=0,tot=0;L.forEach(x=>tot+=x[1]);
+   for(const [p,s] of L){if(stop&&stop())return false;const u=abs(p);if(!(await c.match(u))){let ok=false;for(let t=0;t<3&&!ok;t++){try{const r=await fetch(u,{cache:'no-store'});if(r.ok&&r.status===200){await c.put(u,r);ok=true}}catch(e){await new Promise(z=>setTimeout(z,1500))}}if(!ok)throw new Error('No se pudo bajar '+p)}have+=s;onP&&onP(have,tot)}return true},
+  /* el oído: se guarda la primera vez y luego se usa sin datos */
+  model:async()=>{const u=abs('vosk/model.tar.gz');try{const c=await caches.open(C);let m=await c.match(u);if(!m){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r.clone());m=r}return URL.createObjectURL(await m.blob())}catch(e){return 'vosk/model.tar.gz'}}};
+ /* móvil: recuerda a qué sala y como quién se unió; desde la app de inicio entra solo */
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('r')&&h.get('k')&&h.get('p')!=null){try{localStorage.setItem('bs_join',JSON.stringify({r:h.get('r'),k:h.get('k'),p:h.get('p')}))}catch(e){}}
+ else if(MOB&&SA&&!h.get('r')){let j=null;try{j=JSON.parse(localStorage.getItem('bs_join')||'null')}catch(e){}
+  if(j&&j.r&&j.k&&j.p!=null)history.replaceState(null,'',location.pathname+location.search+'#r='+j.r+'&k='+j.k+'&p='+j.p);else BS.needJoin=true}
+ BS.forgetJoin=()=>{try{localStorage.removeItem('bs_join')}catch(e){}};
+ /* lector de QR propio (la app de inicio no puede abrir enlaces de la cámara del iPhone) */
+ BS.scan=()=>new Promise(res=>{const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0705;color:#f3e4cf;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:16px system-ui;text-align:center;padding:20px';
+  ov.innerHTML='<div style="font-size:20px;font-weight:700">📷 Apunta al QR del ordenador</div><video playsinline muted style="width:min(86vw,420px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:3px solid #ff8c3a"></video><div class="st" style="opacity:.75">En el ordenador: 📱 Conectar móvil</div><button style="font:600 16px system-ui;padding:12px 22px;border-radius:14px;border:0;background:#3a2a20;color:#f3e4cf">Cancelar</button>';
+  document.body.appendChild(ov);const v=ov.querySelector('video');let st=null,done=false;const end=x=>{if(done)return;done=true;try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){}ov.remove();res(x)};ov.querySelector('button').onclick=()=>end(null);
+  const lib=window.jsQR?Promise.resolve():new Promise((a,b)=>{const s=document.createElement('script');s.src='jsqr.js';s.onload=a;s.onerror=b;document.head.appendChild(s)});
+  Promise.all([lib,navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})]).then(([_,s])=>{st=s;v.srcObject=s;v.play();const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+   const tick=()=>{if(done)return;if(v.videoWidth){const w=480,hh=Math.round(480*v.videoHeight/v.videoWidth);cv.width=w;cv.height=hh;cx.drawImage(v,0,0,w,hh);const q=jsQR(cx.getImageData(0,0,w,hh).data,w,hh,{inversionAttempts:'dontInvert'});
+    if(q&&/[#&]r=[A-Z0-9]{6}&k=/.test(q.data)){if(navigator.vibrate)navigator.vibrate(60);end(q.data);return}}requestAnimationFrame(tick)};tick()}).catch(()=>{ov.querySelector('.st').textContent='No puedo abrir la cámara: dale permiso en Ajustes → Safari → Cámara';});});
+ BS.joinFrom=url=>{const i=url.indexOf('#');if(i<0)return;const hh=new URLSearchParams(url.slice(i+1));if(!hh.get('r'))return;try{localStorage.setItem('bs_join',JSON.stringify({r:hh.get('r'),k:hh.get('k'),p:hh.get('p')}))}catch(e){}location.replace(location.pathname+location.search+url.slice(i));setTimeout(()=>location.reload(),50)};
+})();
+
 BS.room=getRoom();BS.role=hashParams().p;
 BS.newRoom=()=>{try{localStorage.removeItem('bs_room')}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
 BS.joinUrl=p=>location.origin+location.pathname+'#r='+BS.room.r+'&k='+BS.room.k+(p!=null?'&p='+p:'');
@@ -51,18 +86,28 @@ function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
   stop:()=>new Promise(res=>{want=false;try{rec&&rec.stop()}catch(e){}setTimeout(res,300)})}}
 /* ---------- IA (Gemini) ---------- */
 const GK='bs_gkey';BS.gkey=()=>{try{return localStorage.getItem(GK)||window.BS_GEMINI_KEY||''}catch(e){return window.BS_GEMINI_KEY||''}};BS.setGkey=k=>{try{localStorage.setItem(GK,k.trim())}catch(e){}};
-const MODELS={complex:['gemini-3.8-flash','gemini-flash-latest','gemini-3.5-flash','gemini-3.7-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest'],default:['gemini-flash-latest','gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest'],quick:['gemini-flash-lite-latest','gemini-3.5-flash-lite','gemini-flash-latest','gemini-3.8-flash']};
+/* el modelo ligero primero: responde en <1 s; los gordos a veces no contestan nunca (probado) */
+const MODELS={complex:['gemini-flash-lite-latest','gemini-3.5-flash-lite','gemini-flash-latest','gemini-3.8-flash','gemini-3.5-flash'],default:['gemini-flash-lite-latest','gemini-3.5-flash-lite','gemini-flash-latest','gemini-3.8-flash'],quick:['gemini-flash-lite-latest','gemini-3.5-flash-lite','gemini-flash-latest','gemini-3.8-flash']};
 const bad={};function sample(){const key=BS.gkey();if(!key)return null;
  const call=async(input,opts={},json)=>{const key=BS.gkey();const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
   const body={contents:msgs.map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.content}]})),generationConfig:{temperature:.9,maxOutputTokens:opts.modelTier==='complex'?24000:4096}};
-  if(json)body.generationConfig.responseMimeType='application/json';const list=(MODELS[opts.modelTier]||MODELS.default).filter(m=>!(bad[m]>Date.now()));let last=null;
-  for(const m of list){const stream=opts.onText&&!json;const url=`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?'streamGenerateContent?alt=sse&':'generateContent?'}key=${encodeURIComponent(key)}`;
-   let r;try{r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:opts.signal})}catch(e){if(opts.signal&&opts.signal.aborted)throw e;last={code:'error',message:String(e)};continue}
-   if(r.status===404){bad[m]=Date.now()+864e5;continue}if(r.status===503||r.status===500){bad[m]=Date.now()+60000;last={code:'error',message:'Gemini ocupado'};continue}if(r.status===429){bad[m]=Date.now()+60000;last={code:'rate_limited',message:'Gemini: límite gratis alcanzado'};continue}
-   if(!r.ok){last={code:'error',message:'Gemini '+r.status};continue}
-   const txt=j=>((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-   if(stream){const rd=r.body.getReader(),td=new TextDecoder();let buf='',text='';for(;;){const {done,value}=await rd.read();if(done)break;buf+=td.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;try{const d=txt(JSON.parse(line.slice(5)));if(d){text+=d;opts.onText({text,delta:d})}}catch(e){}}}return{text,truncated:false,model:m}}
-   const j=await r.json();return{text:txt(j),truncated:false,model:m}}
+  if(json)body.generationConfig.responseMimeType='application/json';let list=(MODELS[opts.modelTier]||MODELS.default).filter(m=>!(bad[m]>Date.now()));if(!list.length)list=MODELS[opts.modelTier]||MODELS.default;let last=null;
+  for(const m of list){if(opts.signal&&opts.signal.aborted)throw{code:'aborted'};const stream=opts.onText&&!json;const url=`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?'streamGenerateContent?alt=sse&':'generateContent?'}key=${encodeURIComponent(key)}`;
+   /* cada intento con su propio reloj: si no contesta a tiempo, al siguiente modelo */
+   const ac=new AbortController(),onAb=()=>ac.abort();if(opts.signal)opts.signal.addEventListener('abort',onAb,{once:true});let tmo=null,timedOut=false;const arm=ms=>{clearTimeout(tmo);tmo=setTimeout(()=>{timedOut=true;ac.abort()},ms)};
+   arm(stream?12000:30000);
+   try{
+    let r;try{r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac.signal})}catch(e){if(opts.signal&&opts.signal.aborted)throw{code:'aborted'};if(timedOut){bad[m]=Date.now()+600000;last={code:'timeout',message:'Gemini no contesta'}}else last={code:'offline',message:'Sin conexión'};continue}
+    if(r.status===404){bad[m]=Date.now()+864e5;continue}if(r.status===503||r.status===500){bad[m]=Date.now()+90000;last={code:'busy',message:'Gemini ocupado'};continue}if(r.status===429){bad[m]=Date.now()+90000;last={code:'rate_limited',message:'Gemini: límite gratis alcanzado'};continue}
+    if(r.status===400||r.status===403){const t=await r.text().catch(()=>'');if(/API key|API_KEY|permission/i.test(t))throw{code:'badkey',message:'La clave de IA no vale'};last={code:'error',message:'Gemini '+r.status};continue}
+    if(!r.ok){last={code:'error',message:'Gemini '+r.status};continue}
+    const txt=j=>((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+    if(stream){const rd=r.body.getReader(),td=new TextDecoder();let buf='',text='';arm(25000);
+     try{for(;;){const {done,value}=await rd.read();if(done)break;arm(text?30000:25000);buf+=td.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;try{const d=txt(JSON.parse(line.slice(5)));if(d){text+=d;opts.onText({text,delta:d})}}catch(e){}}}}
+     catch(e){if(opts.signal&&opts.signal.aborted)throw{code:'aborted',text};if(!text){bad[m]=Date.now()+600000;last={code:'timeout',message:'Gemini se ha quedado callado'};continue}return{text,truncated:true,model:m}}
+     if(!text){last={code:'error',message:'Respuesta vacía'};continue}return{text,truncated:false,model:m}}
+    const j=await r.json();const t=txt(j);if(!t){last={code:'error',message:'Respuesta vacía'};continue}return{text:t,truncated:false,model:m}}
+   finally{clearTimeout(tmo);if(opts.signal)opts.signal.removeEventListener('abort',onAb)}}
   throw last||{code:'error',message:'Gemini no responde'}};
  const s=(input,opts)=>call(input,opts,false);
  s.json=async(input,opts={})=>{const r=await call(input,opts,true);let t=r.text.trim().replace(/^```(?:json)?/,'').replace(/```$/,'');try{return JSON.parse(t)}catch(e){const m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw{code:'error',message:'JSON'}}};
@@ -119,7 +164,7 @@ function makeVosk(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserM
  let want=false,stream=null,ac=null,src=null,proc=null,rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle',lastP='';
  const setState=(s,reason)=>{if(state===s)return;state=s;cbS({state:s,reason})};
  const SR=16000;let rate=48000,chunks=[],total=0,markAt=-1,peak=0,capPeak=0;
- let modelP=null;const loadModel=()=>{if(modelP)return modelP;modelP=new Promise((res,rej)=>{const go=()=>Vosk.createModel('vosk/model.tar.gz').then(res,rej);if(window.Vosk)go();else{const s=document.createElement('script');s.src='vosk/vosk.js';s.onload=go;s.onerror=()=>rej(new Error('vosk'));document.head.appendChild(s)}});modelP.catch(()=>{modelP=null});return modelP};
+ let modelP=null;const loadModel=()=>{if(modelP)return modelP;modelP=new Promise((res,rej)=>{const go=()=>BS.off.model().then(u=>Vosk.createModel(u)).then(res,rej);if(window.Vosk)go();else{const s=document.createElement('script');s.src='vosk/vosk.js';s.onload=go;s.onerror=()=>rej(new Error('vosk'));document.head.appendChild(s)}});modelP.catch(()=>{modelP=null});return modelP};
  const down=b=>{const r=rate/SR,n=Math.floor(b.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*r),z=Math.min(b.length,Math.floor((i+1)*r));let s=0;for(let j=a;j<z;j++)s+=b[j];o[i]=s/Math.max(1,z-a)}return o};
  const onAudio=e=>{if(!want)return;const ib=e.inputBuffer,raw=ib.getChannelData(0);try{rec&&rec.acceptWaveform(ib)}catch(err){}
   const x=down(raw);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const rms=Math.sqrt(s/x.length);if(rms>peak)peak=rms;if(markAt>=0&&rms>capPeak)capPeak=rms;
@@ -156,3 +201,6 @@ BS.offClaude=true;
 })();
 
 ;addEventListener("hashchange",function(){if(/[#&]r=/.test(location.hash))location.reload();});
+;document.addEventListener('DOMContentLoaded',()=>{if(!BS.needJoin)return;const ov=document.createElement('div');ov.id='bsjoin';ov.style.cssText='position:fixed;inset:0;z-index:99998;background:radial-gradient(circle at 50% 40%,#3a1c0c,#0b0705 70%);color:#f3e4cf;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:16px system-ui;text-align:center;padding:24px';
+ ov.innerHTML='<div style="font:800 30px system-ui">Bitácora del Sofá</div><div style="opacity:.8;max-width:320px">Este móvil será tu mando y tu micro. Escanea el QR que sale en el ordenador.</div><button class="j1" style="font:700 19px system-ui;padding:18px 26px;border-radius:18px;border:0;background:#ff8c3a;color:#1b0f08;width:min(86vw,360px)">📷 Escanear el QR</button><button class="j2" style="font:600 15px system-ui;padding:12px 20px;border-radius:14px;border:0;background:#3a2a20;color:#f3e4cf">💻 Usar este móvil como pantalla principal</button>';
+ document.body.appendChild(ov);ov.querySelector('.j1').onclick=()=>BS.scan().then(u=>{if(u)BS.joinFrom(u)});ov.querySelector('.j2').onclick=()=>ov.remove()});
