@@ -391,8 +391,8 @@ let ask=null,tts=null;
 if(window.claude&&claude.use){
  claude.use('dictation').then(d=>{if(!d)return;dict=d;
   if(d.onAccurate)d.onAccurate(({text,lvl})=>accHeard(text,lvl));
-  d.onPartial(({text})=>{if(LM.on){lmPartial(text||'');return}if(dLive)dLive.textContent=text;if(mode==='orb'){heardLive(text);orbArm(DONE.test(((heard||'')+' '+(text||'')).trim())?600:3500);bodyPeek(((heard?heard+'. ':'')+(text||'')).trim())}});
-  d.onFinal(({text,lvl})=>{if(!text)return;LV=lvl||0;if(LM.on){lmFinal(text);return}if(mode==='orb'){heard=(heard?heard+'. ':'')+text;bodyPeek(heard);orbArm(DONE.test(heard.trim())?400:3000)}else if(dTarget)dTarget.value=(dTarget.value?dTarget.value+' ':'')+text;if(dLive)dLive.textContent=''});
+  d.onPartial(({text})=>{if(LM.on&&mode!=='sheet'){lmPartial(text||'');return}if(dLive)dLive.textContent=text;if(mode==='orb'){heardLive(text);orbArm(DONE.test(((heard||'')+' '+(text||'')).trim())?600:3500);bodyPeek(((heard?heard+'. ':'')+(text||'')).trim())}});
+  d.onFinal(({text,lvl})=>{if(!text)return;LV=lvl||0;if(LM.on&&mode!=='sheet'){lmFinal(text);return}if(mode==='orb'){heard=(heard?heard+'. ':'')+text;bodyPeek(heard);orbArm(DONE.test(heard.trim())?400:3000)}else if(dTarget)dTarget.value=(dTarget.value?dTarget.value+' ':'')+text;if(dLive)dLive.textContent=''});
   d.onState(({state,reason})=>{const was=listening;listening=state==='listening';if(mode==='orb'&&listening&&!was)orbArm(10000);if(!listening)clearTimeout(orbT);setTimeout(()=>{if(pt.open)paintHint()},50);if(LM.on){lmState(was,listening,reason);return}$('#orb').classList.toggle('listen',listening&&mode==='orb');
    const b=$('#micBtn');if(b){b.textContent=listening?'⏹️ Parar de escuchar':'🎙️ Hablar';b.classList.toggle('cold',listening)}
    if(was&&!listening&&mode==='orb'){mode='';const t=heard.replace(DONE,'').trim();heard='';$('#orb').innerHTML='<b>🎙️</b>Háblame';if(dict.take){heardLive('✍️ '+(t||'…'));dict.take().then(g=>{const x=(g||t||'').trim();if(x)talk(x);else hideSay()});return}if(t)talk(t);else hideSay()}});
@@ -411,7 +411,7 @@ if(window.claude&&claude.use){
  }).catch(()=>{});
 }
 let teleHere=false;
-function startMic(){if(!dict||listening)return;if(window.PH&&mode!=='orb'&&!LM.capNext&&!MANDO)return;if(mode==='orb'&&dict.mark)dict.mark();try{dict.start().catch(e=>{mode='';$('#orb').innerHTML='<b>🎙️</b>Háblame';toast(e&&e.message&&/clave/.test(e.message)?'🔑 Falta activar la IA (o conecta este móvil por QR)':(e&&e.code==='not_granted'?'🎙️ Dale permiso al micro en el navegador':'El micro no ha arrancado'))})}catch(e){}}
+function startMic(){if(!dict||listening)return;if(window.PH&&mode!=='orb'&&!LM.capNext&&!MANDO)return;if((mode==='orb'||mode==='sheet')&&dict.mark)dict.mark();try{dict.start().catch(e=>{mode='';$('#orb').innerHTML='<b>🎙️</b>Háblame';toast(e&&e.message&&/clave/.test(e.message)?'🔑 Falta activar la IA (o conecta este móvil por QR)':(e&&e.code==='not_granted'?'🎙️ Dale permiso al micro en el navegador':'El micro no ha arrancado'))})}catch(e){}}
 function stopMic(){if(dict&&listening){try{dict.stop().catch(()=>{})}catch(e){}}}
 
 /* ---------- la brasa que escucha ---------- */
@@ -433,7 +433,7 @@ function fixNames(t){t=String(t||'');const a=(S.names&&S.names[0])||'Chaves',b=(
  if(/^isra$/i.test(b))t=t.replace(/\b(?:israel|ishra|hisra|isra|irra|izra|ezra|is ra|ibra|hizra|isrra)\b/gi,b);
  if(/^chaves$/i.test(a))t=t.replace(/\b(?:ch[aá]vez|chabes|ch[aá]bez|shaves|chaves|cháves|chavez)\b/gi,a);
  return t}
-async function talk(text){text=fixNames(text);
+let lastTalkAt=0;async function talk(text){text=fixNames(text);lastTalkAt=Date.now();
  if(MANDO){rEmit('talk',{p:MP,text,shown:bodyLive.n||0,lvl:dict&&dict.capLvl?dict.capLvl():LV});bodyLive={n:0};heardLive('✅ Enviado: '+text);return}
  if(pt.open){paintDo(text);return}
  if(typeof gm!=='undefined'&&gm&&gm.voice){gm.voice(text);return}
@@ -521,7 +521,7 @@ $('#vz').addEventListener('click',()=>{S.vz=!S.vz;save();setVz()});
 /* ---------- hojas ---------- */
 const sheet=$('#sheet');let kind='',act={};
 function openSheet(k,html){kind=k;act={};sheet.innerHTML='<button class="x" data-a="close" aria-label="Cerrar">✕</button>'+html;sheet.classList.add('open');sheet.scrollTop=0;hideSay()}
-function closeSheet(){if(mode!=='orb'){stopMic();mode=''}sheet.classList.remove('open');kind='';dTarget=dLive=null;stopAudio()}
+function closeSheet(){if(mode!=='orb'){if(!(LM.on&&listening))stopMic();mode=''}sheet.classList.remove('open');kind='';dTarget=dLive=null;stopAudio()}
 const whoRow=t=>`<p class="lbl">${t}</p><div class="who">${[0,1].map(i=>`<button data-who="${i}" class="${S.who===i?'on':''}">${esc(nm(i))}</button>`).join('')}</div>`;
 
 function voiceSheet(k,title,sub,q){
@@ -530,8 +530,8 @@ function voiceSheet(k,title,sub,q){
  ${dict?'<button class="big ghost" id="micBtn" data-a="mic">🎙️ Hablar</button><p class="live" id="live"></p>':'<p class="sub">Toca la caja y dale al 🎤 del teclado para dictar.</p>'}
  <textarea id="txt" placeholder="${dict?'Aquí aparece lo que digáis…':'Dicta con el micro del teclado…'}" aria-label="Texto"></textarea>
  <button class="big" data-a="saveV">Guardar</button>`);
- dTarget=$('#txt');dLive=$('#live');mode='sheet';
- act.saveV=()=>{stopMic();setTimeout(()=>{const v=$('#txt')?$('#txt').value.trim():'';if(!v){toast('No se ha oído nada 🤷');return}
+ dTarget=$('#txt');dLive=$('#live');mode='sheet';if(dict&&dict.mark&&listening)dict.mark();
+ act.saveV=()=>{const keepLM=LM.on;if(!keepLM)stopMic();setTimeout(async()=>{if(dict&&dict.take&&$('#txt')){const b=$('.sheet [data-a=saveV]');if(b)b.textContent='✍️ Afinando…';const g=await dict.take();if(g&&$('#txt'))$('#txt').value=g}const v=$('#txt')?$('#txt').value.trim():'';if(!v){toast('No se ha oído nada 🤷');return}
   closeSheet();mode='';if(k==='talk'){talk(v)}else if(k==='capsule'){const o=new Date();o.setDate(o.getDate()+(o.getHours()<10?0:1));o.setHours(10,0,0,0);add({type:'capsule',who:S.who,text:v,openAt:o.getTime()});toast('📬 Sellado hasta '+o.toLocaleDateString('es-ES',{weekday:'long'})+' a las 10')}else{add({type:k,who:S.who,text:v,q:q||''});toast(k==='quote'?'Archivado para la posteridad 😂':'Guardado ✨')}},dict&&listening?700:0)};
  act.pickWho=()=>{if(k==='quote')startMic()};
 }
@@ -1349,7 +1349,7 @@ function lmPartial(t){if(LM.cap){LM.part=t;bodyPeek((LM.buf?LM.buf+'. ':'')+t);i
  const m=wakeAt(t);if(m){beginCap();LM.part=t.slice(m.e);if(LM.part.trim())heardLive(LM.part)}}
 /* escucha de fondo: si en la charla alguien describe una sensación con una parte del cuerpo, sale el cuerpo (sin «oye jefe») */
 const bodyRecent={};
-function accHeard(t,lvl){t=String(t||'').trim();if(!t)return;if(typeof LV!=='undefined')LV=lvl||LV;addHeard(t);if(!(typeof MANDO!=='undefined'&&MANDO)&&!LM.cap)bodyFromHeard(t,S.who)}
+function accHeard(t,lvl){t=String(t||'').trim();if(!t)return;if(typeof LV!=='undefined')LV=lvl||LV;addHeard(t);if(!(typeof MANDO!=='undefined'&&MANDO)&&!LM.cap&&mode!=='orb'&&mode!=='sheet'&&Date.now()-lastTalkAt>20000)bodyFromHeard(t,S.who)}
 function fastBody(t){if(typeof rEmit==='function')rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:typeof LV!=='undefined'?LV:0,fast:1})}
 function bodyFromHeard(t,who){if(!t||!S.cur)return;t=fixNames(t);if(wakeAt(t))return;const BM=bodyMentions(t);if(!BM.length)return;const now=Date.now(),w=(who===0||who===1)?who:S.who;
  const nw=BM.filter(lb=>{const k=lb[0]+'|'+lb[1];if(bodyRecent[k]&&now-bodyRecent[k]<45000)return false;bodyRecent[k]=now;return true});if(!nw.length)return;
@@ -1729,7 +1729,7 @@ function hostHooks(){if(MANDO||!room)return;
  room.on('heard',d=>{if(!d||typeof d.x!=='string'||!d.x.trim()||!(d.p===0||d.p===1))return;if(d.fast){bodyFromHeard(d.x,d.p);return}const now=Date.now(),lvl=+d.lvl||0;while(recent.length&&now-recent[0].t>8000)recent.shift();
   const r=recent.find(r=>same(r.x,d.x));if(r){if(r.pend&&lvl>r.lvl){r.lvl=lvl;r.p=d.p;r.x=d.x}return}
   const it={t:now,x:d.x,p:d.p,lvl,pend:true};recent.push(it);
-  setTimeout(()=>{it.pend=false;addHeard(it.x,it.p);bodyFromHeard(it.x,it.p)},phones[0]&&phones[1]?1500:0)});
+  setTimeout(()=>{it.pend=false;addHeard(it.x,it.p);if(Date.now()-lastTalkAt>20000)bodyFromHeard(it.x,it.p)},phones[0]&&phones[1]?1500:0)});
  room.on('press',d=>{if(!d||!(d.p===0||d.p===1))return;const h=remoteKeys.cb;if(h)h(d.p,!!d.down,d)});
  room.on('pick',d=>{if(d&&remoteKeys.pick&&d.id===remoteKeys.pick.id&&d.p===remoteKeys.pick.p)remoteKeys.pick.cb(String(d.v))});
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
