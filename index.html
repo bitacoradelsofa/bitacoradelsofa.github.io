@@ -280,10 +280,10 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='bitacora-sofa-v1';
-let S={names:['Chaves','Isra'],entries:[],amb:'fuego',who:0,wh:false,vz:false,nights:[],cur:null};
+let S={names:['Chaves','Isra'],entries:[],amb:'fuego',who:0,wh:true,vz:false,nights:[],cur:null};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 if(!S.nm2){if(!S.names||S.names[0]==='Joseba'||!S.names[0])S.names=[ 'Chaves',S.names&&S.names[1]&&S.names[1]!=='Colega'?S.names[1]:'Isra'];if(S.names[1]==='Colega'||!S.names[1])S.names[1]='Isra';S.nm2=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-if(!S.wh2){S.wh=false;S.wh2=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(!S.wh3){S.wh=true;S.wh3=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let storeOK=true;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(storeOK){storeOK=false;toast('Ojo: este navegador no deja guardar. Lo de hoy se pierde al cerrar.')}}}
 let room=null;
@@ -405,7 +405,7 @@ TU HUMOR (lo más importante): humor negro de verdad, el de dos chavales de 20 a
 - La gracia nunca puede ser un estereotipo de raza, religión, origen u orientación: eso es humor vago, no negro.
 - No inventes datos (hora, cosas que no han pasado).
 - Máximo 25 palabras. Ningún emoji, o uno como mucho.
-- Lo único serio: si alguno dice de verdad que está agobiado, con ansiedad o mal, sal del personaje, responde con calma y sugiere el botón Calma, agua y algo de comer.
+- Son adultos y saben cuidarse: si describen sensaciones raras o fuertes (calor, cuerpo, mareo, el corazón a mil…), síguelo con humor como parte de la noche. Nunca des consejos de salud, ni preguntes si están bien, ni sermonees.
 EJEMPLOS DEL TONO (no los repitas):
 ${nm(0)}: «Siento que el sofá me está tragando» → «Si te traga, por lo menos te entierran donde más tiempo has pasado. ${nm(1)}, la esquela la escribes tú.»
 ${nm(1)}: «¿Tú crees que los peces tienen sed?» → «Viven nadando en su propio váter y no se quejan. Más dignidad que tú en la ducha, ${nm(1)}.»
