@@ -123,7 +123,9 @@ function makeTts(){if(!window.speechSynthesis&&!BS.gkey())return null;let voice=
  return{speak:async t=>{if(BS.ttsMode()!=='local'&&await gem(t))return;if(window.speechSynthesis)await local(t)}}}
 /* ---------- Groq (Whisper large-v3-turbo): el oído bueno, gratis ---------- */
 BS.qkey=()=>{try{return localStorage.getItem('bs_groq')||''}catch(e){return''}};BS.setQkey=k=>{try{localStorage.setItem('bs_groq',k)}catch(e){}};
-BS.qPrompt=()=>{let n=['Chaves','Isra'];try{const s=JSON.parse(localStorage.getItem('bitacora-sofa-v1')||'{}');if(Array.isArray(s.names)&&s.names.length===2)n=s.names}catch(e){}return n[0]+' e '+n[1]+', dos colegas charlando de noche en el sofá. Oye, jefe.'};
+BS.qPrompt=()=>{let n=['Chaves','Isra'];try{const s=JSON.parse(localStorage.getItem('bitacora-sofa-v1')||'{}');if(Array.isArray(s.names)&&s.names.length===2)n=s.names}catch(e){}return n[0]+', '+n[1]+', jefe.'};
+const qNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñ0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+const qEcho=t=>{const w=qNorm(t),P=new Set(qNorm(BS.qPrompt()).concat(['y','e','oye','dos','colegas','charlando','de','noche','en','el','sofa']));return !w.length||w.every(x=>P.has(x))};
 let lameP=null;const loadLame=()=>lameP||(lameP=new Promise((res,rej)=>{if(window.lamejs)return res();const s=document.createElement('script');s.src='lame.min.js';s.onload=res;s.onerror=()=>{lameP=null;rej()};document.head.appendChild(s)}));
 function toMp3(parts){let mx=0;parts.forEach(p=>{for(let i=0;i<p.length;i++){const a=Math.abs(p[i]);if(a>mx)mx=a}});const g=mx>0?Math.min(10,.9/mx):1;
  const enc=new lamejs.Mp3Encoder(1,16000,32),out=[];
@@ -137,10 +139,10 @@ BS.groq=async parts=>{const key=BS.qkey();if(!key||BS.qBusy>Date.now())return nu
  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);BS.qBytes+=blob.size;BS.qReq++;
  try{const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:fd,signal:ac.signal});
   if(r.status===429){BS.qBusy=Date.now()+(+r.headers.get('retry-after')||30)*1000;return null}if(r.status===401){BS.qBad=true;return null}if(!r.ok)return null;
-  const j=await r.json(),P=BS.qPrompt().toLowerCase();
-  const segs=Array.isArray(j.segments)?j.segments.filter(s=>!(s.no_speech_prob>.6&&s.avg_logprob<-.7)&&!HALL.test(String(s.text).trim())&&String(s.text).trim().toLowerCase()!==P):null;
+  const j=await r.json();
+  const segs=Array.isArray(j.segments)?j.segments.filter(s=>!(s.no_speech_prob>.6&&s.avg_logprob<-.7)&&!HALL.test(String(s.text).trim())&&!qEcho(s.text)):null;
   const t=(segs?segs.map(s=>s.text).join(' '):String(j.text||'')).replace(/\s+/g,' ').trim();
-  return(!t||HALL.test(t)||t.toLowerCase()===P)?'':t}catch(e){return null}finally{clearTimeout(tm)}};
+  return(!t||HALL.test(t)||qEcho(t))?'':t}catch(e){return null}finally{clearTimeout(tm)}};
 /* ---------- oído Gemini (graba + transcribe; funciona en iPhone) ---------- */
 function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return null;
  let want=false,stream=null,ac=null,src=null,proc=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle';
