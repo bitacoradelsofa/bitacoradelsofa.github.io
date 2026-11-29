@@ -94,6 +94,7 @@ function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMe
    const j=await r.json();let t=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim().replace(/^["«“]|["»”]$/g,'').trim();
    if(!t||t==='-'||/^[-–.\s]*$/.test(t)||/^\[?(m[uú]sica|ruido|silencio|risas?)\]?\.?$/i.test(t))return'';return t}
   throw{code:'busy'}};
+ BS.gTr=transcribe;
  const flush=(final)=>{const parts=seg.slice();if(final){seg=null;interimSent=false}
   if(final){if(segMs<MIN_MS)return;busy++;queue=queue.then(()=>transcribe(parts)).then(t=>{if(t&&t!==lastF){lastF=t;cbF({text:t})}}).catch(e=>{if(e&&e.code==='nokey'){want=false;stopAll();setState('idle','not_granted')}}).finally(()=>busy--)}
   else{transcribe(parts).then(t=>{if(t&&seg)cbP({text:t})}).catch(()=>{})}};
@@ -106,15 +107,48 @@ function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMe
   if(quietMs>=END_MS||segMs>=MAX_MS){speakMs=0;flush(true)}};
  const stopAll=()=>{try{proc&&proc.disconnect()}catch(e){}try{src&&src.disconnect()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}proc=src=stream=ac=null;seg=null;ring=[];ringLen=0};
  return{engine:'gemini',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,
-  start:async()=>{if(want&&stream)return;if(!BS.gkey())throw{code:'unavailable',message:'Falta la clave de IA'};want=true;
+  start:async()=>{if(want)return;if(!BS.gkey())throw{code:'unavailable',message:'Falta la clave de IA'};want=true;
    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){want=false;setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
    ac=new (window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch(e){}rate=ac.sampleRate;src=ac.createMediaStreamSource(stream);proc=ac.createScriptProcessor(4096,1,1);proc.onaudioprocess=onAudio;src.connect(proc);const z=ac.createGain();z.gain.value=0;proc.connect(z);z.connect(ac.destination);
    stream.getTracks()[0].onended=()=>{if(want){want=false;stopAll();setState('idle','error')}};setState('listening')},
   stop:async()=>{const had=!!seg;if(had)flush(true);want=false;stopAll();await queue.catch(()=>{});setState('idle','viewer_stopped')}}}
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 BS.earMode=()=>{try{return localStorage.getItem('bs_ear')||'auto'}catch(e){return'auto'}};BS.setEar=m=>{try{localStorage.setItem('bs_ear',m)}catch(e){}};
-function pickDict(){const web=makeDict(),ear=makeEar(),m=BS.earMode();if(!ear)return web;if(m==='web'&&web)return web;if(m==='gemini')return ear;
- /* auto: en iPhone (cualquier navegador) o sin dictado del navegador → Gemini */ return(IOS||!web)?ear:web}
+/* ---------- oído local (Vosk, sin internet ni límites) + Gemini solo para lo que se le dice al jefe ---------- */
+function makeVosk(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||typeof WebAssembly!=='object')return null;
+ let want=false,stream=null,ac=null,src=null,proc=null,rec=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle',lastP='';
+ const setState=(s,reason)=>{if(state===s)return;state=s;cbS({state:s,reason})};
+ const SR=16000;let rate=48000,chunks=[],total=0,markAt=-1,peak=0,capPeak=0;
+ let modelP=null;const loadModel=()=>{if(modelP)return modelP;modelP=new Promise((res,rej)=>{const go=()=>Vosk.createModel('vosk/model.tar.gz').then(res,rej);if(window.Vosk)go();else{const s=document.createElement('script');s.src='vosk/vosk.js';s.onload=go;s.onerror=()=>rej(new Error('vosk'));document.head.appendChild(s)}});modelP.catch(()=>{modelP=null});return modelP};
+ const down=b=>{const r=rate/SR,n=Math.floor(b.length/r),o=new Float32Array(n);for(let i=0;i<n;i++){const a=Math.floor(i*r),z=Math.min(b.length,Math.floor((i+1)*r));let s=0;for(let j=a;j<z;j++)s+=b[j];o[i]=s/Math.max(1,z-a)}return o};
+ const onAudio=e=>{if(!want)return;const ib=e.inputBuffer,raw=ib.getChannelData(0);try{rec&&rec.acceptWaveform(ib)}catch(err){}
+  const x=down(raw);let s=0;for(let i=0;i<x.length;i++)s+=x[i]*x[i];const rms=Math.sqrt(s/x.length);if(rms>peak)peak=rms;if(markAt>=0&&rms>capPeak)capPeak=rms;
+  chunks.push(x);total+=x.length;let keep=0;for(let i=chunks.length-1;i>=0;i--){keep+=chunks[i].length;if(keep>SR*45){chunks.splice(0,i);break}}};
+ const stopAll=()=>{try{proc&&proc.disconnect()}catch(e){}try{src&&src.disconnect()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{rec&&rec.remove()}catch(e){}try{ac&&ac.close()}catch(e){}proc=src=stream=ac=rec=null};
+ const api={engine:'vosk',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,lvl:()=>peak,
+  mark:()=>{markAt=Math.max(0,total-SR*2);capPeak=0},capLvl:()=>capPeak,
+  /* audio desde mark() hasta ahora → Gemini (texto fiel). null si no hay clave o falla: entonces vale el texto local */
+  take:async()=>{if(markAt<0)return null;const from=markAt;markAt=-1;const key=BS.gkey();if(!key||!BS.gTr)return null;
+   let base=total,parts=[];for(let i=chunks.length-1;i>=0&&base>from;i--){base-=chunks[i].length;parts.unshift(base>=from?chunks[i]:chunks[i].subarray(from-base))}
+   let n=0;parts.forEach(p=>n+=p.length);if(n<SR*.4)return null;while(n>SR*30){n-=parts[0].length;parts.shift()}
+   try{const t=await Promise.race([BS.gTr(parts),new Promise(r=>setTimeout(()=>r(null),9000))]);return t||null}catch(e){return null}},
+  start:async()=>{if(want)return;want=true;chunks=[];if(markAt>=0)markAt=total;
+   ac=new (window.AudioContext||window.webkitAudioContext)();try{ac.resume()}catch(e){}rate=ac.sampleRate;setState('loading');
+   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}})}catch(e){want=false;stopAll();setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
+   let model;try{model=await loadModel()}catch(e){want=false;stopAll();setState('idle','error');throw{code:'unavailable',message:'No se ha podido cargar el oído local'}}
+   if(!want){stopAll();return}
+   rec=new model.KaldiRecognizer(rate);
+   rec.on('partialresult',m=>{const t=(m.result&&m.result.partial||'').trim();if(t&&t!==lastP){lastP=t;cbP({text:t})}});
+   rec.on('result',m=>{const t=(m.result&&m.result.text||'').trim();lastP='';const l=peak;peak=0;if(t)cbF({text:t,lvl:l})});
+   src=ac.createMediaStreamSource(stream);proc=ac.createScriptProcessor(4096,1,1);proc.onaudioprocess=onAudio;src.connect(proc);const z=ac.createGain();z.gain.value=0;proc.connect(z);z.connect(ac.destination);
+   stream.getTracks()[0].onended=()=>{if(want){want=false;stopAll();setState('idle','error')}};setState('listening')},
+  stop:async()=>{if(!want&&!stream)return;want=false;try{rec&&rec.retrieveFinalResult()}catch(e){}await new Promise(r=>setTimeout(r,450));stopAll();setState('idle','viewer_stopped')},
+  preload:()=>loadModel().catch(()=>{})};
+ return api}
+function pickDict(){const web=makeDict(),ear=makeEar(),vk=makeVosk(),m=BS.earMode(),phone=BS.role==='0'||BS.role==='1';
+ if(m==='web'&&web)return web;if(m==='gemini'&&ear)return ear;if(m==='vosk'&&vk)return vk;
+ /* auto: móviles e iPhone → oído local (Vosk) + Gemini para las órdenes; ordenador con Chrome → dictado del navegador */
+ if((phone||IOS||!web)&&vk)return vk;if(!web&&ear)return ear;return web||ear}
 BS.ios=IOS;
 const dictObj=pickDict(),ttsObj=makeTts();BS.earEngine=()=>dictObj&&dictObj.engine||'web';
 window.claude={use:name=>new Promise(res=>setTimeout(()=>{if(name==='dictation')res(dictObj);else if(name==='sample')res(sample());else if(name==='tts')res(ttsObj);else if(name==='room'){connect();res(room)}else res(null)},0))};
