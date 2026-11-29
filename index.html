@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=15fb563d"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=ca7d3bae"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -251,6 +251,7 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
   <button class="chip" id="sorp">🎲 Escena sorpresa: no</button>
   <button class="chip" id="wh">💭 Susurros</button>
   <button class="chip" id="vz" hidden>🔈 Voz del compi</button>
+  <button class="chip" id="vzm">🗣️ Voz: IA</button>
   <button class="chip" id="calmBtn">🌊 Calma</button></div>
  </div>
  <div class="bot">
@@ -377,7 +378,12 @@ $('#orb').addEventListener('click',()=>{wake();
  if(dict){if(listening&&mode==='orb'){stopMic();$('#orb').innerHTML='<b>⏳</b>…';return}
   mode='orb';heard='';bodyLive={n:0};$('#orb').innerHTML='<b>👂</b>Toca para<br>terminar';showSay('Te escucho…',ctxQ,true);startMic();return}
  voiceSheet('talk','🎙️ Háblame','Cuenta lo que sea: lo que notas, lo que ves, una teoría.',ctxQ);});
-async function talk(text){
+/* el dictado se lía con los nombres: lo arreglamos antes de nada */
+function fixNames(t){t=String(t||'');const a=(S.names&&S.names[0])||'Chaves',b=(S.names&&S.names[1])||'Isra';
+ if(/^isra$/i.test(b))t=t.replace(/\b(?:israel|ishra|hisra|isra|irra|izra|ezra|is ra|ibra|hizra|isrra)\b/gi,b);
+ if(/^chaves$/i.test(a))t=t.replace(/\b(?:ch[aá]vez|chabes|ch[aá]bez|shaves|chaves|cháves|chavez)\b/gi,a);
+ return t}
+async function talk(text){text=fixNames(text);
  if(MANDO){rEmit('talk',{p:MP,text,shown:bodyLive.n||0,lvl:dict&&dict.capLvl?dict.capLvl():LV});bodyLive={n:0};heardLive('✅ Enviado: '+text);return}
  if(pt.open){paintDo(text);return}
  if(typeof gm!=='undefined'&&gm&&gm.voice){gm.voice(text);return}
@@ -457,6 +463,8 @@ function whisper(given,remote){lastW=Date.now();nextW=rnd();
  $('#vig').classList.add('deep');vid.classList.add('zoom');if(amb&&S.snd!==false)fadeTo(amb,1,3500);
  setTimeout(()=>{if(voiced())quietWhisper(q);else showWhisper(q);narrate(key,()=>{setTimeout(()=>{$('#vig').classList.remove('deep');vid.classList.remove('zoom')},6000)})},5500)}
 $('#say').addEventListener('click',()=>{const el=$('#say');if(!el.classList.contains('whisper'))return;ctxQ=el.dataset.q||'';el.classList.remove('whisper');$('#orb').click()});
+function setVzm(){const b=$('#vzm');if(!b)return;b.textContent='🗣️ Voz: '+(BS.ttsMode()==='local'?(BS.localVoice||'sistema').replace(/^Microsoft\s+/,'').replace(/\s*-.*$/,''):'IA')}
+$('#vzm').addEventListener('click',()=>{BS.setTts(BS.ttsMode()==='local'?'ia':'local');setVzm();if(tts)tts.speak(BS.ttsMode()==='local'?'Así sueno con la voz del sistema.':'Así sueno con la voz de la inteligencia artificial.').catch(()=>{})});setTimeout(setVzm,1500);
 function setVz(){$('#vz').classList.toggle('on',S.vz);$('#vz').textContent=S.vz?'🔊 Voz del compi':'🔈 Voz del compi'}
 $('#vz').addEventListener('click',()=>{S.vz=!S.vz;save();setVz()});
 
@@ -1302,7 +1310,7 @@ document.addEventListener('pointerdown',()=>{if(LM.on&&!listening&&dict&&documen
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM.on&&!listening&&dict){try{dict.start().catch(()=>resumeAsk())}catch(e){resumeAsk()}}});
 function orbLbl(){const o=$('#orb');if(mode==='orb')return;if(window.PH&&!MANDO&&!LM.on){o.innerHTML='<b>📱</b>Os oyen<br>los móviles';return}if(LM.on&&LM.cap)o.innerHTML='<b>👂</b>Te escucho';else if(LM.on&&listening)o.innerHTML='<b>🎧</b>Di «oye,<br>jefe»';else if(LM.on)o.innerHTML='<b>⏸️</b>Toca para<br>seguir';else o.innerHTML='<b>🎙️</b>Háblame'}
 let actx=null;function tone(up){if(S.snd===false)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[0,1].forEach(i=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=up?(i?988:659):(i?523:784);g.gain.setValueAtTime(0,t+i*.12);g.gain.linearRampToValueAtTime(.18,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.12+.35);o.connect(g).connect(actx.destination);o.start(t+i*.12);o.stop(t+i*.12+.4)})}catch(e){}}
-var LV=0;function addHeard(t){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push({t:Date.now(),x:String(t).slice(0,400)});if(L.length>800)L.splice(0,L.length-800);save()}
+var LV=0;function addHeard(t){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}t=fixNames(t);if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push({t:Date.now(),x:String(t).slice(0,400)});if(L.length>800)L.splice(0,L.length-800);save()}
 setInterval(()=>{if(LM.on&&Date.now()-LM.lastAn>8*6e4)analyze()},60000);
 async function analyze(){if(MANDO)return;const H=((S.heard||{})[S.cur]||[]).filter(h=>h.t>LM.lastAn);LM.lastAn=Date.now();if(!ask)return;
  const txt=H.map(h=>'['+hm(h.t)+'] '+h.x).join('\n');if(txt.length<80)return;
