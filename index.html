@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=88c4ea6b"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=04e9727d"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -297,7 +297,6 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
   <button class="chip" id="nomus">🎵 Música del fondo: sí</button>
   <button class="chip" id="nr">🎙️ Narrador</button>
   <button class="chip" id="vz" hidden>🔈 Voz del compi</button>
-  <button class="chip" id="vzm">🗣️ Voz: IA</button>
   <button class="chip" id="subt">💬 Subtítulos: no</button></div>
  <h4>El compi</h4>
  <div class="pg"><button class="chip" id="wh">💭 Susurros</button>
@@ -513,8 +512,6 @@ function whisper(given,remote){lastW=Date.now();nextW=rnd();
  $('#vig').classList.add('deep');vid.classList.add('zoom');if(amb&&S.snd!==false)fadeTo(amb,1,3500);
  setTimeout(()=>{if(voiced())quietWhisper(q);else showWhisper(q);narrate(key,()=>{setTimeout(()=>{$('#vig').classList.remove('deep');vid.classList.remove('zoom')},6000)})},5500)}
 $('#say').addEventListener('click',()=>{const el=$('#say');if(!el.classList.contains('whisper'))return;ctxQ=el.dataset.q||'';el.classList.remove('whisper');$('#orb').click()});
-function setVzm(){const b=$('#vzm');if(!b)return;b.textContent='🗣️ Voz: '+(BS.ttsMode()==='local'?(BS.localVoice||'sistema').replace(/^Microsoft\s+/,'').replace(/\s*-.*$/,''):'IA')}
-$('#vzm').addEventListener('click',()=>{BS.setTts(BS.ttsMode()==='local'?'ia':'local');setVzm();if(tts)tts.speak(BS.ttsMode()==='local'?'Así sueno con la voz del sistema.':'Así sueno con la voz de la inteligencia artificial.').catch(()=>{})});setTimeout(setVzm,1500);
 function setVz(){$('#vz').classList.toggle('on',S.vz);$('#vz').textContent=S.vz?'🔊 Voz del compi':'🔈 Voz del compi'}
 $('#vz').addEventListener('click',()=>{S.vz=!S.vz;save();setVz()});
 
