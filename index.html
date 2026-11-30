@@ -246,6 +246,34 @@ body.tele .hint{display:none}
 .ui.idle .orb{opacity:.35;transition:opacity 1.2s;box-shadow:none}
 .ui.idle #lm{opacity:1}
 .ui.idle .top{opacity:1;background:none}.ui.idle .top h1,.ui.idle #bScene,.ui.idle #bMenu{opacity:0;transition:opacity 1.2s}
+/* ---- gala ---- */
+#gala{position:fixed;inset:0;z-index:95;background:radial-gradient(ellipse at 50% 0%,#5a3a10 0%,#1a0f12 45%,#07050a 100%);display:none;flex-direction:column;color:#fdf3e1}
+#gala.on{display:flex}
+#gala:before{content:"";position:absolute;inset:0;background:conic-gradient(from 200deg at 50% -10%,transparent 0 30deg,#ffd27a14 34deg,transparent 40deg 70deg,#ffd27a10 74deg,transparent 80deg);pointer-events:none}
+#gala .gx{position:absolute;top:12px;right:14px;z-index:2;width:42px;height:42px;border-radius:50%;background:#ffffff14;color:inherit;font-size:18px}
+#gala .gst{flex:1;display:grid;place-items:center;padding:24px 18px 8px;overflow:auto;cursor:pointer}
+#gala .gsl{width:min(94vw,980px);text-align:center;animation:gIn .7s ease both}
+@keyframes gIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+#gala small{letter-spacing:.14em;text-transform:uppercase;color:#ffd27acc;font-size:12px;font-weight:700}
+#gala h1{font-family:var(--disp,inherit);font-size:clamp(30px,5.2vw,64px);margin:10px 0 6px;background:linear-gradient(#fff6d8,#ffc35a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px #ffb34733}
+#gala h2{font-family:var(--disp,inherit);font-size:clamp(24px,3.6vw,44px);margin:8px 0 14px;color:#ffe3a3}
+#gala .gsub{opacity:.7;margin-bottom:16px}
+#gala .gtx{font-size:clamp(17px,2vw,24px);line-height:1.35;max-width:780px;margin:10px auto}
+#gala .gq{font-size:clamp(18px,2.2vw,27px);font-style:italic;color:#ffd9a0;margin:10px auto;max-width:800px}
+#gala .gwin{display:inline-block;margin-top:14px;padding:8px 20px;border-radius:999px;background:linear-gradient(#ffd66b,#e8a22a);color:#2a1504;font-weight:800;font-size:clamp(18px,2.2vw,26px);box-shadow:0 6px 30px #ffb4472e}
+#gala .gimg{width:min(86vw,640px);aspect-ratio:16/9;margin:0 auto;border-radius:16px;overflow:hidden;border:4px solid #e8b04a;box-shadow:0 0 0 2px #5a3a10,0 20px 60px #000c;background:#0b0710;display:grid;place-items:center}
+#gala .gimg svg{width:100%;height:100%;display:block}
+#gala .gtro{font-size:120px;filter:drop-shadow(0 0 30px #ffc35a66)}
+#gala .gpaint{display:flex;gap:8px;align-items:center;flex-direction:column}#gala .gpaint i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffd27a;margin:0 3px;animation:gDot 1.2s infinite}#gala .gpaint i:nth-child(2){animation-delay:.2s}#gala .gpaint i:nth-child(3){animation-delay:.4s}
+@keyframes gDot{50%{opacity:.2;transform:translateY(-6px)}}
+#gala .gstat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}#gala .gstat span{background:#ffffff12;border:1px solid #ffffff1c;border-radius:999px;padding:7px 14px;font-size:15px}
+#gala .gload{text-align:center}#gala .gload b{font-size:90px;display:block;animation:gDot 1.6s infinite}#gala .gload p{font-size:22px;margin:10px 0 4px}
+#gala .gnav{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px max(14px,env(safe-area-inset-bottom))}
+#gala .gnav button{width:44px;height:44px;border-radius:50%;background:#ffffff14;color:inherit;font-size:22px}#gala .gnav .gau.off{opacity:.45}
+#gala .gdots{display:flex;gap:6px}#gala .gdots i{width:8px;height:8px;border-radius:50%;background:#ffffff33}#gala .gdots i.on{background:#ffd27a;width:22px;border-radius:5px}
+#gala .bodies{display:flex;justify-content:center;gap:20px;margin:10px auto}#gala .bodies svg{height:min(34vh,260px)}
+#gala .big{margin:16px auto 0;max-width:360px;display:block}
+.big.gold{background:linear-gradient(#ffd66b,#e8a22a);color:#2a1504}
 #phones.on{background:#2e7d32}.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.qr{text-align:center}.qrbox{background:#fff;border-radius:12px;padding:8px;max-width:240px;margin:8px auto}.qrbox svg{width:100%;height:auto;display:block}
 body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando #orb,body.mando video,body.mando .tbar,body.mando .act,body.mando .pan,body.mando .pill{display:none!important}
 #mando{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 0%,#2a1a10,#0b0806 70%);color:#f3e9dc;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow:auto;font-size:16px}
@@ -1211,7 +1239,7 @@ function describe(e){const n=esc(nm(e.who));
  if(e.type==='mission'){const m=MIS.find(x=>x.k===e.k);return`🧪 Hecho: ${m?m.t:esc(e.k)}`}return''}
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h.replace(/<br>/g,' — ');return d.textContent};
 const WORDS=['talk','quote','note','answer','moment'];
-let wipeArm=false;const rpAct=()=>{wipeArm=false;act.wipe=b=>{if(!wipeArm){wipeArm=true;b.textContent='⚠️ ¿Seguro? Toca otra vez para borrarlo todo';return}S.entries=[];S.nights=[];S.heard={};S.cur=null;save();try{localStorage.removeItem(PK);localStorage.removeItem(MUSEO)}catch(e){}const n=newNight();toast('Todo borrado. Empieza la '+nLabel(n)+' 🌙');replay(n.id)};act.night=b=>replay(b.dataset.n);act.names=saveNames;act.newN=()=>{const n=newNight();toast('Empieza la '+nLabel(n)+' 🌙');replay(n.id)}};
+let wipeArm=false;const rpAct=()=>{wipeArm=false;act.wipe=b=>{if(!wipeArm){wipeArm=true;b.textContent='⚠️ ¿Seguro? Toca otra vez para borrarlo todo';return}S.entries=[];S.nights=[];S.galas={};S.heard={};S.cur=null;save();try{localStorage.removeItem(PK);localStorage.removeItem(MUSEO)}catch(e){}const n=newNight();toast('Todo borrado. Empieza la '+nLabel(n)+' 🌙');replay(n.id)};act.night=b=>replay(b.dataset.n);act.names=saveNames;act.newN=()=>{const n=newNight();toast('Empieza la '+nLabel(n)+' 🌙');replay(n.id)}};
 const starOf=E=>{const w=E.filter(e=>WORDS.includes(e.type));return w.find(e=>e.star)||w.find(e=>e.type==='quote')||w.find(e=>e.tipo==='frase')||w[0]};
 let delArm=false;
 function replay(sel){
@@ -1227,6 +1255,7 @@ function replay(sel){
  delArm=false;
  openSheet('replay',`<h2>📼 ${nLabel(nt)}</h2>${chips.replace('data-n="'+k+'"','data-n="'+k+'" aria-current="true"').replace('class="chip " data-a="night" data-n="'+k+'"','class="chip on" data-a="night" data-n="'+k+'"')}
  <p class="sub">${E.length} momentos${E.length?' · de '+hm(E[0].t)+' a '+hm(E[E.length-1].t):''}</p>
+ ${E.length+((S.heard||{})[k]||[]).length/5>=4?`<button class="big gold" data-a="gala">🏆 ${(S.galas||{})[k]?'Ver la gala de esta noche':'Celebrar la gala de esta noche'}</button>`:''}
  ${star?`<div class="card"><h3>🏆 Frase de la noche</h3><p class="quote">“${esc(star.text)}”</p><p class="fine">— ${star.type==='moment'?'momento icónico':esc(nm(star.who))}, ${hm(star.t)}${star.star?'':' · elige otra con ⭐ abajo'}</p></div>`:''}
  ${(()=>{const M=E.filter(e=>e.type==='moment');return M.length?`<div class="card"><h3>✨ Momentos icónicos</h3>${M.map(e=>`<p class="quote" style="font-size:19px;margin-bottom:2px">“${esc(e.text)}”</p><p class="fine" style="margin-bottom:10px">${hm(e.t)}${e.why?' · '+esc(e.why):''}</p>`).join('')}</div>`:''})()}
  <div class="card"><h3>🫀 Mapas del cuerpo</h3><div class="bodies">${[0,1].map(i=>`<figure>${bodySVG(E.filter(e=>isMark(e)&&e.who===i))}<figcaption>${esc(nm(i))}</figcaption></figure>`).join('')}</div></div>
@@ -1234,10 +1263,10 @@ function replay(sel){
  ${(()=>{const H=(S.heard||{})[k]||[];return H.length?`<details class="card"><summary><b>🎧 Todo lo que se oyó (${H.length})</b></summary>${H.map(h=>`<p class="fine" style="margin:6px 0">${hm(h.t)} · ${esc(h.x)}</p>`).join('')}</details>`:''})()}
  <div class="card"><h3>🧾 Toda la noche</h3><ul class="tl">${E.map(e=>`<li><time>${hm(e.t)}</time><span class="t">${describe(e)}</span>${WORDS.includes(e.type)?`<button data-a="star" data-id="${e.id}" aria-label="Frase de la noche">${e.star?'⭐':'☆'}</button>`:''}<button data-a="del" data-id="${e.id}" aria-label="Borrar">✕</button></li>`).join('')}</ul></div>
  <div class="two"><button class="big ghost" data-a="copy">📋 Copiar resumen</button><button class="big ghost" data-a="delNight">🗑️ Borrar noche</button></div>${names}`);
- rpAct();hydrateMedia();act.star=b=>{E.forEach(e=>{if(e.id!==b.dataset.id)e.star=false});const e=S.entries.find(x=>x.id===b.dataset.id);if(e)e.star=!e.star;save();replay(k)};
+ rpAct();hydrateMedia();act.gala=()=>{closeSheet();openGala(k)};act.star=b=>{E.forEach(e=>{if(e.id!==b.dataset.id)e.star=false});const e=S.entries.find(x=>x.id===b.dataset.id);if(e)e.star=!e.star;save();replay(k)};
  act.del=b=>{S.entries=S.entries.filter(x=>x.id!==b.dataset.id);save();replay(k)};
  act.copy=()=>{const t='Bitácora del Sofá · '+nLabel(nt)+'\n'+E.map(e=>hm(e.t)+'  '+plain(describe(e))).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Copiado 📋'),()=>toast('No me deja copiar aquí'))}catch(err){toast('No me deja copiar aquí')}};
- act.delNight=b=>{if(!delArm){delArm=true;b.textContent='¿Seguro? Toca otra vez';return}S.entries=S.entries.filter(e=>e.nid!==k);if(S.heard)delete S.heard[k];if(S.cur!==k)S.nights=S.nights.filter(n=>n.id!==k);save();replay('all')};
+ act.delNight=b=>{if(!delArm){delArm=true;b.textContent='¿Seguro? Toca otra vez';return}S.entries=S.entries.filter(e=>e.nid!==k);if(S.heard)delete S.heard[k];if(S.galas)delete S.galas[k];if(S.cur!==k)S.nights=S.nights.filter(n=>n.id!==k);save();replay('all')};
 }
 function globalView(chips,names,NS){
  const E=S.entries,count=t=>E.filter(e=>e.type===t).length;
@@ -1286,13 +1315,84 @@ $('#snd').addEventListener('click',()=>{S.snd=S.snd===false;save();setSnd()});
 $('#nr').addEventListener('click',()=>{S.nr=S.nr===false;save();setNr()});
 function capsReady(){return S.entries.filter(e=>e.type==='capsule'&&!e.opened&&Date.now()>=e.openAt)}
 function drawGate(){const c=nightOf(S.cur),last=S.entries.filter(e=>e.nid===S.cur).reduce((m,e)=>Math.max(m,e.t),0),nextN=(S.nights||[]).reduce((m,x)=>Math.max(m,x.n),0)+1;
- const caps=capsReady();
- $('#gateBtns').innerHTML=(caps.length?`<div class="card" style="text-align:left"><h3>📬 Tenéis ${caps.length>1?caps.length+' mensajes':'un mensaje'} de vuestro yo de anoche</h3><button class="big cold" data-g="caps">Abrir</button></div>`:'')+(c?`<button class="big" data-g="new">🌙 Empezar la noche #${nextN}</button><button class="big ghost" data-g="cont">▶️ Seguir con la noche #${c.n}${last?' <small style="font-weight:400;font-size:14px">(última vez '+hm(last)+')</small>':''}</button>`:`<button class="big" data-g="new">🔥 Encender la noche #1</button>`)}
+ const caps=capsReady(),gc=galaCandidate();
+ $('#gateBtns').innerHTML=(gc?`<button class="big gold" data-g="gala" data-n="${gc.id}">🏆 La gala de la noche #${gc.n} está lista</button>`:'')+(caps.length?`<div class="card" style="text-align:left"><h3>📬 Tenéis ${caps.length>1?caps.length+' mensajes':'un mensaje'} de vuestro yo de anoche</h3><button class="big cold" data-g="caps">Abrir</button></div>`:'')+(c?`<button class="big" data-g="new">🌙 Empezar la noche #${nextN}</button><button class="big ghost" data-g="cont">▶️ Seguir con la noche #${c.n}${last?' <small style="font-weight:400;font-size:14px">(última vez '+hm(last)+')</small>':''}</button>`:`<button class="big" data-g="new">🔥 Encender la noche #1</button>`)}
 $('#gateBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.g==='gala'){openGala(b.dataset.n);return}
  if(b.dataset.g==='caps'){const cs=capsReady();unlocked=true;narrate('capsula');b.closest('.card').innerHTML=cs.map(x=>`<p class="quote" style="font-size:21px">“${esc(x.text)}”</p><p class="fine" style="margin-bottom:10px">— ${esc(nm(x.who))}, ${new Date(x.t).toLocaleDateString('es-ES',{weekday:'long'})} a las ${hm(x.t)}</p>`).join('');cs.forEach(x=>x.opened=true);save();return}if(b.dataset.g==='new'){const n=newNight();toast('Empieza la noche #'+n.n+' 🌙')}
  unlocked=true;$('#gate').classList.add('off');wake();if(S.lmAuto&&dict&&!listening){LM.on=true;LM.lastAn=Date.now();try{dict.start().catch(()=>{LM.on=false;setLm();orbLbl()})}catch(e){}setLm();orbLbl()}setMedia(S.amb);setTimeout(()=>narrate(S.amb+'_intro'),2500);lastW=Date.now()});
 drawGate();
 
+
+/* ---------- 🏆 Gala de la noche ---------- */
+function nightData(k){const E=S.entries.filter(e=>e.nid===k).sort((a,b)=>a.t-b.t),H=((S.heard||{})[k]||[]).slice().sort((a,b)=>a.t-b.t),nt=nightOf(k);
+ const t0=Math.min(nt&&nt.t0||Infinity,E.length?E[0].t:Infinity,H.length?H[0].t:Infinity),t1=Math.max(E.length?E[E.length-1].t:0,H.length?H[H.length-1].t:0);
+ const words=[0,0];H.forEach(h=>{if(h.w===0||h.w===1)words[h.w]+=String(h.x).split(/\s+/).filter(Boolean).length});
+ const marks=E.filter(isMark),moments=E.filter(e=>e.type==='moment'),quotes=E.filter(e=>e.type==='quote'),paints=E.filter(e=>e.type==='paint'),talks=E.filter(e=>e.type==='talk'&&!isMark(e));
+ return{k,nt,E,H,t0:isFinite(t0)?t0:Date.now(),t1:t1||Date.now(),mins:isFinite(t0)&&t1?Math.max(1,Math.round((t1-t0)/60000)):0,words,marks,moments,quotes,paints,talks}}
+const plN=(n,a,b)=>n+' '+(n===1?a:b);const durTxt=m=>m>=60?Math.floor(m/60)+' h '+(m%60?m%60+' min':''):m+' min';
+function galaCandidate(){const NS=(S.nights||[]).slice().sort((a,b)=>b.n-a.n);for(const n of NS){const d=nightData(n.id);if(d.E.length+d.H.length/5<4)continue;const g=(S.galas||{})[n.id];if(g&&g.seen)return null;return Date.now()-d.t1>3*3600e3?n:null}return null}
+function galaFacts(d){const L=[];const lab=w=>(w===0||w===1)?nm(w):'?';
+ d.E.forEach(e=>{const t=plain(describe(e)).replace(/\s+/g,' ').slice(0,200);if(t)L.push('['+hm(e.t)+'] '+t)});
+ let H=d.H;if(H.length>220){const st=H.length/220;H=Array.from({length:220},(_,i)=>d.H[Math.floor(i*st)])}
+ const hl=H.map(h=>'['+hm(h.t)+'] '+lab(h.w)+': '+String(h.x).slice(0,150));
+ return{ev:L.join('\n').slice(0,7000),heard:hl.join('\n').slice(0,9000)}}
+async function galaMake(d){const f=galaFacts(d),w=d.words;
+ const stats=`Duración: ${durTxt(d.mins)} (de ${hm(d.t0)} a ${hm(d.t1)}). Palabras oídas: ${nm(0)} ${w[0]}, ${nm(1)} ${w[1]}. Sensaciones del cuerpo apuntadas: ${d.marks.length} (${d.marks.map(e=>nm(e.who)+': '+(e.zona||'')+' '+(e.s||'')).slice(0,12).join('; ')}). Momentos icónicos: ${d.moments.length}. Frases guardadas: ${d.quotes.length}. Cuadros pintados: ${d.paints.length}${d.paints.length?' ('+d.paints.map(e=>e.title||e.text).slice(0,6).join('; ')+')':''}.`;
+ const prompt=`Eres el presentador de "La Gala de la Bitácora": la ceremonia de premios de la noche que ${nm(0)} y ${nm(1)} (dos colegas de unos 20 años) pasaron en el sofá. Humor negro de verdad, sarcasmo seco, sin suavizar ni moralinas, nada infantil; la gracia nunca es un estereotipo de raza, religión, origen u orientación. Español de España coloquial.
+DATOS REALES DE LA NOCHE (lo único que puedes usar; no inventes nada que no esté aquí):
+${stats}
+LO QUE PASÓ (registro):
+${f.ev||'(nada apuntado)'}
+LO QUE SE OYÓ (transcripción automática, puede tener errores; el nombre delante es quien lo dijo, ? si no se sabe):
+${f.heard||'(nada)'}
+Crea entre 4 y 6 premios con nombres graciosos y concretos de ESTA noche (nada genérico), de menor a mayor importancia; el último es el gran premio. Si hay datos para ello, incluye uno a quien más habló y uno a la sensación del cuerpo más rara. Cada motivo se apoya en algo que pasó o se dijo de verdad; cita textual si existe (puedes corregir faltas obvias de la transcripción).
+Devuelve SOLO JSON: {"titulo":"nombre gracioso para esta noche, máx 8 palabras","intro":"saludo del presentador, máx 30 palabras","premios":[{"emoji":"un emoji","premio":"nombre del premio, máx 8 palabras","ganador":"${nm(0)}|${nm(1)}|Los dos|Nadie","motivo":"por qué, máx 28 palabras","cita":"frase textual o vacío","dibujo":"escena graciosa para ilustrarlo, sin texto ni letras, máx 25 palabras"}],"cierre":"despedida del presentador, máx 30 palabras"}`;
+ const r=await ask.json(prompt,{modelTier:'default'});
+ if(!r||!Array.isArray(r.premios)||!r.premios.length)throw new Error('vacío');
+ const cl=(s,n)=>typeof s==='string'?s.slice(0,n):'';
+ return{titulo:cl(r.titulo,80),intro:cl(r.intro,260),cierre:cl(r.cierre,260),premios:r.premios.slice(0,6).map(p=>({emoji:cl(p.emoji,8)||'🏆',premio:cl(p.premio,80),ganador:cl(p.ganador,30),motivo:cl(p.motivo,240),cita:cl(p.cita,240),dibujo:cl(p.dibujo,220)}))}}
+/* sin IA: gala con lo que hay */
+function galaLocal(d){const P=[],w=d.words;
+ if(w[0]+w[1]>30){const i=w[0]>=w[1]?0:1;P.push({emoji:'🗣️',premio:'El que más largó',ganador:nm(i),motivo:`${w[i]} palabras contra ${w[1-i]}. Ni con un bozal.`,cita:'',dibujo:''})}
+ if(d.marks.length){const e=d.marks[d.marks.length-1];P.push({emoji:'🫀',premio:'Cuerpo más raro de la noche',ganador:nm(e.who),motivo:`Sintió ${e.s||'algo raro'} en ${e.zona||'el cuerpo'}. La ciencia no lo explica.`,cita:e.text||'',dibujo:''})}
+ const st=starOf(d.E)||d.moments[0]||d.quotes[0];if(st)P.push({emoji:'🎤',premio:'Frase de la noche',ganador:st.who===0||st.who===1?nm(st.who):'Los dos',motivo:'Quedará para la historia, para bien o para mal.',cita:st.text||'',dibujo:''});
+ return{titulo:'Noche #'+(d.nt?d.nt.n:''),intro:'Bienvenidos a la gala. Hoy premiamos lo que pasó en ese sofá.',cierre:'Y esto ha sido todo. Hasta la próxima noche.',premios:P}}
+async function galaSvg(desc,pre){const prompt=`Eres un ilustrador genial y con mucho humor. Dibuja en SVG una ilustración para un premio de una gala de broma entre dos colegas.
+REGLAS: empieza con <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"> y termina con </svg>. Estilo cartoon moderno de libro ilustrado, escena completa que llene el lienzo, protagonista grande y expresivo, degradados para luz y volumen, curvas (path con C/Q). Prohibido <text>, <image>, <foreignObject>, <script> y URLs. Entre 50 y 140 elementos, máximo 18000 caracteres. Devuelve SOLO el SVG.
+DIBUJA: «${desc}»`;
+ const r=await ask(prompt,{modelTier:'complex'});const t=String(r&&r.text||'');const i=t.indexOf('<svg'),j=t.lastIndexOf('</svg>');if(i<0||j<0)return '';const el=pClean(t.slice(i,j+6),pre);return el?el.outerHTML:''}
+const gl={k:null,i:0,sl:[],auto:true,t:null,busy:false};
+function galaSlides(d,g){const S0={type:'intro'},SN={type:'fin'};return[S0,...g.premios.map((p,i)=>({type:'premio',i,p})),SN]}
+async function openGala(k){const d=nightData(k);if(!d.nt)return;S.galas=S.galas||{};let G=S.galas[k];
+ let el=$('#gala');if(!el){el=document.createElement('div');el.id='gala';el.innerHTML='<button class="gx" aria-label="Cerrar">✕</button><div class="gst"></div><div class="gnav"><button class="gp" aria-label="Anterior">‹</button><div class="gdots"></div><button class="gau" aria-label="Pasar solo">⏯</button><button class="gn" aria-label="Siguiente">›</button></div>';document.body.appendChild(el);
+  el.querySelector('.gx').onclick=closeGala;el.querySelector('.gp').onclick=()=>galaGo(gl.i-1);el.querySelector('.gn').onclick=()=>galaGo(gl.i+1);el.querySelector('.gau').onclick=()=>{gl.auto=!gl.auto;el.querySelector('.gau').classList.toggle('off',!gl.auto);toast(gl.auto?'▶️ Pasa sola':'⏸️ Pasas tú')};
+  el.querySelector('.gst').addEventListener('click',e=>{if(e.target.closest('button'))return;galaGo(gl.i+1)});
+  document.addEventListener('keydown',e=>{if(!$('#gala.on'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();galaGo(gl.i+1)}else if(e.key==='ArrowLeft')galaGo(gl.i-1);else if(e.key==='Escape')closeGala()})}
+ el.classList.add('on');gl.k=k;gl.i=0;
+ if(!G||!G.data){el.querySelector('.gst').innerHTML='<div class="gload"><b>🏆</b><p>Preparando la gala…</p><small>Revisando lo que pasó anoche</small></div>';el.querySelector('.gdots').innerHTML='';
+  let data;try{if(!ask)throw 0;data=await galaMake(d)}catch(e){data=galaLocal(d)}
+  if(!data.premios.length){el.querySelector('.gst').innerHTML='<div class="gload"><b>🫥</b><p>Esta noche no dio para gala.</p><small>Hace falta que pasen cosas (o que la escucha esté encendida).</small></div>';return}
+  G=S.galas[k]={at:Date.now(),data,img:{}};save()}
+ G.seen=true;save();gl.sl=galaSlides(d,G.data);galaGo(0);galaPaint(k)}
+async function galaPaint(k){if(gl.busy||!ask)return;gl.busy=true;try{const G=S.galas[k];for(let i=0;i<G.data.premios.length;i++){if(gl.k!==k||!$('#gala.on'))break;const p=G.data.premios[i];if(G.img[i]||!p.dibujo)continue;
+  let svg='';try{svg=await galaSvg(p.dibujo+(p.ganador&&p.ganador!=='Nadie'?' (el protagonista es '+p.ganador+')':''),'g'+i+'_')}catch(e){}
+  if(svg){G.img[i]=svg;save();const f=document.querySelector('#gala .gimg[data-i="'+i+'"]');if(f)f.innerHTML=svg}}}finally{gl.busy=false}}
+function galaGo(n){const el=$('#gala');if(!el||!gl.sl.length)return;if(n<0)n=0;if(n>=gl.sl.length){closeGala();return}gl.i=n;clearTimeout(gl.t);
+ const d=nightData(gl.k),G=S.galas[gl.k],g=G.data,s=gl.sl[n],st=el.querySelector('.gst');let say='';
+ if(s.type==='intro'){say=(g.intro||'')+' '+(g.titulo?'Esta noche: '+g.titulo+'.':'');
+  st.innerHTML=`<div class="gsl gin"><small>La Gala de la Bitácora</small><h1>🏆 ${esc(g.titulo||'Noche #'+d.nt.n)}</h1><p class="gsub">${esc(nLabel(d.nt))}${d.mins?' · '+durTxt(d.mins):''}</p><p class="gtx">${esc(g.intro)}</p>
+   <div class="gstat">${d.words[0]+d.words[1]?`<span>🗣️ ${esc(nm(0))} ${d.words[0]} · ${esc(nm(1))} ${d.words[1]} palabras</span>`:''}${d.marks.length?`<span>🫀 ${plN(d.marks.length,'sensación','sensaciones')}</span>`:''}${d.moments.length?`<span>✨ ${plN(d.moments.length,'momento','momentos')}</span>`:''}${d.paints.length?`<span>🎨 ${plN(d.paints.length,'cuadro','cuadros')}</span>`:''}${d.quotes.length?`<span>😂 ${plN(d.quotes.length,'frase','frases')}</span>`:''}</div></div>`}
+ else if(s.type==='premio'){const p=s.p;say=`Premio ${p.premio}. Y el ganador es… ${p.ganador}. ${p.motivo}`;
+  st.innerHTML=`<div class="gsl gpr"><small>${n===gl.sl.length-2?'🌟 Gran premio de la noche':'Premio'}</small><h2>${esc(p.emoji)} ${esc(p.premio)}</h2>
+   <div class="gimg" data-i="${s.i}">${G.img[s.i]||(p.dibujo&&ask?'<div class="gpaint"><i></i><i></i><i></i><small>Pintando el premio…</small></div>':'<div class="gtro">'+esc(p.emoji)+'</div>')}</div>
+   <div class="gwin">🥇 ${esc(p.ganador)}</div><p class="gtx">${esc(p.motivo)}</p>${p.cita?`<p class="gq">“${esc(p.cita)}”</p>`:''}</div>`}
+ else{say=g.cierre||'';st.innerHTML=`<div class="gsl gfin"><h2>🎬 Fin de la gala</h2><p class="gtx">${esc(g.cierre)}</p>${d.marks.length?`<div class="bodies">${[0,1].map(i=>`<figure>${bodySVG(d.marks.filter(e=>e.who===i))}<figcaption>${esc(nm(i))}</figcaption></figure>`).join('')}</div>`:''}<button class="big" data-gfin="1">👏 Cerrar la gala</button></div>`;st.querySelector('[data-gfin]').onclick=closeGala}
+ el.querySelector('.gdots').innerHTML=gl.sl.map((_,i)=>`<i class="${i===n?'on':''}"></i>`).join('');
+ try{tone(1)}catch(e){}
+ const next=()=>{if(gl.auto&&$('#gala.on')&&gl.i===n&&n<gl.sl.length-1)gl.t=setTimeout(()=>galaGo(n+1),2600)};
+ if(tts&&S.vz&&say.trim()){tts.speak(say).then(next,next)}else gl.t=setTimeout(()=>{if(gl.auto&&gl.i===n&&n<gl.sl.length-1)galaGo(n+1)},s.type==='premio'?11000:8000)}
+function closeGala(){clearTimeout(gl.t);const el=$('#gala');if(el)el.classList.remove('on');try{speechSynthesis.cancel()}catch(e){}if(typeof stopAudio==='function')try{stopAudio()}catch(e){}if(!unlocked)drawGate()}
 
 /* ---------- preguntas inventadas por la brasa ---------- */
 async function aiWhisper(){if(!ask)return;
