@@ -1398,12 +1398,12 @@ async function openGala(k,regen){const d=nightData(k);if(!d.nt)return;S.galas=S.
   document.addEventListener('keydown',e=>{if(!$('#gala.on'))return;if(el.classList.contains('ext')){if(e.key==='Escape')galaExtras(null);return}if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();galaGo(gl.i+1)}else if(e.key==='ArrowLeft')galaGo(gl.i-1);else if(e.key==='Escape')closeGala()})}
  el.classList.add('on');el.classList.remove('ext');gl.k=k;gl.i=0;
  if(!G||!G.data){el.querySelector('.gst').innerHTML='<div class="gload"><b>🏆</b><p>Preparando la gala…</p><small>Revisando todo lo que pasó en la noche</small></div>';el.querySelector('.gdots').innerHTML='';
-  let data;try{if(!ask)throw 0;data=await galaMake(d)}catch(e){data=galaLocal(d)}
-  G=S.galas[k]={at:Date.now(),data,img:{}};save()}
- G.seen=true;save();gl.aw=galaAwards(d,G.data);gl.sl=[{type:'intro'},...gl.aw.map((a,i)=>({type:'premio',i})),{type:'fin'}];
+  let data=null;if(ask)for(let t=0;t<3&&!data;t++){try{data=await galaMake(d)}catch(e){if(t<2){el.querySelector('.gload small').textContent='La IA va lenta, reintentando ('+(t+2)+'/3)…';await new Promise(r=>setTimeout(r,2500*(t+1)))}}}
+  if(!data)data=galaLocal(d);G={at:Date.now(),data,img:{}};if(data.ai)S.galas[k]=G;else delete S.galas[k];save()}
+ G.seen=true;gl.G=G;if(S.galas[k])save();gl.aw=galaAwards(d,G.data);gl.sl=[{type:'intro'},...gl.aw.map((a,i)=>({type:'premio',i})),{type:'fin'}];
  if(gl.aw.length<2&&!G.data.ai){el.querySelector('.gst').innerHTML=`<div class="gload"><b>🫥</b><p>${ask?'La IA no ha respondido y':'Sin IA,'} esta noche da para poco.</p><small>Para una gala de verdad hace falta la IA y que la escucha esté encendida.</small>${ask?'<button class="big" data-gre="1">🔁 Intentarlo otra vez</button>':''}</div>`;const b=el.querySelector('[data-gre]');if(b)b.onclick=()=>openGala(k,true);return}
  galaGo(0);galaPaint(k)}
-async function galaPaint(k){if(gl.busy||!ask)return;gl.busy=true;try{const G=S.galas[k];const P=G.data.premios||[];for(let i=0;i<P.length;i++){if(gl.k!==k||!$('#gala.on'))break;const p=P[i];if(G.img[i]||!p.dibujo)continue;
+async function galaPaint(k){if(gl.busy||!ask)return;gl.busy=true;try{const G=S.galas[k];if(!G)return;const P=G.data.premios||[];for(let i=0;i<P.length;i++){if(gl.k!==k||!$('#gala.on'))break;const p=P[i];if(G.img[i]||!p.dibujo)continue;
   let svg='';try{svg=await galaSvg(p.dibujo+(p.ganador&&p.ganador!=='Nadie'?' (el protagonista es '+p.ganador+')':''),'g'+i+'_')}catch(e){}
   if(svg){G.img[i]=svg;save();document.querySelectorAll('#gala .gimg[data-ai="'+i+'"]').forEach(f=>f.innerHTML=svg)}}}finally{gl.busy=false}}
 function galaVisual(a,d,G){if(a.k==='ai')return `<div class="gimg" data-ai="${a.ai}">${G.img[a.ai]||(a.dibujo&&ask?'<div class="gpaint"><i></i><i></i><i></i><small>Pintando el premio…</small></div>':'<div class="gtro">'+esc(a.emoji)+'</div>')}</div>`;
@@ -1413,7 +1413,7 @@ function galaVisual(a,d,G){if(a.k==='ai')return `<div class="gimg" data-ai="${a.
  if(a.k==='body')return `<div class="bodies">${[0,1].map(i=>`<figure>${bodySVG(d.marks.filter(e=>e.who===i))}<figcaption>${esc(nm(i))}</figcaption></figure>`).join('')}</div>`;
  return `<div class="gtro">${esc(a.emoji)}</div>`}
 function galaGo(n){const el=$('#gala');if(!el||!gl.sl.length)return;if(n<0)n=0;if(n>=gl.sl.length){galaExtras('premios');return}gl.i=n;clearTimeout(gl.t);
- const d=nightData(gl.k),G=S.galas[gl.k],g=G.data,s=gl.sl[n],st=el.querySelector('.gst');let say='';
+ const d=nightData(gl.k),G=gl.G,g=G.data,s=gl.sl[n],st=el.querySelector('.gst');let say='';
  if(s.type==='intro'){say=(g.intro||'')+' '+(g.titulo?'Esta noche: '+g.titulo+'.':'');
   st.innerHTML=`<div class="gsl gin"><small>La Gala de la Bitácora</small><h1>🏆 ${esc(g.titulo||'Noche #'+d.nt.n)}</h1><p class="gsub">${esc(nLabel(d.nt))}${d.mins?' · '+durTxt(d.mins):''} · ${plN(gl.aw.length,'premio','premios')}</p><p class="gtx">${esc(g.intro)}</p>${galaStats(d)}</div>`}
  else if(s.type==='premio'){const a=gl.aw[s.i];say=`${a.gran?'Y ahora, el gran premio de la noche. ':''}${a.premio}. Y el premio es para… ${a.ganador}. ${a.motivo}`;
@@ -1428,7 +1428,7 @@ function galaStats(d){return `<div class="gstat">${d.words[0]+d.words[1]?`<span>
 /* 📚 toda la noche: pestañas para verlo todo, no solo lo mejor */
 function galaExtras(tab){const el=$('#gala');if(!el)return;clearTimeout(gl.t);try{speechSynthesis.cancel()}catch(e){}
  if(!tab){el.classList.remove('ext');return}el.classList.add('ext');
- const d=nightData(gl.k),G=S.galas[gl.k],g=G.data,x=el.querySelector('.gext');
+ const d=nightData(gl.k),G=gl.G,g=G.data,x=el.querySelector('.gext');
  const T=[['premios','🏅 Premios',gl.aw.length],['frases','🎤 Frases',(g.top||[]).length],['cuadros','🎨 Cuadros',d.paints.length],['juegos','🎮 Juegos',d.games],['cuerpo','🫀 Cuerpo',d.marks.length],['numeros','📊 Números',1]].filter(t=>t[2]);
  if(!T.find(t=>t[0]===tab))tab=T[0]?T[0][0]:'numeros';
  let body='';
