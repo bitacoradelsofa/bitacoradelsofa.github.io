@@ -490,7 +490,7 @@ function fixNames(t){t=String(t||'');const a=(S.names&&S.names[0])||'Chaves',b=(
  if(/^isra$/i.test(b))t=t.replace(/\b(?:israel|ishra|hisra|isra|irra|izra|ezra|is ra|ibra|hizra|isrra)\b/gi,b);
  if(/^chaves$/i.test(a))t=t.replace(/\b(?:ch[aá]vez|chabes|ch[aá]bez|shaves|chaves|cháves|chavez)\b/gi,a);
  /* vuestra jerga: lo que el oído suele entender mal */
- t=t.replace(/\b(renta|mola|flipo|gusta|flipa|rayo|cuesta|duele|pega)\s+(?:viendo|bien de|biende)\b/gi,'$1 biende').replace(/\b(?:wow|guau|guao|buah|buaa+h?|bua+)\b/gi,m=>m[0]===m[0].toUpperCase()?'Bua':'bua').replace(/\bbudilla\b/gi,'locurilla');
+ t=t.replace(/\b(renta|mola|flipo|gusta|flipa|rayo|cuesta|duele|pega)\s+(?:viendo|bien de|biende)\b/gi,'$1 biende').replace(/\b(?:wow|guau|guao|buah|buaa+h?|bua+)\b/gi,m=>m[0]===m[0].toUpperCase()?'Bua':'bua').replace(/\bbudilla\b/gi,'locurilla').replace(/\b(de|un|el|del|algo de|poco de)\s+(?:yas|yass|yaz|jas|jass|yes|hiaso|chas|djas|dyas)\b/gi,'$1 jazz');
  return t}
 let lastTalkAt=0;async function talk(text){text=fixNames(text);lastTalkAt=Date.now();
  if(MANDO){rEmit('talk',{p:MP,text,shown:bodyLive.n||0,lvl:dict&&dict.capLvl?dict.capLvl():LV});bodyLive={n:0};heardLive('✅ Enviado: '+text);return}
@@ -1602,7 +1602,10 @@ document.addEventListener('pointerdown',()=>{if(LM.on&&!listening&&dict&&documen
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM.on&&!listening&&dict){try{dict.start().catch(()=>resumeAsk())}catch(e){resumeAsk()}}});
 function orbLbl(){const o=$('#orb');if(mode==='orb')return;if(window.PH&&!MANDO&&!LM.on){o.innerHTML='<b>📱</b>Os oyen<br>los móviles';return}if(LM.on&&LM.cap)o.innerHTML='<b>👂</b>Te escucho';else if(LM.on&&listening)o.innerHTML='<b>🎧</b>Di «oye,<br>jefe»';else if(LM.on)o.innerHTML='<b>⏸️</b>Toca para<br>seguir';else o.innerHTML='<b>🎙️</b>Háblame'}
 let actx=null;function tone(up){if(S.snd===false)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[0,1].forEach(i=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=up?(i?988:659):(i?523:784);g.gain.setValueAtTime(0,t+i*.12);g.gain.linearRampToValueAtTime(.18,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.12+.35);o.connect(g).connect(actx.destination);o.start(t+i*.12);o.stop(t+i*.12+.4)})}catch(e){}}
-var LV=0;function addHeard(t,w){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}t=fixNames(t);if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push(Object.assign({t:Date.now(),x:String(t).slice(0,400)},(w===0||w===1)?{w}:{}));if(L.length>800)L.splice(0,L.length-800);save()}
+/* «ponte un poco de jazz» dicho en la conversación → club de jazz (sin tener que llamar al compi) */
+let jazzAt=0;function voiceScene(t){const x=String(t).toLowerCase();if(!/\b(?:pon(?:te|me|nos|er|go|ga)?|mete(?:te|me|nos)?|pinch(?:a|ate|ame)|quiero|apetece)\b[^.?!]{0,25}\bjazz\b/.test(x))return;
+ const now=Date.now();if(now-jazzAt<60000||S.amb==='club')return;jazzAt=now;const b=document.querySelector('[data-amb="club"]');if(b){b.click();toast('🎷 Marchando un poco de jazz')}}
+var LV=0;function addHeard(t,w){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}t=fixNames(t);try{voiceScene(t)}catch(e){}if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push(Object.assign({t:Date.now(),x:String(t).slice(0,400)},(w===0||w===1)?{w}:{}));if(L.length>800)L.splice(0,L.length-800);save()}
 setInterval(()=>{if(LM.on&&Date.now()-LM.lastAn>8*6e4)analyze()},60000);
 async function analyze(){if(MANDO)return;const H=((S.heard||{})[S.cur]||[]).filter(h=>h.t>LM.lastAn);LM.lastAn=Date.now();if(!ask)return;
  const txt=H.map(h=>'['+hm(h.t)+'] '+((h.w===0||h.w===1)?nm(h.w)+': ':'')+h.x).join('\n');if(txt.length<80)return;
