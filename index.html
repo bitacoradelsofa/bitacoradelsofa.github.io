@@ -304,7 +304,8 @@ body.tele .hint{display:none}
 #gala.wr .bodies figure{background:#1a1530d9;border-radius:18px;padding:10px 14px 6px;margin:0;color:#fff}#gala.wr .bodies figcaption{opacity:.9}#gala .wmini{color:#fdf3e1}#gala .wmini .wcards div{background:#ffffff0e}#gala .wmini .wact{color:#ffd27a}
 
 .big.gold{background:linear-gradient(#ffd66b,#e8a22a);color:#2a1504}
-#recPill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:96;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:7px 14px;background:#1a0f12e6;color:#ffd9dc;font:600 14px system-ui,sans-serif;box-shadow:0 4px 18px #0007;cursor:pointer}#recPill i{width:10px;height:10px;border-radius:50%;background:#ff3b4a;box-shadow:0 0 10px #ff3b4a;animation:recB 1.4s ease-in-out infinite}#recPill.busy{background:#231c3ae6;color:#e6e0ff}@keyframes recB{50%{opacity:.25}}.recm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.recm .card{text-align:left;display:grid;gap:4px;padding:14px;cursor:pointer;font:inherit;color:inherit}.recm .card b{font-size:19px}.recm .card small{opacity:.75}.recst{min-height:20px;margin:6px 0}.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.clip{margin:0;background:#ffffff0c;border-radius:14px;overflow:hidden}.clip video{width:100%;aspect-ratio:16/9;background:#000;display:block}.clip figcaption{padding:8px 10px;display:grid;gap:4px}.clip figcaption small{opacity:.7}.clip figcaption span{display:flex;gap:6px}.clip figcaption button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff18;color:inherit;font:inherit;cursor:pointer}.clip figcaption button.ghost{flex:0 0 auto;background:#ff5b6b33}#gala .wclip{width:min(80vw,620px);margin:8px auto;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px #0006}#gala .wclip video{width:100%;display:block;aspect-ratio:16/9;background:#000}#gala .wcl li{font-size:clamp(17px,2.4vw,24px)}
+#recPill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:96;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:7px 14px;background:#1a0f12e6;color:#ffd9dc;font:600 14px system-ui,sans-serif;box-shadow:0 4px 18px #0007;cursor:pointer}#recPill i{width:10px;height:10px;border-radius:50%;background:#ff3b4a;box-shadow:0 0 10px #ff3b4a;animation:recB 1.4s ease-in-out infinite}#recPill.busy{background:#231c3ae6;color:#e6e0ff}@keyframes recB{50%{opacity:.25}}.recm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.recm .card{text-align:left;display:grid;gap:4px;padding:14px;cursor:pointer;font:inherit;color:inherit}.recm .card b{font-size:19px}.recm .card small{opacity:.75}.recst{min-height:20px;margin:6px 0}.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.clip{margin:0;background:#ffffff0c;border-radius:14px;overflow:hidden}.clip video{width:100%;aspect-ratio:16/9;background:#000;display:block}.clip figcaption{padding:8px 10px;display:grid;gap:4px}.clip figcaption small{opacity:.7}.clip figcaption span{display:flex;gap:6px}.clip figcaption button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff18;color:inherit;font:inherit;cursor:pointer}.clip figcaption button.ghost{flex:0 0 auto;background:#ff5b6b33}.clip .cwhy{opacity:.8;font-size:13px;line-height:1.3}.clip figcaption button.on{background:#ff8a3d;color:#1a0f06}.cno{display:flex;gap:6px;margin-top:4px}.cno input{flex:1;border-radius:10px;border:0;padding:7px;background:#0005;color:inherit;font:inherit}.impst{background:#ffffff10;border-radius:12px;padding:10px 12px;margin:10px 0}.impf{cursor:pointer;text-align:center}.recm .card.on{outline:2px solid #ff8a3d}
+#gala .wclip{width:min(80vw,620px);margin:8px auto;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px #0006}#gala .wclip video{width:100%;display:block;aspect-ratio:16/9;background:#000}#gala .wcl li{font-size:clamp(17px,2.4vw,24px)}
 #phones.on{background:#2e7d32}.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.qr{text-align:center}.qrbox{background:#fff;border-radius:12px;padding:8px;max-width:240px;margin:8px auto}.qrbox svg{width:100%;height:auto;display:block}
 body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando #orb,body.mando video,body.mando .tbar,body.mando .act,body.mando .pan,body.mando .pill{display:none!important}
 #mando{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% -10%,#24203a,#0d0c14 60%);color:#eceaf6;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -2141,7 +2142,7 @@ async function recStop(){if(!REC.on)return;REC.on=false;REC.prog='Creando los cl
 
 /* ---------- momentos ---------- */
 function recMark(kind,score,before,after,why){if(!REC.on)return;const t=Date.now(),a=t-before*1000,b=t+after*1000;
- const near=REC.cand.find(c=>a<=c.b+15000&&b>=c.a-15000);
+ const auto=kind!=='manual',near=REC.cand.find(c=>a<=c.b+15000&&b>=c.a-15000&&(!auto||c.manual||Math.max(c.b,b)-Math.min(c.a,a)<=180000));
  if(near){if(kind==='manual')near.manual=true;near.a=Math.min(near.a,a);near.b=Math.max(near.b,b);near.score=Math.min(100,Math.max(near.score,score)+(near.kinds.includes(kind)?3:8));if(!near.kinds.includes(kind))near.kinds.push(kind);if(why&&near.why.length<6)near.why.push(why);
   if(near.b-near.a>10*60e3)near.a=near.b-10*60e3}
  else REC.cand.push({id:'m'+t.toString(36),a,b,score,kinds:[kind],why:why?[why]:[],manual:kind==='manual'});
@@ -2153,13 +2154,15 @@ function recClip(min){if(!REC.on){toast('🎬 Para hacer clips primero hay que d
 /* jaleo por volumen (risas, gritos): 1,2 s claramente por encima de la mediana del último minuto.
    Una risa no mueve la mediana; si suben la música, en unos segundos pasa a ser «lo normal» y deja de contar. */
 function recEnergy(rms){if(!REC.on)return;const e=REC.eng,db=20*Math.log10((rms||0)+1e-6);
- if(!e.ring){e.ring=new Float32Array(600);e.n=0;e.med=null;e.sh=[];e.long=0}
+ if(!e.ring){e.ring=new Float32Array(600);e.n=0;e.med=null;e.sh=[];e.long=0;e.hi=0;e.cool=0}
  e.ring[e.n%600]=db;e.n++;e.sh.push(db);if(e.sh.length>15)e.sh.shift();
  if(e.n%10===0&&e.n>=100){const a=Array.from(e.n>=600?e.ring:e.ring.subarray(0,e.n)).sort((x,y)=>x-y);e.med=a[a.length>>1]}
  if(e.med===null)return;const sh=e.sh.reduce((s,x)=>s+x,0)/e.sh.length,d=sh-e.med;
- if(d>8){e.hi++;e.long++;if(e.long>150){e.cool=Date.now()+60000}
-  if(e.hi>=12&&Date.now()>e.cool){e.cool=Date.now()+20000;e.hi=0;recMark('jaleo',Math.min(75,40+Math.round((d-8)*3)),40,15,'Pico de jaleo (risas o gritos)')}}
- else{e.hi=Math.max(0,e.hi-2);if(d<4)e.long=0}}
+ /* noche movida: si ya hubo mucho jaleo en los últimos 10 min, el listón sube y solo cuentan los picos que destacan */
+ const now=Date.now();e.marks=(e.marks||[]).filter(z=>now-z<600000);const thr=8+Math.max(0,e.marks.length-3)*2;
+ if(d>thr){e.hi++;e.long++;if(e.long>150){e.cool=now+60000}
+  if(e.hi>=12&&now>e.cool){e.marks.push(now);e.cool=now+20000;e.hi=0;recMark('jaleo',Math.min(75,40+Math.round((d-8)*3)),40,15,'Pico de jaleo (risas o gritos)')}}
+ else{e.hi=Math.max(0,e.hi-2);if(d<thr-4)e.long=0}}
 /* vuestra jerga cuando algo flipa */
 const HYPE=/\b(bua|qu[eé] (?:puta )?locura|locurilla|loqu[ií]simo|ja(?:ja)+\w*|me meo|me muero|no puedo m[aá]s|hostia|joder|flipando|flipas|movie|duro|barbaridad|qu[eé] fuerte|me cago)\b/gi;
 const CLIPV=/\b(?:cl[ií]p(?:ea(?:lo)?|éalo)?|graba(?:lo)? eso|guarda(?:lo)? eso|eso pa(?:ra)? el recuerdo|eso (?:pa|para|va pa|va para) (?:la gala|el recap))\b/i;
@@ -2214,9 +2217,12 @@ async function clipSaveAll(k){const L=S.clips[k]||[];if(!L.length)return;
 async function clipDel(k,i){const L=S.clips[k]||[];const c=L[i];if(!c)return;try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}L.splice(i,1);save()}
 async function clipsWipeNight(k){const L=(S.clips&&S.clips[k])||[];for(const c of L){try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}}if(S.clips)delete S.clips[k]}
 function clipsHTML(k){const L=(S.clips&&S.clips[k])||[];if(!L.length)return '<p class="gtx" style="text-align:center">Esta noche no se grabaron clips. La próxima: menú → 🎬 Grabar clips.</p>';
- return `<div class="clips">${L.map((c,i)=>`<figure class="clip"><video data-cf="${esc(c.f)}" controls preload="none" playsinline></video><figcaption><b>${esc(c.e||'🎬')} ${esc(c.t||'Clip')}</b><small>${hm(c.a)} · ${Math.max(1,Math.round(c.dur/60))===1&&c.dur<90?Math.round(c.dur)+' s':Math.round(c.dur/60)+' min'} · ${Math.round(c.bytes/1e6)} MB</small><span><button data-cs="${i}">💾 Guardar</button><button data-cd="${i}" class="ghost">🗑️</button></span></figcaption></figure>`).join('')}</div><button class="big gold" data-csa="1">💾 Guardar todos en una carpeta</button>`}
+ return `<div class="clips">${L.map((c,i)=>`<figure class="clip"><video data-cf="${esc(c.f)}" controls preload="none" playsinline></video><figcaption><b>${esc(c.e||'🎬')} ${esc(c.t||'Clip')}</b><small>${hm(c.a)} · ${Math.max(1,Math.round(c.dur/60))===1&&c.dur<90?Math.round(c.dur)+' s':Math.round(c.dur/60)+' min'} · ${Math.round(c.bytes/1e6)} MB</small>${c.why&&c.why[0]?`<small class="cwhy">${esc(c.why[0])}</small>`:''}<span><button data-cy="${i}" class="${c.vote===1?'on':''}" title="Me gusta">👍</button><button data-cn="${i}" class="${c.vote===-1?'on':''}" title="No me gusta">👎</button><button data-cs="${i}">💾 Guardar</button><button data-cd="${i}" class="ghost">🗑️</button></span><div class="cno" hidden><input placeholder="¿Qué no te ha gustado? (opcional)"><button data-cnk="${i}">Vale</button></div></figcaption></figure>`).join('')}</div><button class="big gold" data-csa="1">💾 Guardar todos en una carpeta</button>`}
 function clipsWire(box,k,redraw){box.querySelectorAll('video[data-cf]').forEach(v=>clipURL(v.dataset.cf).then(u=>{v.src=u;v.preload='metadata'}).catch(()=>{v.replaceWith(Object.assign(document.createElement('p'),{className:'fine',textContent:'⚠️ Este clip no está en este ordenador'}))}));
  box.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>clipSave(k,+b.dataset.cs));
+ box.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{if(typeof clipVote==='function')clipVote(k,+b.dataset.cy,true);toast('👍 Apuntado: más clips así');redraw&&redraw()});
+ box.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>{const f=b.closest('figcaption').querySelector('.cno');f.hidden=false;f.querySelector('input').focus()});
+ box.querySelectorAll('[data-cnk]').forEach(b=>b.onclick=()=>{const v=b.parentElement.querySelector('input').value.trim();if(typeof clipVote==='function')clipVote(k,+b.dataset.cnk,false,v);toast('👎 Apuntado: la IA lo tendrá en cuenta');redraw&&redraw()});
  box.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok){await clipDel(k,+b.dataset.cd);redraw&&redraw()}else{b.dataset.ok=1;b.textContent='¿Seguro? 🗑️'}});
  const a=box.querySelector('[data-csa]');if(a)a.onclick=()=>clipSaveAll(k)}
 
@@ -2227,9 +2233,11 @@ function recSheet(){const ok=recOK();
  openSheet('rec',`<h2>🎬 Clips de la noche</h2><p class="sub">Grabo toda la noche pero <b>solo me quedo con los mejores momentos</b>: risas y gritos, vuestras frases («bua», «qué locura»…), «¡Lo ha dicho!», los juegos… y lo que me pidáis diciendo <b>«clipéalo»</b> (o «clipea los últimos 5 minutos») o con el botón 🎬 del mando. También las sensaciones raras («me siento como si…») y las teorías locas, aunque nadie se ría. Al acabar, la IA elige los mejores y les pone título.</p>
  <div class="recst fine"></div>
  ${!ok?'<p class="fine">⚠️ Para grabar hace falta Chrome o Edge en el ordenador.</p>':REC.on?`<button class="big gold" data-a="recclip">🎬 ¡Clip! (los últimos 2 min)</button><button class="big ghost" data-a="recclip5">🎬 Clip largo (los últimos 5 min)</button><button class="big" data-a="recstop">⏹️ Parar y crear los clips</button>`:REC.prog?'':`<div class="recm"><button class="card" data-a="recpantalla"><b>🖥️ Pantalla</b><small>La web o lo que elijáis, con su sonido y vuestras voces</small></button><button class="card" data-a="reccamara"><b>📷 Cámara</b><small>Que se os vea a vosotros</small></button><button class="card" data-a="recambos"><b>🎬 Los dos</b><small>La pantalla con vuestra cara en una esquina</small></button></div>
+ <button class="big ghost" data-a="recimp">🎞️ Sacar clips de un vídeo que ya tengo</button><button class="big ghost" data-a="recall">🎬 Ver todos mis clips</button>
  <p class="fine">🔒 Todo se queda en este ordenador: no se sube a ningún sitio. Mientras graba verás <b>● REC</b> arriba. Si cierras la web sin parar, al volver te ofrezco crear los clips igualmente.</p>`}`);
  recSheetStats();
  act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
+ act.recimp=()=>{if(typeof impSheet==='function')impSheet()};act.recall=()=>clipsAllSheet();
  act.recclip=()=>{recClip(2);recSheetStats()};act.recclip5=()=>{recClip(5);recSheetStats()};act.recstop=()=>{recStop();recSheet()}}
 
 /* ---------- recuperar una grabación que se quedó a medias (portátil cerrado, pestaña cerrada…) ---------- */
@@ -2246,6 +2254,125 @@ setTimeout(()=>{if(S.rec&&S.rec.active&&!REC.on){S.rec.active=false;save()}recRe
 {const _add=add;add=function(e){const r=_add(e);try{recEntry(r)}catch(x){}return r}}
 {const _ah=addHeard;addHeard=function(t,w){try{recHeard(t)}catch(x){}return _ah(t,w)}}
 window.addEventListener('beforeunload',e=>{if(REC.on){recSave();e.preventDefault();e.returnValue=''}});
+
+function clipsAllSheet(){const K=Object.keys(S.clips||{}).filter(k=>(S.clips[k]||[]).length).sort((a,b)=>((nightOf(b)||{}).n||0)-((nightOf(a)||{}).n||0));
+ openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2>${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
+ K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)})}
+
+/* ================= 🧠 EDITOR IA DE CLIPS =================
+   Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
+   por tramos de 10 min, y devuelve los momentos con inicio y fin exactos. Aprende de vuestros 👍/👎. */
+const ED={MODELS:['gemini-flash-latest','gemini-3.5-flash','gemini-3.8-flash','gemini-flash-lite-latest'],bad:{},mb:null,audioMime:'audio/ogg'};
+const TASTE0=[
+ {ok:1,t:'Yo soy Franco, literal',p:'En pleno golf uno suelta que es Franco y el mejor presidente de España: humor negro y se ríen'},
+ {ok:1,t:'Salvador Dalí es peruano',p:'En el test de famosos sueltan respuestas absurdas con total seguridad'},
+ {ok:1,t:'John Lennon el marihuano',p:'Adivinando famosos dicen nombres disparatados y se ríen'},
+ {ok:1,t:'Neruda es Franco, no, Al Capone',p:'Sale Pablo Neruda en pantalla: uno dice Franco y el otro Al Capone (de nuestros favoritos)'},
+ {ok:1,t:'Velázquez para todo',p:'Isra contesta «Velázquez» a tres famosos distintos seguidos'},
+ {ok:0,t:'Partida «Israelís»',why:'solo se dice el nombre de la sala; nadie se ríe ni es lo más loco del mundo'},
+ {ok:0,t:'Bebe rápido o te penalizan',why:'no pasa nada'},
+ {ok:0,t:'El mito del 10%',why:'casi no hablamos nosotros: solo se oye el vídeo/juego'},
+ {ok:0,t:'Ana de Armas y Spider-Man',why:'conversación normal; decir que alguien está buena y poco más'}];
+const tasteList=()=>[...TASTE0,...((S.clipTaste)||[])].slice(-30);
+const fmS=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const parseS=x=>{if(typeof x==='number')return x;const p=String(x||'').trim().split(':').map(Number);if(!p.length||p.some(v=>isNaN(v)))return NaN;return p.reduce((a,b)=>a*60+b,0)};
+const blob64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const edSleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function edMB(){if(!ED.mb)ED.mb=await import(new URL('mediabunny.min.mjs',location.href).href);return ED.mb}
+
+async function gemMM(parts,opt){opt=opt||{};const key=BS.gkey();if(!key)throw new Error('Falta la clave de Gemini (🔑)');let last='';
+ for(const m of (opt.models||ED.MODELS)){if(ED.bad[m]>Date.now())continue;
+  for(let tr=0;tr<3;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
+   try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.35,maxOutputTokens:8192,responseMimeType:'application/json'}})});clearTimeout(to);
+    if(r.status===429||r.status===503){last=m+' '+r.status;await edSleep(15000*(tr+1));continue}
+    if(r.status===404){ED.bad[m]=Date.now()+36e5;last=m+' 404';break}
+    if(!r.ok){const t=await r.text().catch(()=>'');last=m+' '+r.status+' '+t.slice(0,160);if(/mime|audio|format|unsupported/i.test(t))throw Object.assign(new Error('formato'),{fmt:1});break}
+    const j=await r.json();const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');ED.used=m;
+    return JSON.parse(t.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,''))}
+   catch(e){clearTimeout(to);if(e.fmt)throw e;last=m+' '+(e.name==='AbortError'?'tardó demasiado':e.message)}}}
+ throw new Error('Gemini no responde ('+last+')')}
+
+/* --- el prompt del editor: un tramo de la noche --- */
+function edPrompt(dur,peaks,ctx){const T=tasteList(),A=nm(0),B=nm(1);
+ return `Eres el editor de clips de las noches de sofá de ${A} y ${B} (a veces con amigos por Discord): dos colegas de 20 años con humor negro sin filtro, que juegan, ven vídeos y hacen el tonto. Te paso ${Math.round(dur/60)} minutos de una noche ${ctx?'('+ctx+')':''}: el AUDIO (escúchalo entero: quién habla, las risas, el tono), FOTOS de la pantalla cada pocos segundos con su minuto, y los PICOS DE VOLUMEN detectados (posibles risas o gritos).
+Tu trabajo: encontrar SOLO los momentos que ellos querrían guardar como clip para volver a verlos y partirse.
+✅ VALE: carcajadas de verdad (que se oigan); respuestas absurdas o muy equivocadas con gracia (en un test de famosos decir «Velázquez» a tres personas distintas; ver a Pablo Neruda en pantalla y que uno diga «Franco» y otro «Al Capone»); humor negro y piques entre ellos; frases o teorías locas; sensaciones raras («me siento en el espacio exterior»); algo inesperado que pasa (llaman a la ventana). Mira la pantalla para entender el contexto (quién sale en el test, qué juego es).
+❌ NO VALE: configurar cosas (OBS, salas, cámaras, Discord, nombres de partida) aunque se diga algo un poco gracioso; un nombre o un chiste flojo sin que nadie se ría; ratos donde no pasa nada; ratos donde casi no hablan ellos (solo suena el juego o el vídeo); conversación normal.
+Lo que les gustó y lo que no (aprende de esto):
+${T.map(x=>(x.ok?'👍 ':'👎 ')+'«'+x.t+'»'+(x.p?': '+x.p:'')+(x.why?' — NO: '+x.why:'')).join('\n')}
+Sé MUY exigente: mejor 0 momentos que uno flojo. Lo normal es 0–2 por cada 10 minutos.
+Límites: «inicio» unos segundos ANTES de que empiece la gracia (lo justo para entenderla, el contexto o la pregunta); «fin» cuando se acaban las risas. Si tienes claro el momento, corto (15–60 s). Si no estás seguro del punto exacto o pasan varias cosas graciosas seguidas, más largo (hasta 3 min).
+Responde SOLO JSON: {"momentos":[{"inicio":"mm:ss","fin":"mm:ss","titulo":"máx 6 palabras con mala leche","emoji":"😂","gracia":1-10,"risas":true,"seguro":true,"porque":"qué pasa y por qué tiene gracia, en 1 frase"}]}
+Picos de volumen en este tramo: ${peaks.length?peaks.map(p=>fmS(p[0])+' (+'+Math.round(p[1])+' dB)').join(', '):'ninguno claro'}.`}
+async function edWindow(audioBlob,frames,peaks,dur,ctx){
+ const parts=[{text:edPrompt(dur,peaks,ctx)},{inline_data:{mime_type:ED.audioMime,data:await blob64(audioBlob)}}];
+ for(const [s,b] of frames){parts.push({text:'[pantalla '+fmS(s)+']'});parts.push({inline_data:{mime_type:'image/jpeg',data:await blob64(b)}})}
+ const r=await gemMM(parts);const L=(r&&Array.isArray(r.momentos))?r.momentos:[];
+ return L.map(x=>({a:parseS(x.inicio),b:parseS(x.fin),t:String(x.titulo||'Momentazo').slice(0,60),e:String(x.emoji||'😂').slice(0,4),g:Math.max(1,Math.min(10,+x.gracia||5)),risas:!!x.risas,seguro:x.seguro!==false,p:String(x.porque||'').slice(0,200)}))
+  .filter(m=>isFinite(m.a)&&isFinite(m.b)&&m.b>m.a&&m.a>=-2&&m.a<=dur+2).map(m=>{m.a=Math.max(0,m.a);m.b=Math.min(dur,Math.max(m.b,m.a+8));if(m.b-m.a>200)m.b=m.a+200;return m})}
+
+/* --- picos de volumen de un trozo de audio (mismo criterio que en directo: sobre la mediana del último minuto) --- */
+function edPeaks(ch,sr){const k=Math.round(sr/10),N=Math.floor(ch.length/k),db=new Float32Array(N);
+ for(let i=0;i<N;i++){let s=0;for(let j=i*k;j<(i+1)*k;j++)s+=ch[j]*ch[j];db[i]=20*Math.log10(Math.sqrt(s/k)+1e-6)}
+ const P=[];let i=0;while(i<N){const lo=Math.max(0,i-300),hi=Math.min(N,i+300),w=Array.from(db.subarray(lo,hi)).sort((a,b)=>a-b),med=w[w.length>>1];
+  let sh=0;for(let j=i;j<Math.min(N,i+15);j++)sh+=db[j];sh/=Math.min(15,N-i);
+  if(sh-med>8){P.push([i/10,sh-med]);i+=150}else i+=5}
+ return P.sort((a,b)=>b[1]-a[1]).slice(0,15).sort((a,b)=>a[0]-b[0])}
+
+/* --- ranking final de toda la noche (solo texto: calibra entre tramos) --- */
+async function edRank(M,maxN,maxMin){if(M.length<=1)return M;
+ const L=M.map((m,i)=>({id:i,titulo:m.t,porque:m.p,gracia:m.g,risas:m.risas,seg:Math.round(m.b-m.a)}));
+ try{const r=await gemMM([{text:`Eres el editor final de los clips de una noche de ${nm(0)} e ${nm(1)} (humor negro, 20 años). Estos son los momentos que han encontrado tus ayudantes. Quédate SOLO con los que de verdad merecen la pena (máximo ${maxN} y unos ${maxMin} minutos en total), descartando los flojos o repetidos. Lo que les gustó y lo que no:\n${tasteList().map(x=>(x.ok?'👍 ':'👎 ')+x.t+(x.p?': '+x.p:'')+(x.why?' — NO: '+x.why:'')).join('\n')}\nMomentos:\n${JSON.stringify(L)}\nResponde SOLO JSON: {"quedan":[{"id":0,"titulo":"título final con mala leche (máx 6 palabras)","emoji":"😂"}]} ordenado de mejor a peor.`}],{models:['gemini-flash-latest','gemini-3.5-flash','gemini-flash-lite-latest'],timeout:120000});
+  if(r&&Array.isArray(r.quedan)){const out=[];r.quedan.forEach(q=>{const m=M[q&&q.id];if(m&&!out.includes(m)){if(q.titulo)m.t=String(q.titulo).slice(0,60);if(q.emoji)m.e=String(q.emoji).slice(0,4);out.push(m)}});if(out.length)return out}}catch(e){}
+ return M.slice().sort((x,y)=>y.g-x.g)}
+function edPick(M,maxN,maxMin){let tot=0;const F=[];for(const m of M){const d=m.b-m.a;if(F.length>=maxN)break;if(tot+d>maxMin*60&&F.length)continue;tot+=d;F.push(m)}return F}
+function edDedupe(M){M.sort((x,y)=>x.abs-y.abs);const out=[];for(const m of M){const o=out.find(z=>z.src===m.src&&Math.min(z.b,m.b)-Math.max(z.a,m.a)>0.4*Math.min(z.b-z.a,m.b-m.a));if(o){if(m.g>o.g){Object.assign(o,{t:m.t,e:m.e,g:m.g,p:m.p})}o.a=Math.min(o.a,m.a);o.b=Math.max(o.b,m.b);if(o.b-o.a>200)o.b=o.a+200}else out.push(m)}return out}
+
+/* ================= 🎞️ SACAR CLIPS DE UN VÍDEO QUE YA TENÉIS ================= */
+const IMP={busy:false,log:[],stop:false};
+function impSay(t){IMP.msg=t;const el=$('#sheet .impst');if(el&&kind==='import')el.textContent=t;try{recPill&&0}catch(e){}}
+async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;IMP.stop=false;IMP.found=[];const M=await edMB();
+ files=[...files].sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
+ const n=(S.nights||[]).reduce((m,x)=>Math.max(m,x.n||0),0)+1,nid='imp'+Date.now().toString(36);
+ S.nights.push({id:nid,n,t0:files[0].lastModified||Date.now(),imp:1,name:files.map(f=>f.name).join(' + ')});save();
+ const ac=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});let all=[],done=0,totW=0;const meta=[];
+ try{
+  for(const f of files){const inp=new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS});const dur=await inp.computeDuration();meta.push({f,dur});totW+=Math.max(1,Math.ceil(Math.max(0,dur-60)/540))}
+  for(const {f,dur} of meta){if(IMP.stop)break;const inp=new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack();
+   for(let s=0;s<dur&&!IMP.stop;s+=540){const e=Math.min(dur,s+600);if(e-s<20)break;done++;impSay(`🎧 ${f.name} · tramo ${done} de ${totW} (${fmS(s)}–${fmS(e)}) · ${all.length} momentos`);
+    /* audio ligero del tramo */
+    let ab=null;for(const fmt of (ED.audioMime==='audio/wav'?['wav']:['ogg','wav'])){try{const o=new M.Output({format:fmt==='ogg'?new M.OggOutputFormat():new M.WavOutputFormat(),target:new M.BufferTarget()});
+      const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS}),output:o,trim:{start:s,end:e},video:{discard:true},audio:fmt==='ogg'?{numberOfChannels:1,sampleRate:16000,codec:'opus',bitrate:16000}:{numberOfChannels:1,sampleRate:8000}});
+      await c.execute();ab=new Blob([o.target.buffer],{type:fmt==='ogg'?'audio/ogg':'audio/wav'});ED.audioMime=ab.type;break}catch(x){}}
+    if(!ab)throw new Error('no he podido sacar el audio de '+f.name);
+    let peaks=[];try{const buf=await ac.decodeAudioData(await ab.arrayBuffer());peaks=edPeaks(buf.getChannelData(0),buf.sampleRate)}catch(x){}
+    /* fotos de la pantalla cada 15 s */
+    const fr=[];if(vt){try{const cs=new M.CanvasSink(vt,{width:384,poolSize:1});const ts=[];for(let t=s+2;t<e;t+=15)ts.push(t);
+      for await(const w of cs.canvasesAtTimestamps(ts)){if(!w)continue;const b=await new Promise(r=>w.canvas.toBlob?w.canvas.toBlob(r,'image/jpeg',.55):w.canvas.convertToBlob({type:'image/jpeg',quality:.55}).then(r));if(b)fr.push([w.timestamp-s,b])}}catch(x){}}
+    let mm=[];try{mm=await edWindow(ab,fr,peaks,e-s,f.name)}catch(x){if(x.fmt&&ED.audioMime!=='audio/wav'){ED.audioMime='audio/wav';s-=540;done--;continue}IMP.log.push(f.name+' '+fmS(s)+': '+x.message);impSay('⚠️ '+x.message+' · sigo con el siguiente tramo');await edSleep(3000)}
+    mm.forEach(m=>{m.src=f.name;m.file=f;m.a+=s;m.b+=s;m.abs=meta.slice(0,meta.findIndex(z=>z.f===f)).reduce((t,z)=>t+z.dur,0)+m.a});all=edDedupe(all.concat(mm));IMP.found=all}}
+  if(!all.length){impSay('😶 No he encontrado momentos que merezcan clip.');return}
+  impSay(`🏆 Eligiendo los mejores de ${all.length} momentos…`);const R=edPick(await edRank(all.filter(m=>m.g>=6),maxN,maxMin),maxN,maxMin);
+  R.sort((x,y)=>x.abs-y.abs);S.clips=S.clips||{};S.clips[nid]=[];
+  for(let i=0;i<R.length;i++){const m=R[i];impSay(`✂️ Cortando clip ${i+1} de ${R.length}: ${m.e} ${m.t}`);
+   try{const o=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
+    const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(m.file),formats:M.ALL_FORMATS}),output:o,trim:{start:m.a,end:m.b}});await c.execute();
+    const name=`${nid}_${i+1}_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(o.target.buffer);await w.close();
+    S.clips[nid].push({f:name,t:m.t,e:m.e,a:(files[0].lastModified||Date.now())+m.abs*1000,b:(files[0].lastModified||Date.now())+(m.abs+m.b-m.a)*1000,dur:m.b-m.a,bytes:o.target.buffer.byteLength,why:[m.p],g:m.g,src:m.src,at:m.a});save()}catch(x){IMP.log.push('corte '+m.t+': '+x.message)}}
+  impSay(`🎬 ¡Listo! ${plN(S.clips[nid].length,'clip','clips')} de ${all.length} momentos encontrados. Dadles 👍 o 👎 para que aprenda.`);IMP.nid=nid}
+ catch(x){impSay('❌ '+x.message)}finally{IMP.busy=false;try{ac.close()}catch(e){}if(kind==='import')impSheet()}}
+function impSheet(){const k=IMP.nid;
+ openSheet('import',`<h2>🎞️ Sacar clips de un vídeo</h2><p class="sub">Elige una grabación que ya tengáis (de OBS, del móvil…; si son varias partes, elígelas todas). La IA <b>escucha el audio, mira la pantalla</b> y se queda con los mejores momentos. Todo se procesa en este ordenador; a Gemini solo le llega el audio ligero y fotos pequeñas.</p>
+ ${IMP.busy?`<p class="impst">${esc(IMP.msg||'…')}</p><button class="big ghost" data-a="impstop">⏹️ Parar</button>`:`<label class="big gold impf">📂 Elegir vídeo(s)<input type="file" accept="video/*,.mkv,.mp4,.mov,.webm" multiple hidden></label>
+ <div class="recm"><button class="card ${IMP.mode!=='mas'?'on':''}" data-a="impbest"><b>🏆 Los mejores</b><small>Hasta 12 clips · 20 min</small></button><button class="card ${IMP.mode==='mas'?'on':''}" data-a="impmas"><b>📚 Más clips</b><small>Hasta 25 clips · 40 min</small></button></div>
+ ${IMP.msg?`<p class="impst">${esc(IMP.msg)}</p>`:''}${k&&S.clips&&S.clips[k]&&S.clips[k].length?clipsHTML(k):''}`}`);
+ const inp=$('#sheet .impf input');if(inp)inp.onchange=()=>{if(inp.files.length){const L=IMP.mode==='mas'?[25,40]:[12,20];impRun(inp.files,L[0],L[1]);setTimeout(impSheet,300)}};
+ act.impbest=()=>{IMP.mode='best';impSheet()};act.impmas=()=>{IMP.mode='mas';impSheet()};act.impstop=()=>{IMP.stop=true;impSay('Parando cuando acabe este tramo…')};
+ if(k)clipsWire($('#sheet'),k,impSheet)}
+
+/* ---------- 👍/👎: la IA aprende vuestros gustos ---------- */
+function clipVote(k,i,ok,why){const c=(S.clips[k]||[])[i];if(!c)return;c.vote=ok?1:-1;S.clipTaste=(S.clipTaste||[]).filter(x=>x.t!==c.t);S.clipTaste.push({ok:ok?1:0,t:c.t,p:(c.why&&c.why[0])||'',why:ok?'':(why||'no tiene gracia')});S.clipTaste=S.clipTaste.slice(-40);save()}
 
 window.CLIPW_V='9bb9a39d44b953';
 {const rc=document.getElementById('recChip');if(rc){if(MANDO)rc.parentElement.previousElementSibling.remove(),rc.parentElement.remove();else rc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}recSheet()}}}
