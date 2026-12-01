@@ -2163,12 +2163,21 @@ function recEnergy(rms){if(!REC.on)return;const e=REC.eng,db=20*Math.log10((rms|
 /* vuestra jerga cuando algo flipa */
 const HYPE=/\b(bua|qu[eé] (?:puta )?locura|locurilla|loqu[ií]simo|ja(?:ja)+\w*|me meo|me muero|no puedo m[aá]s|hostia|joder|flipando|flipas|movie|duro|barbaridad|qu[eé] fuerte|me cago)\b/gi;
 const CLIPV=/\b(?:cl[ií]p(?:ea(?:lo)?|éalo)?|graba(?:lo)? eso|guarda(?:lo)? eso|eso pa(?:ra)? el recuerdo|eso (?:pa|para|va pa|va para) (?:la gala|el recap))\b/i;
-function recHeard(t){if(!REC.on||!t)return;const x=String(t);if(CLIPV.test(x)){recClip(2);return}
- const m=x.match(HYPE);if(!m)return;const now=Date.now();REC.hype.push(...m.map(()=>now));REC.hype=REC.hype.filter(z=>now-z<60000);
+/* sensaciones raras y teorías dichas en la conversación (aunque nadie se ría), y la reacción del otro («Dios», «bua»…) */
+const SENSV=/\b(?:me siento como si|siento como si|siento que (?:estoy|me|soy|floto|vuelo)|es como si (?:estuviera|estuviese|fuera|fuese|me)|me noto como|estoy como si|te juro que (?:me siento|estoy|siento|noto)|estoy (?:en otra (?:dimensi[oó]n|galaxia|realidad|vida)|flotando|volando|levitando|fuera de mi cuerpo|en el espacio)|(?:en el|del) espacio exterior|no siento (?:las|los|el|la|mis|mi)|soy (?:el sof[aá]|uno con)|me estoy (?:fundiendo|derritiendo|hundiendo))/i;
+const TEORV=/\b(?:y si (?:los|las|el|la|en realidad|todo|nosotros|resulta|somos|estamos)|imag[ií]nate que|te imaginas que|mi teor[ií]a|tengo una teor[ií]a|en realidad (?:somos|todo|los|las|estamos)|nos est[aá]n (?:grabando|controlando|vigilando|escuchando)|es una simulaci[oó]n|estamos en (?:una simulaci[oó]n|matrix))/i;
+const REACTV=/^\W*(?:dios|bua+h?|hostia|ostia|joder|qu[eé] dices|tremendo|brutal|qu[eé] loco|en serio|literal|tal cual|madre m[ií]a|uf+|t[ií]o+)\b/i;
+const CLIPMIN=x=>{const m=x.match(/\b(\d{1,2}|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez) minutos?\b/i);if(!m)return /\blargo\b/i.test(x)?5:2;const N={uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};return Math.max(1,Math.min(10,+m[1]||N[m[1].toLowerCase()]||2))};
+function recHeard(t){if(!REC.on||!t)return;const x=String(t);if(CLIPV.test(x)){recClip(CLIPMIN(x));return}
+ const now=Date.now();
+ if(SENSV.test(x)){recMark('sensacion',55,45,20,'«'+x.slice(0,90)+'»');REC.lastDeep=now}
+ else if(TEORV.test(x)){recMark('teoria',50,45,30,'«'+x.slice(0,90)+'»');REC.lastDeep=now}
+ else if(REC.lastDeep&&now-REC.lastDeep<20000&&REACTV.test(x)){const c=REC.cand.slice().reverse().find(c=>c.kinds.includes('sensacion')||c.kinds.includes('teoria'));if(c){c.score=Math.min(100,c.score+15);c.b=Math.max(c.b,now+10000);if(c.why.length<6)c.why.push('Reacción: «'+x.slice(0,40)+'»');recPins();recSave()}REC.lastDeep=0}
+ const m=x.match(HYPE);if(!m)return;REC.hype.push(...m.map(()=>now));REC.hype=REC.hype.filter(z=>now-z<60000);
  if(REC.hype.length>=4){recMark('charla',Math.min(70,45+(REC.hype.length-4)*5),60,10,'«'+x.slice(0,80)+'»');REC.hype=[]}}
 function recEntry(e){if(!REC.on||!e)return;const G=typeof gNames==='function'?gNames():{};
  if(e.type==='quote'||e.type==='moment')recMark('frase',80,60,15,(e.text||'').slice(0,80));
- else if(e.tipo==='cuerpo')recMark('cuerpo',35,30,10,(e.zona||'')+' '+(e.s||''));
+ else if(e.tipo==='cuerpo')recMark('cuerpo',50,40,15,(e.zona||'')+' '+(e.s||''));
  else if(G[e.type])recMark('juego',50,50,10,G[e.type]+(e.w===0||e.w===1?' · gana '+nm(e.w):''));
  else if(e.type==='teoria')recMark('teoria',50,60,10,(e.text||'').slice(0,80));
  else if(e.type==='paint')recMark('cuadro',35,30,8,e.title||e.text||'')}
@@ -2215,7 +2224,7 @@ function clipsWire(box,k,redraw){box.querySelectorAll('video[data-cf]').forEach(
 function recSheetStats(){const el=$('#sheet .recst');if(!el)return;const s=REC.stats;const n=REC.cand.filter(c=>c.score>=35||c.manual).length;
  el.innerHTML=REC.on?`<b>🔴 Grabando</b> desde las ${hm(REC.t0)} · ${plN(n,'momento guardado','momentos guardados')}${s?` · ${Math.round(s.bytes/1e6)} MB en el ordenador ahora`:''}`:(REC.prog?esc(REC.prog):'')}
 function recSheet(){const ok=recOK();
- openSheet('rec',`<h2>🎬 Clips de la noche</h2><p class="sub">Grabo toda la noche pero <b>solo me quedo con los mejores momentos</b>: risas y gritos, vuestras frases («bua», «qué locura»…), «¡Lo ha dicho!», los juegos… y lo que me pidáis diciendo <b>«clipéalo»</b> o con el botón 🎬 del mando. Al acabar, la IA elige los mejores y les pone título.</p>
+ openSheet('rec',`<h2>🎬 Clips de la noche</h2><p class="sub">Grabo toda la noche pero <b>solo me quedo con los mejores momentos</b>: risas y gritos, vuestras frases («bua», «qué locura»…), «¡Lo ha dicho!», los juegos… y lo que me pidáis diciendo <b>«clipéalo»</b> (o «clipea los últimos 5 minutos») o con el botón 🎬 del mando. También las sensaciones raras («me siento como si…») y las teorías locas, aunque nadie se ría. Al acabar, la IA elige los mejores y les pone título.</p>
  <div class="recst fine"></div>
  ${!ok?'<p class="fine">⚠️ Para grabar hace falta Chrome o Edge en el ordenador.</p>':REC.on?`<button class="big gold" data-a="recclip">🎬 ¡Clip! (los últimos 2 min)</button><button class="big ghost" data-a="recclip5">🎬 Clip largo (los últimos 5 min)</button><button class="big" data-a="recstop">⏹️ Parar y crear los clips</button>`:REC.prog?'':`<div class="recm"><button class="card" data-a="recpantalla"><b>🖥️ Pantalla</b><small>La web o lo que elijáis, con su sonido y vuestras voces</small></button><button class="card" data-a="reccamara"><b>📷 Cámara</b><small>Que se os vea a vosotros</small></button><button class="card" data-a="recambos"><b>🎬 Los dos</b><small>La pantalla con vuestra cara en una esquina</small></button></div>
  <p class="fine">🔒 Todo se queda en este ordenador: no se sube a ningún sitio. Mientras graba verás <b>● REC</b> arriba. Si cierras la web sin parar, al volver te ofrezco crear los clips igualmente.</p>`}`);
