@@ -5,7 +5,7 @@ importScripts('mp4-muxer.js');
 const W=1280,H=720,KEYUS=2e6,BLKUS=10e6;
 let root=null,dir=null,venc=null,aenc=null,cv=null,cx=null,mode='pantalla',T0=0,wall0=0,on=false;
 let vMeta=null,aMeta=null,acodec='opus',sr=48000,ch=2;
-let lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=null,aBase=-1,aSamples=0;
+let shot=null,lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=null,aBase=-1,aSamples=0;
 let cur=null,bi=0,blocks=[],pins=[],WINDOW=12*60e3,busy=Promise.resolve();
 const now=()=>performance.now(),tsNow=()=>Math.round((now()-T0)*1000),wallOf=ts=>wall0+ts/1000;
 const post=(t,o)=>postMessage(Object.assign({t},o||{}));
@@ -50,9 +50,12 @@ async function start(d){mode=d.mode;sr=d.sr||48000;ch=2;acodec=d.acodec;WINDOW=(
       const b=new Uint8Array(c.byteLength);c.copyTo(b);pushChunk('a',1,c.timestamp,c.duration,b)},error:e=>post('err',{m:'aenc '+e.message})});
   aenc.configure(acodec==='aac'?{codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:96000}:{codec:'opus',sampleRate:sr,numberOfChannels:ch,bitrate:64000});
   if(d.scr)pump(d.scr,'scr');if(d.cam)pump(d.cam,'cam');if(d.aud)pumpAudio(d.aud);
-  tick=setInterval(()=>{if(tsNow()-lastEnc>=900000)encodeNow(true)},300);post('started',{wall0})}
+  tick=setInterval(()=>{if(tsNow()-lastEnc>=900000)encodeNow(true)},300);
+  /* foto pequeña de lo que se graba cada 15 s, para que el editor IA vea la pantalla */
+  const sm=new OffscreenCanvas(384,216),sx=sm.getContext('2d');shot=setInterval(async()=>{if(!on||!cv)return;try{sx.drawImage(cv,0,0,384,216);const b=await sm.convertToBlob({type:'image/jpeg',quality:.55});post('frame',{wall:Date.now(),b})}catch(e){}},15000);
+  post('started',{wall0})}
 
-async function stop(){on=false;clearInterval(tick);try{await venc.flush()}catch(e){}try{await aenc.flush()}catch(e){}await busy;await flushBlock();
+async function stop(){on=false;clearInterval(tick);clearInterval(shot);try{await venc.flush()}catch(e){}try{await aenc.flush()}catch(e){}await busy;await flushBlock();
   try{venc.close()}catch(e){}try{aenc.close()}catch(e){}if(camF)camF.close();if(scrF)scrF.close();camF=scrF=null;post('stopped',{})}
 
 async function readBlock(m){const fh=await dir.getFileHandle('b'+m.idx);const ah=await fh.createSyncAccessHandle();const sz=ah.getSize();const buf=new Uint8Array(sz);ah.read(buf,{at:0});ah.close();return buf}
