@@ -1469,7 +1469,7 @@ function closeGala(){clearTimeout(gl.t);const el=$('#gala');if(el)el.classList.r
 /* ---------- 📈 recap de la noche (estilo resumen anual, todo con datos: funciona sin IA) ---------- */
 const RSTOP=new Set('que de la el en y a los se no me lo te es por un una con para las del al como pero mas ya o le si mi tu eso esto este esta ese esa hay he ha has muy pues bueno vale yo su sus nos les son era fue ser estar estoy estas estamos tengo tiene tienes hace hacer voy vas va vamos ir dice digo dicho asi aqui ahi alli cuando donde porque todo toda todos nada algo otro otra otros mismo solo bien mal ni oye mira eh ah oh uf sea sin sobre entre hasta desde tan tanto poco mucho mucha muchos dos uno tres estos esas esos ahora luego despues antes vez veces cosa cosas les os mis tus haber habia han hemos tambien tampoco igual entonces osea xd quien cual tenia tener mejor peor nunca siempre parece puedo puede creo mas menos aun algo alguien ese tus sus mio tuyo verdad'.split(' '));
 const RN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-const RDISP={tio:'tío',tia:'tía','madre mia':'madre mía'};
+const RDISP={tio:'tío',tia:'tía','madre mia':'madre mía',cabron:'cabrón','que locura':'qué locura','puta locura':'puta locura'};
 function recapData(d){const H=d.H,R={},n0=RN(nm(0)).trim(),n1=RN(nm(1)).trim(),rx=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const cnt=re=>{const p=[0,0,0];H.forEach(h=>{const m=RN(h.x).match(re);if(m)p[(h.w===0||h.w===1)?h.w:2]+=m.length});return p};
  const wc=new Map(),wp=[new Map(),new Map()],orig={};
@@ -1477,7 +1477,7 @@ function recapData(d){const H=d.H,R={},n0=RN(nm(0)).trim(),n1=RN(nm(1)).trim(),r
  R.topW=[...wc.entries()].sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>1).slice(0,5).map(([k,c])=>[orig[k],c]);
  R.myW=[0,1].map(i=>{let best=null,bs=0;wp[i].forEach((c,k)=>{const s=c-(wp[1-i].get(k)||0);if(c>=2&&s>bs){bs=s;best=[orig[k],c]}});return best});
  R.laugh=cnt(/\b(?:j[aeiou]){2,}j?\b|\bxd+\b/g);
- R.mul=['tio','tia','bro','hermano','joder','hostia','ostia','buah','literal','en plan','macho','que va','madre mia','flipas','puto','chaval','en serio','me cago'].map(m=>{const c=cnt(new RegExp('\\b'+m+'\\b','g'));return[RDISP[m]||m,c[0]+c[1]+c[2],c]}).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ R.mul=['tio','tia','bro','hermano','cabron','joder','hostia','ostia','buah','literal','en plan','macho','que va','que locura','puta locura','de una','duro','me renta','movie','madre mia','flipas','flipando','puto','chaval','en serio','me cago'].map(m=>{const c=cnt(new RegExp('\\b'+m+'\\b','g'));return[RDISP[m]||m,c[0]+c[1]+c[2],c]}).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3);
  const fd=['hambre','pizza','oreo','galleta','patata','kebab','nevera','comer','comida','chocolate','dorito','hamburguesa','bocata','gominola','helado','cereales','nacho','palomitas','donut','sandwich','fideos','chuche','bollo','tortilla','croqueta'].map(f=>{const c=cnt(new RegExp('\\b'+f+'\\w*','g'));return[f,c[0]+c[1]+c[2],c]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  R.food={total:fd.reduce((s,x)=>s+x[1],0),top:fd[0]||null,per:[0,1].map(i=>fd.reduce((s,x)=>s+x[2][i],0))};
  R.names=[n1?cnt(new RegExp('(^|[^a-z0-9])'+rx(n1)+'(?![a-z0-9])','g'))[0]:0,n0?cnt(new RegExp('(^|[^a-z0-9])'+rx(n0)+'(?![a-z0-9])','g'))[1]:0];
@@ -1540,7 +1540,7 @@ const SCW=[['fuego',/fuego|hoguera|chimenea|fogata|lumbre/],['nieve',/nieve|neva
 const SCV=/vuelve|volvamos|volver|vamos|ll[eé]va(me|nos)|pon(me|nos)?\b|cambia|quiero|queremos|me siento|nos sentimos|estoy en|estamos en|parece|esto es|suena a|me lleva|nos lleva|transporta|teletransporta|m[eé]te(me|nos)/;
 function localScene(t){t=t.toLowerCase();if(!SCV.test(t))return null;const m=SCW.filter(([,r])=>r.test(t));return m.length===1?m[0][0]:(m.length?m[m.length-1][0]:null)}
 /* ---------- el cuerpo al instante: palabras clave ---------- */
-const ZW=[['oreja',/orej/],['pecho',/pecho|coraz[oó]n|torso/],['cara',/cara|mejill|frente|labio|nariz|ojo/],['cabeza',/cabeza|cerebro|cr[aá]neo/],['cuello',/cuello|nuca|garganta/],['espalda',/espalda|hombro/],['tripa',/tripa|barriga|est[oó]mago|vientre/],['mano',/mano|dedo|palma/],['brazo',/brazo|codo/],['pierna',/pierna|rodilla|muslo/],['pie',/\bpies?\b|tobillo/],['todo',/todo el cuerpo|cuerpo entero/]];
+const ZW=[['oreja',/orej/],['pecho',/pecho|coraz[oó]n|torso/],['cara',/cara|mejill|frente|labio|nariz|ojo/],['cabeza',/cabeza|cerebro|cr[aá]neo/],['cuello',/cuello|nuca|garganta/],['espalda',/espalda|hombro/],['tripa',/tripa|barriga|est[oó]mago|vientre/],['mano',/mano|dedo|palma/],['brazo',/brazo|codo/],['pierna',/pierna|rodilla|muslo/],['pie',/\bpies?\b|tobillo/],['todo',/todo el cuerpo|cuerpo entero|sof[aá] (?:me|nos|te) (?:est[aá]|estuviese|estuviera|va)?\s?(?:atrap|trag|absorb|com|hund|chup|abraz)|me hundo|me (?:estoy )?fundiendo|soy el sof[aá]|pegad[oa]s? al sof[aá]|fundid[oa]s? (?:con|en) el sof[aá]/]];
 const SW=[['calor',/calor|calient|fuego|arde|ardi|ardor|quema|templad|lava|sudo/],['frio',/fr[ií][oa]s?\b|helad|congel|hielo|escalofr|fresquit|gélid|gelid/],['hormigueo',/hormig|cosquill|chispa|el[eé]ctric|vibra|picor|pica\b|pinch|agujas|corriente|zumb|calambr/],['pesadez',/pesad|\bpesa|plomo|hund|atrapa|aplast|cemento/],['ligero',/liger|flot|vuel|levit|ingr[aá]vid|nube/],['raro',/raro|extra[ñn]o|rar[ií]simo|espiral|remolino|gir[ao]|vueltas|derrit|burbuj|ondas?\b|latido|palpit|elástic|elastic|\bgoma|plastilina|gelatina/]];
 let bodyLive={n:0};function bodyMentions(t){const out=[];String(t||'').toLowerCase().split(/[.,;:!?¡¿]+|\s(?:y|pero|ahora|también|tambien|luego|además|ademas)\s/).forEach(c=>{
  const hits=(L)=>{const r=[];L.forEach(([k,re])=>{const g=new RegExp(re.source,'g');let m;while((m=g.exec(c))){r.push([k,m.index]);if(!m[0].length)g.lastIndex++}});return r.sort((a,b)=>a[1]-b[1])};
@@ -1577,7 +1577,13 @@ function lmPartial(t){if(LM.cap){LM.part=t;bodyPeek((LM.buf?LM.buf+'. ':'')+t);i
 const bodyRecent={};
 function accHeard(t,lvl){t=String(t||'').trim();if(!t)return;if(typeof LV!=='undefined')LV=lvl||LV;addHeard(t);if(!(typeof MANDO!=='undefined'&&MANDO)&&!LM.cap&&mode!=='orb'&&mode!=='sheet'&&Date.now()-lastTalkAt>20000)bodyFromHeard(t,S.who)}
 function fastBody(t){if(typeof rEmit==='function')rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:typeof LV!=='undefined'?LV:0,fast:1})}
-function bodyFromHeard(t,who){if(!t||!S.cur)return;t=fixNames(t);if(wakeAt(t))return;const BM=bodyMentions(t);if(!BM.length)return;const now=Date.now(),w=(who===0||who===1)?who:S.who;
+/* «yo también» justo después de que el otro diga una sensación: se la apuntamos también a quien lo dice */
+const METOO=/^(?:\W*(?:ya|s[ií]|buah|hostia|joder|tu|t[uú]|pues|uf|tio|t[ií]o|bro|eh)\W+){0,3}(?:yo tambi[eé]n|a m[ií] tambi[eé]n|yo igual|a m[ií] igual|lo mismo|me pasa lo mismo|yo lo mismo)\b/i;let metooLast=null;
+function bodyMeToo(t,who){const now=Date.now();if(!METOO.test(String(t).trim()))return false;const E=S.entries.filter(e=>e.nid===S.cur&&e.tipo==='cuerpo'&&e.auto&&now-e.t<25000&&!e.metoo);const last=E[E.length-1];if(!last||metooLast===last.id)return false;
+ const w=(who===0||who===1)&&who!==last.who?who:1-last.who;metooLast=last.id;const same=E.filter(e=>e.t>=last.t-3000);
+ same.forEach(o=>{const e=add({type:'talk',who:w,text:String(t).slice(0,240)});e.x=o.x;e.y=o.y;e.s=o.s;e.zona=o.zona;e.side=o.side;e.tipo='cuerpo';e.auto=1;e.metoo=1;save();share(e)});
+ if(!busyUI())bodyQ(same.map(o=>[o.zona,o.s,o.side]));return true}
+function bodyFromHeard(t,who){if(!t||!S.cur)return;t=fixNames(t);if(wakeAt(t))return;const BM=bodyMentions(t);if(!BM.length){bodyMeToo(t,who);return}const now=Date.now(),w=(who===0||who===1)?who:S.who;
  const nw=BM.filter(lb=>{const k=lb[0]+'|'+lb[1];if(bodyRecent[k]&&now-bodyRecent[k]<45000)return false;bodyRecent[k]=now;return true});if(!nw.length)return;
  nw.forEach(lb=>{const e=add({type:'talk',who:w,text:String(t).slice(0,240)});e.x=ZONES[lb[0]][0];e.y=ZONES[lb[0]][1];e.s=lb[1];e.zona=lb[0];e.side=lb[2];e.tipo='cuerpo';e.auto=1;save();share(e)});
  if(!busyUI())bodyQ(nw)}
