@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=ba04e12c"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=92733796"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -304,6 +304,7 @@ body.tele .hint{display:none}
 #gala.wr .bodies figure{background:#1a1530d9;border-radius:18px;padding:10px 14px 6px;margin:0;color:#fff}#gala.wr .bodies figcaption{opacity:.9}#gala .wmini{color:#fdf3e1}#gala .wmini .wcards div{background:#ffffff0e}#gala .wmini .wact{color:#ffd27a}
 
 .big.gold{background:linear-gradient(#ffd66b,#e8a22a);color:#2a1504}
+#recPill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:96;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:7px 14px;background:#1a0f12e6;color:#ffd9dc;font:600 14px system-ui,sans-serif;box-shadow:0 4px 18px #0007;cursor:pointer}#recPill i{width:10px;height:10px;border-radius:50%;background:#ff3b4a;box-shadow:0 0 10px #ff3b4a;animation:recB 1.4s ease-in-out infinite}#recPill.busy{background:#231c3ae6;color:#e6e0ff}@keyframes recB{50%{opacity:.25}}.recm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.recm .card{text-align:left;display:grid;gap:4px;padding:14px;cursor:pointer;font:inherit;color:inherit}.recm .card b{font-size:19px}.recm .card small{opacity:.75}.recst{min-height:20px;margin:6px 0}.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.clip{margin:0;background:#ffffff0c;border-radius:14px;overflow:hidden}.clip video{width:100%;aspect-ratio:16/9;background:#000;display:block}.clip figcaption{padding:8px 10px;display:grid;gap:4px}.clip figcaption small{opacity:.7}.clip figcaption span{display:flex;gap:6px}.clip figcaption button{flex:1;border:0;border-radius:10px;padding:7px;background:#ffffff18;color:inherit;font:inherit;cursor:pointer}.clip figcaption button.ghost{flex:0 0 auto;background:#ff5b6b33}#gala .wclip{width:min(80vw,620px);margin:8px auto;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px #0006}#gala .wclip video{width:100%;display:block;aspect-ratio:16/9;background:#000}#gala .wcl li{font-size:clamp(17px,2.4vw,24px)}
 #phones.on{background:#2e7d32}.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.qr{text-align:center}.qrbox{background:#fff;border-radius:12px;padding:8px;max-width:240px;margin:8px auto}.qrbox svg{width:100%;height:auto;display:block}
 body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando #orb,body.mando video,body.mando .tbar,body.mando .act,body.mando .pan,body.mando .pill{display:none!important}
 #mando{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% -10%,#24203a,#0d0c14 60%);color:#eceaf6;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -311,7 +312,7 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 #mando .mvoice{display:grid;gap:8px}#mando .mmic{background:linear-gradient(160deg,#ff9b4d,#ff6a3d);color:#1a0b04;font-weight:800;font-size:22px;min-height:96px;border-radius:26px;box-shadow:0 10px 30px #ff6a3d33}#mando .mlmb{background:#ffffff12;width:100%;font-size:15px}#mando .mheard{opacity:.65;min-height:18px;font-size:13px;text-align:center}
 #mando .mgame{min-height:40px}#mando .mpress{width:100%;min-height:42vh;font-size:30px;font-weight:900;background:#ffffff14;border:3px solid #ffffff33;touch-action:none;user-select:none}#mando .mpress.on{background:#ff8a3d88;border-color:#ff8a3d}
 #mando .mopts{display:grid;gap:10px}#mando .mopts button{background:#ffffff18;font-size:20px;padding:14px}#mando .mopts button.on{background:#ff8a3d;color:#1a0f06}
-#mando .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#mando .mgrid button{background:#ffffff0f;border:1px solid #ffffff14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;font-size:13px;font-weight:600;line-height:1.15;padding:8px 4px}#mando .mgrid i{font-style:normal;font-size:28px}#mando .mgrid .dim{opacity:.4}#mando .mscn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#mando .mscn button,#mando .mtog button{background:#ffffff10;font-size:14px;padding:8px 10px}#mando .mscn button.on,#mando .mtog button.on{background:#6c5cff;color:#fff}#mando .mtog{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mando .mscr{background:linear-gradient(180deg,#2c2550,#1b1733);border:1px solid #8f80ff55;border-radius:22px;padding:12px;box-shadow:0 12px 40px #0008}#mando .mscrh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}#mando .mscrt{font-size:16px}#mando .mback{min-height:40px;padding:0 14px;background:#ff5b6b;color:#fff;font-weight:700;flex:none}#mando .mscrb{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:52vh;overflow-y:auto}#mando .mscrb button{background:#ffffff14;font-size:15px;padding:10px 8px;line-height:1.2;text-align:center;word-break:break-word}#mando .mscrb button.on{background:#ff8a3d;color:#1a0f06}#mando .mscrb .min{grid-column:1/-1;display:flex;gap:8px}#mando .mscrb textarea{flex:1;border-radius:12px;border:0;padding:10px;font:inherit;background:#0006;color:inherit;user-select:text;-webkit-user-select:text}#mando .mscrb .fine{grid-column:1/-1;text-align:center}#mando .mcfgp{display:grid;gap:8px;background:#ffffff08;border-radius:18px;padding:12px}#mando .mcfgp button{background:#ffffff12;font-size:14px}#mando .moff{opacity:.7;font-size:13px;text-align:center}#mando [hidden]{display:none!important}#mando.scr .mgame.bets{display:none}#mando .mgame:empty{display:none}#mando .mgame{order:-1}#mando .mtop{order:-2}#mando.scr .mvoice .mmic{min-height:64px;font-size:18px}
+#mando .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#mando .mgrid button{background:#ffffff0f;border:1px solid #ffffff14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;font-size:13px;font-weight:600;line-height:1.15;padding:8px 4px}#mando .mgrid i{font-style:normal;font-size:28px}#mando .mgrid .dim{opacity:.4}#mando .mgrid .live{background:#ff3b4a33;border-color:#ff3b4a}#mando .mscn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}#mando .mscn button,#mando .mtog button{background:#ffffff10;font-size:14px;padding:8px 10px}#mando .mscn button.on,#mando .mtog button.on{background:#6c5cff;color:#fff}#mando .mtog{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mando .mscr{background:linear-gradient(180deg,#2c2550,#1b1733);border:1px solid #8f80ff55;border-radius:22px;padding:12px;box-shadow:0 12px 40px #0008}#mando .mscrh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}#mando .mscrt{font-size:16px}#mando .mback{min-height:40px;padding:0 14px;background:#ff5b6b;color:#fff;font-weight:700;flex:none}#mando .mscrb{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:52vh;overflow-y:auto}#mando .mscrb button{background:#ffffff14;font-size:15px;padding:10px 8px;line-height:1.2;text-align:center;word-break:break-word}#mando .mscrb button.on{background:#ff8a3d;color:#1a0f06}#mando .mscrb .min{grid-column:1/-1;display:flex;gap:8px}#mando .mscrb textarea{flex:1;border-radius:12px;border:0;padding:10px;font:inherit;background:#0006;color:inherit;user-select:text;-webkit-user-select:text}#mando .mscrb .fine{grid-column:1/-1;text-align:center}#mando .mcfgp{display:grid;gap:8px;background:#ffffff08;border-radius:18px;padding:12px}#mando .mcfgp button{background:#ffffff12;font-size:14px}#mando .moff{opacity:.7;font-size:13px;text-align:center}#mando [hidden]{display:none!important}#mando.scr .mgame.bets{display:none}#mando .mgame:empty{display:none}#mando .mgame{order:-1}#mando .mtop{order:-2}#mando.scr .mvoice .mmic{min-height:64px;font-size:18px}
 </style></head><body>
 <canvas id="c" aria-hidden="true"></canvas>
 <video id="bg" muted loop playsinline preload="auto" aria-hidden="true"></video>
@@ -359,7 +360,9 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
  <h4>El compi</h4>
  <div class="pg"><button class="chip" id="wh">💭 Susurros</button>
   <button class="chip" id="calmBtn">🌊 Calma</button></div>
- <h4>Conexión y pantalla</h4>
+ <h4>Grabar</h4>
+      <div class="pg"><button class="chip" id="recChip">🎬 Grabar clips</button></div>
+      <h4>Conexión y pantalla</h4>
  <div class="pg chips"><button class="chip" id="offb">📥 Preparar sin wifi</button>
   <button class="chip" id="phones">📱 Conectar móvil</button>
   <button class="chip" id="tv">📺 Modo tele</button></div>
@@ -1271,7 +1274,7 @@ function describe(e){const n=esc(nm(e.who));
  if(e.type==='mission'){const m=MIS.find(x=>x.k===e.k);return`🧪 Hecho: ${m?m.t:esc(e.k)}`}return''}
 const plain=h=>{const d=document.createElement('div');d.innerHTML=h.replace(/<br>/g,' — ');return d.textContent};
 const WORDS=['talk','quote','note','answer','moment'];
-let wipeArm=false;const rpAct=()=>{wipeArm=false;act.wipe=b=>{if(!wipeArm){wipeArm=true;b.textContent='⚠️ ¿Seguro? Toca otra vez para borrarlo todo';return}S.entries=[];S.nights=[];S.galas={};S.heard={};S.cur=null;save();try{localStorage.removeItem(PK);localStorage.removeItem(MUSEO)}catch(e){}const n=newNight();toast('Todo borrado. Empieza la '+nLabel(n)+' 🌙');replay(n.id)};act.night=b=>replay(b.dataset.n);act.names=saveNames;act.newN=()=>{const n=newNight();toast('Empieza la '+nLabel(n)+' 🌙');replay(n.id)}};
+let wipeArm=false;const rpAct=()=>{wipeArm=false;act.wipe=b=>{if(!wipeArm){wipeArm=true;b.textContent='⚠️ ¿Seguro? Toca otra vez para borrarlo todo';return}S.entries=[];S.nights=[];if(typeof clipsWipeNight==='function'&&S.clips)Object.keys(S.clips).forEach(clipsWipeNight);S.galas={};S.heard={};S.cur=null;save();try{localStorage.removeItem(PK);localStorage.removeItem(MUSEO)}catch(e){}const n=newNight();toast('Todo borrado. Empieza la '+nLabel(n)+' 🌙');replay(n.id)};act.night=b=>replay(b.dataset.n);act.names=saveNames;act.newN=()=>{const n=newNight();toast('Empieza la '+nLabel(n)+' 🌙');replay(n.id)}};
 const starOf=E=>{const w=E.filter(e=>WORDS.includes(e.type));return w.find(e=>e.star)||w.find(e=>e.type==='quote')||w.find(e=>e.tipo==='frase')||w[0]};
 let delArm=false;
 function replay(sel){
@@ -1298,7 +1301,7 @@ function replay(sel){
  rpAct();hydrateMedia();act.gala=()=>{closeSheet();openGala(k)};act.star=b=>{E.forEach(e=>{if(e.id!==b.dataset.id)e.star=false});const e=S.entries.find(x=>x.id===b.dataset.id);if(e)e.star=!e.star;save();replay(k)};
  act.del=b=>{S.entries=S.entries.filter(x=>x.id!==b.dataset.id);save();replay(k)};
  act.copy=()=>{const t='Bitácora del Sofá · '+nLabel(nt)+'\n'+E.map(e=>hm(e.t)+'  '+plain(describe(e))).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Copiado 📋'),()=>toast('No me deja copiar aquí'))}catch(err){toast('No me deja copiar aquí')}};
- act.delNight=b=>{if(!delArm){delArm=true;b.textContent='¿Seguro? Toca otra vez';return}S.entries=S.entries.filter(e=>e.nid!==k);if(S.heard)delete S.heard[k];if(S.galas)delete S.galas[k];if(S.cur!==k)S.nights=S.nights.filter(n=>n.id!==k);save();replay('all')};
+ act.delNight=b=>{if(!delArm){delArm=true;b.textContent='¿Seguro? Toca otra vez';return}S.entries=S.entries.filter(e=>e.nid!==k);if(S.heard)delete S.heard[k];if(S.galas)delete S.galas[k];if(typeof clipsWipeNight==='function')clipsWipeNight(k);if(S.cur!==k)S.nights=S.nights.filter(n=>n.id!==k);save();replay('all')};
 }
 function globalView(chips,names,NS){
  const E=S.entries,count=t=>E.filter(e=>e.type===t).length;
@@ -1438,7 +1441,7 @@ function galaVisual(a,d,G){if(a.k==='ai')return `<div class="gimg" data-ai="${a.
 function galaGo(n){const el=$('#gala');if(!el||!gl.sl.length)return;if(n<0)n=0;if(n>=gl.sl.length){galaExtras('premios');return}gl.i=n;clearTimeout(gl.t);
  const d=nightData(gl.k),G=gl.G,g=G.data,s=gl.sl[n],st=el.querySelector('.gst');let say='';
  el.classList.toggle('wr',s.type==='rec');
- if(s.type==='rec'){const h=recapHTML(s,d,g);el.style.setProperty('--wbg',s.c[0]);el.style.setProperty('--wfg',s.c[1]);st.innerHTML=h[0];say=h[1];wCount(st)}
+ if(s.type==='rec'){const h=recapHTML(s,d,g);el.style.setProperty('--wbg',s.c[0]);el.style.setProperty('--wfg',s.c[1]);st.innerHTML=h[0];say=h[1];wCount(st);if(typeof clipURL==='function')st.querySelectorAll('video[data-cf]').forEach(v=>clipURL(v.dataset.cf).then(u=>{v.src=u;v.play().catch(()=>{})}).catch(()=>v.remove()))}
  else if(s.type==='intro'){say=(g.intro||'')+' '+(g.titulo?'Esta noche: '+g.titulo+'.':'');
   st.innerHTML=`<div class="gsl gin"><small>${gl.pz?'🏆 Segunda parte · La Gala':'La Gala de la Bitácora'}</small><h1>🏆 ${esc(g.titulo||'Noche #'+d.nt.n)}</h1><p class="gsub">${esc(nLabel(d.nt))}${d.mins?' · '+durTxt(d.mins):''} · ${plN(gl.aw.length,'premio','premios')}</p><p class="gtx">${esc(g.intro)}</p>${gl.pz?'':galaStats(d)}</div>`}
  else if(s.type==='premio'){const a=gl.aw[s.i];say=`${a.gran?'Y ahora, el gran premio de la noche. ':''}${a.premio}. Y el premio es para… ${a.ganador}. ${a.motivo}`;
@@ -1455,7 +1458,7 @@ function galaStats(d){return `<div class="gstat">${d.words[0]+d.words[1]?`<span>
 function galaExtras(tab){const el=$('#gala');if(!el)return;clearTimeout(gl.t);el.classList.remove('wr');try{speechSynthesis.cancel()}catch(e){}
  if(!tab){el.classList.remove('ext');return}el.classList.add('ext');
  const d=nightData(gl.k),G=gl.G,g=G.data,x=el.querySelector('.gext');
- const T=[['premios','🏅 Premios',gl.aw.length],['frases','🎤 Frases',(g.top||[]).length],['cuadros','🎨 Cuadros',d.paints.length],['juegos','🎮 Juegos',d.games],['cuerpo','🫀 Cuerpo',d.marks.length],['numeros','📈 Recap',1]].filter(t=>t[2]);
+ const T=[['premios','🏅 Premios',gl.aw.length],['frases','🎤 Frases',(g.top||[]).length],['cuadros','🎨 Cuadros',d.paints.length],['juegos','🎮 Juegos',d.games],['cuerpo','🫀 Cuerpo',d.marks.length],['clips','🎬 Clips',((S.clips&&S.clips[gl.k])||[]).length],['numeros','📈 Recap',1]].filter(t=>t[2]);
  if(!T.find(t=>t[0]===tab))tab=T[0]?T[0][0]:'numeros';
  let body='';
  if(tab==='premios')body=gl.aw.map((a,i)=>`<button class="gli" data-go="${i+1}"><b>${esc(a.emoji)}</b><span><strong>${esc(a.premio)}</strong><small>🥇 ${esc(a.ganador)} · ${esc(a.motivo)}</small></span></button>`).join('');
@@ -1463,9 +1466,10 @@ function galaExtras(tab){const el=$('#gala');if(!el)return;clearTimeout(gl.t);el
  if(tab==='cuadros')body=`<div class="ggal">${d.paints.map((p,i)=>{const c=pClean(p.rec.svg,'gx'+i+'_');return`<figure>${c?c.outerHTML:''}<figcaption>«${esc(p.title||p.text)}»<br><small>${esc(nm(p.who))}${i===g.mc?' · 🏆 mejor cuadro':''}</small></figcaption></figure>`}).join('')}</div>`;
  if(tab==='juegos')body=`<div class="gscore big2"><div><b>${d.wins[0]}</b><span>${esc(nm(0))}</span></div><i>–</i><div><b>${d.wins[1]}</b><span>${esc(nm(1))}</span></div></div><table class="gtab"><tr><th>Juego</th><th>Partidas</th><th>${esc(nm(0))}</th><th>${esc(nm(1))}</th></tr>${Object.entries(d.byG).map(([t,v])=>`<tr><td>${gNames()[t]}</td><td>${v.n}</td><td>${v.w[0]}</td><td>${v.w[1]}</td></tr>`).join('')}</table>`;
  if(tab==='cuerpo')body=`<div class="bodies">${[0,1].map(i=>`<figure>${bodySVG(d.marks.filter(e=>e.who===i))}<figcaption>${esc(nm(i))} · ${d.marks.filter(e=>e.who===i).length}</figcaption></figure>`).join('')}</div>${d.marks.map(e=>`<div class="gfr"><em>${hm(e.t)}</em><div><p>${esc(nm(e.who))}: ${esc(e.zona||'')} · ${esc(e.s||'')}</p>${e.text?`<small>“${esc(e.text)}”</small>`:''}</div></div>`).join('')}`;
+ if(tab==='clips'&&typeof clipsHTML==='function')body=clipsHTML(gl.k);
  if(tab==='numeros'){const R=gl.R||recapData(d);body=`<p class="gtx" style="text-align:center">${esc(nLabel(d.nt))}${d.mins?' · '+durTxt(d.mins)+' (de '+hm(d.t0)+' a '+hm(d.t1)+')':''}</p>${g.resumen?'<p class="gq" style="text-align:center">'+esc(g.resumen)+'</p>':''}<div class="wmini">${wSum(d,g,R)}${d.H.length?wAct(R,d):''}${R.topW.length?'<ol class="wtop">'+R.topW.map((x,i)=>`<li><em>${i+1}</em>${esc(x[0])}<span>×${x[1]}</span></li>`).join('')+'</ol>':''}${(g.perfiles||[]).length?'<div class="wcards">'+g.perfiles.map(p=>`<div><small>${esc(p.quien)}</small><b>${esc(p.tipo)}</b><span>${esc(p.desc)}</span></div>`).join('')+'</div>':''}</div>${d.words[0]+d.words[1]?galaVisual({k:'words'},d,G):''}${gl.pz?'<button class="big gold" data-rc="1">📈 Ver el recap otra vez</button>':''}`}
  x.innerHTML=`<div class="gxh"><button class="gback">‹ Volver</button><b>📚 Toda la noche</b></div><div class="gtabs">${T.map(t=>`<button data-tab="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}${t[0]!=='numeros'?' <small>'+t[2]+'</small>':''}</button>`).join('')}</div><div class="gxb">${body}</div>`;
- x.querySelector('.gback').onclick=()=>galaExtras(null);const rc=x.querySelector('[data-rc]');if(rc)rc.onclick=()=>{galaExtras(null);galaGo(0)};x.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>galaExtras(b.dataset.tab));x.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{galaExtras(null);gl.auto=false;el.querySelector('.gau').classList.add('off');galaGo(+b.dataset.go+(gl.pz||0))})}
+ x.querySelector('.gback').onclick=()=>galaExtras(null);if(tab==='clips'&&typeof clipsWire==='function')clipsWire(x,gl.k,()=>galaExtras('clips'));const rc=x.querySelector('[data-rc]');if(rc)rc.onclick=()=>{galaExtras(null);galaGo(0)};x.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>galaExtras(b.dataset.tab));x.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{galaExtras(null);gl.auto=false;el.querySelector('.gau').classList.add('off');galaGo(+b.dataset.go+(gl.pz||0))})}
 function closeGala(){clearTimeout(gl.t);const el=$('#gala');if(el)el.classList.remove('on','ext','wr');try{speechSynthesis.cancel()}catch(e){}if(typeof stopAudio==='function')try{stopAudio()}catch(e){}if(!unlocked)drawGate()}
 
 /* ---------- 📈 recap de la noche (estilo resumen anual, todo con datos: funciona sin IA) ---------- */
@@ -1501,7 +1505,7 @@ const WPAL=[['#6c3cff','#fff'],['#ff3d7f','#fff'],['#c6ff3d','#141414'],['#ff7a1
 function recapSlides(d,g){const R=gl.R=recapData(d),W=d.words[0]+d.words[1],K=['rin'];
  if(d.mins>=5)K.push('rtime');if(W>30)K.push('rwords');if(R.topW.length>=3)K.push('rtop');if(R.laugh[0]+R.laugh[1]+R.laugh[2]>2||R.mul.length)K.push('rlaugh');if(R.food.total>=2)K.push('rfood');
  if(R.names[0]+R.names[1]>=2)K.push('rnames');if(R.sil)K.push('rsil');if(d.marks.length)K.push('rbody');if(d.games)K.push('rgames');if(d.paints.length)K.push('rpaint');if(R.first&&R.last)K.push('rfl');
- if(g.perfiles&&g.perfiles.length)K.push('rper');if(R.rec.length)K.push('rrec');K.push('rsum');return K.length>3?K.map((k,i)=>({type:'rec',k,c:WPAL[i%WPAL.length]})):[]}
+ if(g.perfiles&&g.perfiles.length)K.push('rper');if(S.clips&&(S.clips[d.k]||[]).length)K.push('rclips');if(R.rec.length)K.push('rrec');K.push('rsum');return K.length>3?K.map((k,i)=>({type:'rec',k,c:WPAL[i%WPAL.length]})):[]}
 function wAct(R,d){const A=R.act,m=Math.max(1,...A),n=A.length,w=700/n;return `<svg class="wact" viewBox="0 0 700 140" preserveAspectRatio="none">${A.map((v,i)=>`<rect x="${i*w+2}" y="${130-120*v/m}" width="${w-4}" height="${Math.max(2,120*v/m)}" rx="4" fill="currentColor" opacity="${v===m?1:.42}"/>`).join('')}</svg><div class="wax"><span>${hm(d.t0)}</span><span>${hm(d.t1)}</span></div>`}
 function wSum(d,g,R){const W=d.words[0]+d.words[1],C=[];
  if(d.mins)C.push(['⏱️ Duración',durTxt(d.mins)]);if(W)C.push(['🗣️ Palabras',W.toLocaleString('es-ES')]);if(R.topW[0])C.push(['🔤 Palabra nº1','«'+R.topW[0][0]+'»']);const L=R.laugh[0]+R.laugh[1]+R.laugh[2];if(L)C.push(['😂 Risas',L]);
@@ -1521,6 +1525,7 @@ function recapHTML(s,d,g){const R=gl.R,W=d.words[0]+d.words[1],P=(k,big,lab,rest
  case 'rgames':return[P('Minijuegos',`${d.wins[0]}<i class="wdash">–</i>${d.wins[1]}`,`${q(nm(0))} vs ${q(nm(1))} · ${plN(d.games,'partida','partidas')}`,`<p class="wp">${R.streak?'🔥 Racha más larga: <b>'+q(nm(R.streak.w))+'</b>, '+R.streak.n+' seguidas.':''}</p><p class="wp">${[0,1].filter(i=>R.fav[i]).map(i=>q(nm(i))+' manda en <b>'+q(R.fav[i][0])+'</b> ('+R.fav[i][1]+')').join(' · ')}</p>`),'Marcador: '+d.wins[0]+' a '+d.wins[1]+'.'];
  case 'rpaint':return[P('La galería',N(d.paints.length),d.paints.length===1?'cuadro':'cuadros',`<div class="wgal">${d.paints.slice(0,3).map((p,i)=>{const c=pClean(p.rec.svg,'wr'+i+'_');return`<figure>${c?c.outerHTML:''}<figcaption>«${q(p.title||p.text)}» · ${q(nm(p.who))}</figcaption></figure>`}).join('')}</div>`),d.paints.length+' obras maestras.'];
  case 'rfl':{const lab=h=>(h.w===0||h.w===1)?nm(h.w):'Alguien';return[P('Lo primero y lo último','','',`<div class="wcards"><div><small>${hm(R.first.t)} · lo primero que se dijo</small><b>“${q(R.first.x)}”</b><span>${q(lab(R.first))}</span></div><div><small>${hm(R.last.t)} · lo último</small><b>“${q(R.last.x)}”</b><span>${q(lab(R.last))}</span></div></div>`),'Lo primero que se dijo: '+R.first.x+'. Y lo último: '+R.last.x+'.']}
+ case 'rclips':{const L=S.clips[d.k];return[P('Los clips de la noche',N(L.length),L.length===1?'clip guardado':'clips guardados',`<div class="wclip"><video data-cf="${q(L[0].f)}" muted loop playsinline></video></div><ol class="wtop wcl">${L.slice(0,5).map((c,i)=>`<li><em>${i+1}</em>${q((c.e||'🎬')+' '+(c.t||'Clip'))}</li>`).join('')}</ol><p class="wp">Enteros en 📚 Toda la noche → 🎬 Clips</p>`),plN(L.length,'clip guardado','clips guardados')+'.']}
  case 'rper':return[P('Vuestro perfil de la noche','','',`<div class="wcards">${g.perfiles.map(p=>`<div><small>${q(p.quien)}</small><b>${q(p.tipo)}</b><span>${q(p.desc)}</span></div>`).join('')}</div>`),g.perfiles.map(p=>p.quien+': '+p.tipo+'.').join(' ')];
  case 'rrec':return[P('🏆 Récords','',R.nN?'Comparada con '+(R.nN-1===1?'la otra noche':'las otras '+(R.nN-1)+' noches'):'',`<div class="wrec">${R.rec.map(r=>`<div><b>${r[0]}</b><span>${q(r[1])}</span></div>`).join('')}</div>`),R.rec.map(r=>r[1]).join('. ')+'.'];
  default:return[P('La noche en resumen','','',`${g.resumen?`<p class="wq">${q(g.resumen)}</p>`:''}${wSum(d,g,R)}<p class="wp">Y ahora… 🥁 los premios.</p>`),(g.resumen||'')+' Y ahora, los premios.']}}
@@ -1972,7 +1977,7 @@ function hostHooks(){if(MANDO||!room)return;
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
  room.on('hello',()=>{rEmit('ui',rUI);mSig='';mScan();stSig='';hostSt();rEmit('names',{names:S.names});if(window.BS&&(BS.gkey()||BS.qkey()))rEmit('gk',{k:BS.gkey(),q:BS.qkey()})});
  room.on('cmd',d=>{if(!d)return;try{wake()}catch(e){}
-  if(typeof d.open==='string'){const o=d.open;if(o==='mano')manoSheet();else if(o==='dicho'){const b=$('#dicho');if(b)b.click()}else if(o==='gala'){const k=galaTarget();if(k){closeSheet();openGala(k)}else toast('Aún no hay ninguna noche para la gala')}else if(Object.prototype.hasOwnProperty.call(opens,o))opens[o]()}
+  if(typeof d.open==='string'){const o=d.open;if(o==='mano')manoSheet();else if(o==='clip'){if(typeof recClip==='function')recClip(2)}else if(o==='rec'){if(typeof recSheet==='function')recSheet()}else if(o==='dicho'){const b=$('#dicho');if(b)b.click()}else if(o==='gala'){const k=galaTarget();if(k){closeSheet();openGala(k)}else toast('Aún no hay ninguna noche para la gala')}else if(Object.prototype.hasOwnProperty.call(opens,o))opens[o]()}
   if(typeof d.chip==='string'&&/^(snd|nomus|wh|vz|subt|nr|sorp|tv)$/.test(d.chip)){const b=$('#'+d.chip);if(b)b.click()}
   if(typeof d.amb==='string'){const b=document.querySelector('[data-amb="'+CSS.escape(d.amb)+'"]');if(b)b.click()}
   if(d.back)mBack();setTimeout(hostSt,350)});
@@ -2007,7 +2012,7 @@ function mBack(){const g=$('#gala.on');if(g){if(g.classList.contains('ext'))gala
  const x=[...ov.querySelectorAll('button')].find(b=>mVis(b)&&(/^(✕|×|x)$/i.test((b.innerText||'').trim())||/cerrar|salir/i.test(b.getAttribute('aria-label')||'')||b.dataset.a==='close'));if(x){x.click();return}if(ov.id==='sheet')closeSheet()}
 function galaTarget(){const ok=n=>{try{const d=nightData(n.id);return d.E.length+d.H.length/5>=4}catch(e){return false}};const NS=(S.nights||[]).slice().sort((a,b)=>b.n-a.n);const c=NS.find(n=>n.id===S.cur);if(c&&ok(c))return c.id;const o=NS.find(ok);return o?o.id:null}
 function hostSt(){if(MANDO||!room||!(phones[0]||phones[1]))return;const ch={};['snd','nomus','wh','vz','subt','nr','sorp'].forEach(k=>{const b=$('#'+k);if(b)ch[k]=[b.innerText.replace(/\s+/g,' ').trim().slice(0,40),b.classList.contains('on')?1:0]});
- const st={ch,amb:S.amb||'',ambs:[...document.querySelectorAll('[data-amb]')].map(b=>[b.dataset.amb,b.innerText.replace(/\s+/g,' ').trim().slice(0,30)]),gala:!!galaTarget()};const sig=JSON.stringify(st);if(sig!==stSig){stSig=sig;rEmit('st',st)}}
+ const st={ch,amb:S.amb||'',ambs:[...document.querySelectorAll('[data-amb]')].map(b=>[b.dataset.amb,b.innerText.replace(/\s+/g,' ').trim().slice(0,30)]),gala:!!galaTarget(),rec:typeof REC!=='undefined'&&REC.on};const sig=JSON.stringify(st);if(sig!==stSig){stSig=sig;rEmit('st',st)}}
 function phonesSheet(){if(!window.BS)return;const q=p=>{try{const g=qrcode(0,'M');g.addData(BS.joinUrl(p));g.make();return g.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(e){return ''}};
  openSheet('phones',`<h2>📱 Conectar móviles</h2><p class="sub">Cada uno escanea <b>su</b> código con la cámara del móvil. El móvil se convierte en su mando: escucha de cerca, sabe quién habla y sirve para los minijuegos.</p>
  <div class="qrs">${[0,1].map(p=>`<div class="card qr"><h3>${esc(nm(p))}</h3><div class="qrbox">${q(p)}</div><p class="fine">${phones[p]?'✅ Conectado':'Esperando…'}</p></div>`).join('')}</div>
@@ -2026,7 +2031,7 @@ function mandoBoot(){if(document.getElementById('mando'))return;document.body.cl
   <button data-q="misiones"><i>🧪</i>Juegos y retos</button><button data-q="mano"><i>🤜🤛</i>Duelos</button><button data-q="apuestas"><i>🎰</i>Apuestas</button>
   <button data-q="pinta"><i>🎨</i>Pinta</button><button data-q="historias"><i>📖</i>Historias</button><button data-q="musica"><i>🎶</i>Música</button>
   <button data-q="cuerpo"><i>🫀</i>Cuerpo</button><button data-q="medir"><i>📊</i>Medidores</button><button data-q="dicho"><i>😂</i>¡Lo ha dicho!</button>
-  <button data-q="replay"><i>📼</i>La noche</button><button data-q="gala" class="mgala"><i>🏆</i>Recap y gala</button><button data-scn="1"><i>🎬</i>Escena</button></div>
+  <button data-q="clip" class="mclip"><i>🎬</i>¡Clip!</button><button data-q="rec"><i>⏺️</i>Grabar</button><button data-q="replay"><i>📼</i>La noche</button><button data-q="gala" class="mgala"><i>🏆</i>Recap y gala</button><button data-scn="1"><i>🎬</i>Escena</button></div>
   <div class="mscn" hidden></div>
   <h4>Ambiente</h4><div class="mtog"></div></div>
  <div class="mcfgp" hidden><h4>⚙️ Ajustes del mando</h4><button class="mearb"></button><button class="mroom">📷 Cambiar de sala (escanear QR)</button><div class="moff"></div></div>`;document.body.appendChild(el);
@@ -2067,7 +2072,7 @@ function mandoRoom(){if(mRoomOn||!room||!document.getElementById('mando'))return
   T.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{tap(b);rEmit('cmd',{chip:b.dataset.ch})});
   const N=$m('.mscn');N.innerHTML=(Array.isArray(st.ambs)?st.ambs:[]).map(([k,t])=>`<button data-amb="${esc(String(k))}" class="${k===st.amb?'on':''}">${esc(String(t))}</button>`).join('');
   N.querySelectorAll('[data-amb]').forEach(b=>b.onclick=()=>{tap(b);rEmit('cmd',{amb:b.dataset.amb});setTimeout(()=>{N.hidden=true},400)});
-  $m('.mgala').classList.toggle('dim',!st.gala)});
+  $m('.mgala').classList.toggle('dim',!st.gala);$m('.mclip').classList.toggle('dim',!st.rec);$m('.mclip').classList.toggle('live',!!st.rec)});
  rEmit('hello',{p:MP})}
 function mandoUI(d){mUI=d;const g=$('#mando .mgame');if(!g)return;g.classList.remove('bets');const mine=d.p==null||d.p===MP;
  if(d.mode==='halves'){g.innerHTML=`<p class="fine">${esc(d.title||'')}</p><button class="mpress">${esc(d.label||'¡PULSA!')}</button>`;const b=g.querySelector('.mpress');let goT=null;
@@ -2081,6 +2086,160 @@ function mandoUI(d){mUI=d;const g=$('#mando .mgame');if(!g)return;g.classList.re
  else g.innerHTML=''}
 if(MANDO)setTimeout(()=>{try{mandoBoot()}catch(e){console.error('mando',e)}},0);
 
+/* ================= 🎬 CLIPS DE LA NOCHE (solo ordenador) =================
+   Graba sin parar pero solo guarda los últimos minutos; los buenos momentos se protegen y al final
+   la IA elige los mejores. Todo se queda en el ordenador (disco privado del navegador). */
+const REC={on:false,starting:false,mode:null,w:null,sid:null,streams:[],ac:null,cand:[],stats:null,t0:0,lastE:0,hype:[],eng:{base:null,buf:[],hi:0,cool:0},meta:{},prog:null};
+const REC_WIN=12,REC_PINMAX=60*60e3,CLIP_MAX_MIN=20,CLIP_MAX_N=12;
+const recOK=()=>typeof VideoEncoder==='function'&&typeof AudioEncoder==='function'&&typeof MediaStreamTrackProcessor==='function'&&!!(navigator.storage&&navigator.storage.getDirectory)&&!(typeof MANDO!=='undefined'&&MANDO);
+function recSave(){S.rec={sid:REC.sid,nid:REC.nid,mode:REC.mode,active:REC.on,cand:REC.cand.slice(-300),meta:REC.meta,t0:REC.t0};save()}
+function recPill(){let p=document.getElementById('recPill');if(!REC.on&&!REC.prog){if(p)p.remove();return}
+ if(!p){p=document.createElement('button');p.id='recPill';p.onclick=()=>recSheet();document.body.appendChild(p)}
+ const n=REC.cand.filter(c=>c.score>=40).length;p.innerHTML=REC.prog?`🎬 ${esc(REC.prog)}`:`<i></i>REC · ${plN(n,'momento','momentos')}`;p.classList.toggle('busy',!!REC.prog)}
+
+/* ---------- arrancar / parar ---------- */
+async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast('Este navegador no puede grabar clips: usa Chrome o Edge en el ordenador');return}
+ REC.starting=true;const got=[];try{
+  let scr=null,cam=null;
+  if(mode!=='camara'){scr=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:{ideal:1920},height:{ideal:1080}},audio:true,preferCurrentTab:false,selfBrowserSurface:'include',systemAudio:'include',surfaceSwitching:'include'});got.push(scr)}
+  if(mode!=='pantalla'){cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});got.push(cam)}
+  const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}});got.push(mic);
+  const ac=new AudioContext({sampleRate:48000});const dst=ac.createMediaStreamDestination();const ms=ac.createMediaStreamSource(mic);ms.connect(dst);
+  if(scr&&scr.getAudioTracks().length){const g=ac.createGain();g.gain.value=.8;ac.createMediaStreamSource(new MediaStream(scr.getAudioTracks())).connect(g);g.connect(dst)}
+  /* medidor de jaleo (risas, gritos): un worklet que mide el volumen del micro cada 0,1 s */
+  try{const wl="class R extends AudioWorkletProcessor{constructor(){super();this.s=0;this.n=0}process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++)this.s+=c[k]*c[k];this.n+=c.length;if(this.n>=4800){this.port.postMessage(Math.sqrt(this.s/this.n));this.s=0;this.n=0}}return true}}registerProcessor('rms',R)";
+   await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([wl],{type:'application/javascript'})));const node=new AudioWorkletNode(ac,'rms');ms.connect(node);node.port.onmessage=e=>recEnergy(e.data)}catch(e){}
+  const aac=await AudioEncoder.isConfigSupported({codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:96000}).then(r=>r.supported).catch(()=>false);
+  let vc='avc1.4d401f';for(const c of ['avc1.4d401f','avc1.42001f','avc1.640028']){if(await VideoEncoder.isConfigSupported({codec:c,width:1280,height:720,bitrate:1200000,framerate:30}).then(r=>r.supported).catch(()=>false)){vc=c;break}}
+  const P=t=>new MediaStreamTrackProcessor({track:t}).readable;
+  const w=new Worker('clipw.js');const sid='s'+Date.now().toString(36);
+  const vs=scr?P(scr.getVideoTracks()[0]):null,cs=cam?P(cam.getVideoTracks()[0]):null,as=P(dst.stream.getAudioTracks()[0]);
+  w.onmessage=e=>recMsg(e.data);w.onerror=e=>{toast('🎬 Error del grabador: '+(e.message||''));};
+  w.postMessage({t:'start',mode,sid,vcodec:vc,acodec:aac?'aac':'opus',sr:48000,windowMin:REC_WIN,scr:vs,cam:cs,aud:as},[vs,cs,as].filter(Boolean));
+  if(!S.cur||!nightOf(S.cur))newNight();
+  Object.assign(REC,{on:true,mode,w,sid,nid:S.cur,streams:got,ac,cand:[],t0:Date.now(),hype:[],eng:{base:null,buf:[],hi:0,cool:0},meta:{}});
+  if(scr)scr.getVideoTracks()[0].addEventListener('ended',()=>{if(REC.on){toast('🎬 Has dejado de compartir la pantalla: creo los clips');recStop()}});
+  try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  recSave();recPill();setTimeout(()=>{try{hostSt&&hostSt()}catch(e){}},300);toast('🔴 Grabando. Solo me quedo con los mejores momentos');
+ }catch(e){got.forEach(s=>s.getTracks().forEach(t=>t.stop()));toast(e&&e.name==='NotAllowedError'?'Has cancelado la grabación':'No he podido empezar a grabar: '+(e&&e.message||e))}
+ finally{REC.starting=false;if(kind==='rec')recSheet()}}
+
+function recMsg(d){if(!d)return;
+ if(d.t==='stats'){REC.stats=d;if(kind==='rec')recSheetStats()}
+ else if(d.t==='vmeta'||d.t==='ameta'){const m=Object.assign({},d.t==='vmeta'?d.vMeta:d.aMeta);if(m.description)m.description=Array.from(m.description);REC.meta[d.t==='vmeta'?'v':'a']=m;recSave()}
+ else if(d.t==='err')console.warn('rec',d.m);
+ else if(REC.waiters&&REC.waiters[d.t]){const f=REC.waiters[d.t];delete REC.waiters[d.t];f(d)}
+ else if(d.t==='exported'&&REC.expWait){const f=REC.expWait;REC.expWait=null;f(d)}}
+const recWait=t=>new Promise(r=>{REC.waiters=REC.waiters||{};REC.waiters[t]=r;setTimeout(()=>{if(REC.waiters&&REC.waiters[t]===r){delete REC.waiters[t];r(null)}},30000)});
+const recExport=(a,b,name)=>new Promise(r=>{REC.expWait=r;REC.w.postMessage({t:'export',a,b,name});setTimeout(()=>{if(REC.expWait===r){REC.expWait=null;r({ok:false,why:'tiempo'})}},120000)});
+
+async function recStop(){if(!REC.on)return;REC.on=false;REC.prog='Creando los clips…';recPill();
+ const st=recWait('stopped');REC.w.postMessage({t:'stop'});await st;
+ REC.streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));try{REC.ac.close()}catch(e){}
+ try{await recFinalize()}catch(e){toast('🎬 Fallo al crear los clips: '+e.message)}
+ REC.prog=null;recPill();try{REC.w.terminate()}catch(e){}REC.w=null;S.rec=null;save();try{hostSt&&hostSt()}catch(e){}}
+
+/* ---------- momentos ---------- */
+function recMark(kind,score,before,after,why){if(!REC.on)return;const t=Date.now(),a=t-before*1000,b=t+after*1000;
+ const near=REC.cand.find(c=>a<=c.b+15000&&b>=c.a-15000);
+ if(near){if(kind==='manual')near.manual=true;near.a=Math.min(near.a,a);near.b=Math.max(near.b,b);near.score=Math.min(100,Math.max(near.score,score)+(near.kinds.includes(kind)?3:8));if(!near.kinds.includes(kind))near.kinds.push(kind);if(why&&near.why.length<6)near.why.push(why);
+  if(near.b-near.a>10*60e3)near.a=near.b-10*60e3}
+ else REC.cand.push({id:'m'+t.toString(36),a,b,score,kinds:[kind],why:why?[why]:[],manual:kind==='manual'});
+ recPins();recSave();recPill()}
+function recPins(){const C=REC.cand.slice().sort((x,y)=>(y.manual-x.manual)||(y.score-x.score)||(y.b-x.b));let tot=0;const P=[];
+ for(const c of C){if(c.score<35&&!c.manual)continue;const d=c.b-c.a;if(tot+d>REC_PINMAX&&!c.manual)continue;tot+=d;P.push({a:c.a,b:c.b})}
+ if(REC.w)REC.w.postMessage({t:'pins',pins:P})}
+function recClip(min){if(!REC.on){toast('🎬 Para hacer clips primero hay que darle a grabar');return}recMark('manual',100,(min||2)*60,15,'Lo habéis pedido vosotros');toast('🎬 ¡Clip! Me guardo los últimos '+(min||2)+' minutos')}
+/* jaleo por volumen (risas, gritos): 1,2 s claramente por encima de la mediana del último minuto.
+   Una risa no mueve la mediana; si suben la música, en unos segundos pasa a ser «lo normal» y deja de contar. */
+function recEnergy(rms){if(!REC.on)return;const e=REC.eng,db=20*Math.log10((rms||0)+1e-6);
+ if(!e.ring){e.ring=new Float32Array(600);e.n=0;e.med=null;e.sh=[];e.long=0}
+ e.ring[e.n%600]=db;e.n++;e.sh.push(db);if(e.sh.length>15)e.sh.shift();
+ if(e.n%10===0&&e.n>=100){const a=Array.from(e.n>=600?e.ring:e.ring.subarray(0,e.n)).sort((x,y)=>x-y);e.med=a[a.length>>1]}
+ if(e.med===null)return;const sh=e.sh.reduce((s,x)=>s+x,0)/e.sh.length,d=sh-e.med;
+ if(d>8){e.hi++;e.long++;if(e.long>150){e.cool=Date.now()+60000}
+  if(e.hi>=12&&Date.now()>e.cool){e.cool=Date.now()+20000;e.hi=0;recMark('jaleo',Math.min(75,40+Math.round((d-8)*3)),40,15,'Pico de jaleo (risas o gritos)')}}
+ else{e.hi=Math.max(0,e.hi-2);if(d<4)e.long=0}}
+/* vuestra jerga cuando algo flipa */
+const HYPE=/\b(bua|qu[eé] (?:puta )?locura|locurilla|loqu[ií]simo|ja(?:ja)+\w*|me meo|me muero|no puedo m[aá]s|hostia|joder|flipando|flipas|movie|duro|barbaridad|qu[eé] fuerte|me cago)\b/gi;
+const CLIPV=/\b(?:cl[ií]p(?:ea(?:lo)?|éalo)?|graba(?:lo)? eso|guarda(?:lo)? eso|eso pa(?:ra)? el recuerdo|eso (?:pa|para|va pa|va para) (?:la gala|el recap))\b/i;
+function recHeard(t){if(!REC.on||!t)return;const x=String(t);if(CLIPV.test(x)){recClip(2);return}
+ const m=x.match(HYPE);if(!m)return;const now=Date.now();REC.hype.push(...m.map(()=>now));REC.hype=REC.hype.filter(z=>now-z<60000);
+ if(REC.hype.length>=4){recMark('charla',Math.min(70,45+(REC.hype.length-4)*5),60,10,'«'+x.slice(0,80)+'»');REC.hype=[]}}
+function recEntry(e){if(!REC.on||!e)return;const G=typeof gNames==='function'?gNames():{};
+ if(e.type==='quote'||e.type==='moment')recMark('frase',80,60,15,(e.text||'').slice(0,80));
+ else if(e.tipo==='cuerpo')recMark('cuerpo',35,30,10,(e.zona||'')+' '+(e.s||''));
+ else if(G[e.type])recMark('juego',50,50,10,G[e.type]+(e.w===0||e.w===1?' · gana '+nm(e.w):''));
+ else if(e.type==='teoria')recMark('teoria',50,60,10,(e.text||'').slice(0,80));
+ else if(e.type==='paint')recMark('cuadro',35,30,8,e.title||e.text||'')}
+
+/* ---------- al acabar: la IA elige ---------- */
+async function recPick(C){if(!ask)return null;const H=(S.heard&&S.heard[REC.nid])||[],E=S.entries.filter(e=>e.nid===REC.nid);
+ const ctx=c=>[...H.filter(h=>h.t>=c.a-5000&&h.t<=c.b).map(h=>((h.w===0||h.w===1)?nm(h.w)+': ':'')+h.x),...E.filter(e=>e.t>=c.a&&e.t<=c.b&&e.text).map(e=>'['+e.type+'] '+e.text)].join(' / ').slice(0,700);
+ const L=C.map((c,i)=>({id:i,min:Math.round((c.b-c.a)/6000)/10,tipo:c.kinds.join('+'),pista:c.why.join(' | ').slice(0,160),dicho:ctx(c)}));
+ const r=await ask.json(`Eres el editor de clips de una noche de sofá de ${nm(0)} e ${nm(1)} (dos colegas de 20 años; humor negro sin filtro). Estos son momentos candidatos con lo que se dijo en cada uno. Elige los más graciosos o memorables y ponles un título corto con mala leche (máx 6 palabras) y un emoji.
+${JSON.stringify(L)}
+Responde SOLO JSON: {"clips":[{"id":0,"titulo":"...","emoji":"😂","gracia":1-10}]} ordenado de más a menos gracia. Incluye todos los que valgan la pena (máximo ${CLIP_MAX_N}).`,{modelTier:'default'}).catch(()=>null);
+ if(!r||!Array.isArray(r.clips))return null;return r.clips.filter(x=>x&&Number.isInteger(x.id)&&C[x.id]).map(x=>({c:C[x.id],titulo:String(x.titulo||'').slice(0,60),emoji:String(x.emoji||'🎬').slice(0,4),g:+x.gracia||5}))}
+async function recFinalize(){const C=REC.cand.filter(c=>c.manual||c.score>=35);if(!C.length){toast('🎬 Esta vez no he pillado momentos para clip');REC.w.postMessage({t:'wipe'});return}
+ C.sort((x,y)=>x.a-y.a);REC.prog='La IA elige los mejores…';recPill();
+ let pick=null;try{pick=await recPick(C)}catch(e){}
+ if(!pick||!pick.length)pick=C.slice().sort((x,y)=>(y.manual-x.manual)||(y.score-x.score)).map(c=>({c,titulo:c.manual?'El que pedisteis':({jaleo:'Pico de jaleo',charla:'Se lió la cosa',frase:'¡Lo ha dicho!',juego:'Momento de juego',cuerpo:'El cuerpo habla',teoria:'Teoría de madrugada',cuadro:'Obra maestra'})[c.kinds[0]]||'Momentazo',emoji:c.manual?'🎬':'😂',g:c.score/10}));
+ C.filter(c=>c.manual&&!pick.some(p=>p.c===c)).forEach(c=>pick.unshift({c,titulo:'El que pedisteis',emoji:'🎬',g:10}));
+ let tot=0;const F=[];for(const p of pick){const d=p.c.b-p.c.a;if(F.length>=CLIP_MAX_N||(tot+d>CLIP_MAX_MIN*60e3&&!p.c.manual))continue;tot+=d;F.push(p)}
+ F.sort((x,y)=>x.c.a-y.c.a);const nt=nightOf(REC.nid),out=[];
+ for(let i=0;i<F.length;i++){REC.prog=`Cortando clip ${i+1} de ${F.length}…`;recPill();const name=`${REC.nid}_${i+1}_${Date.now().toString(36)}.mp4`;
+  const r=await recExport(F[i].c.a,F[i].c.b,name);if(r&&r.ok)out.push({f:name,t:F[i].titulo,e:F[i].emoji,a:r.from,b:r.to,dur:r.dur,bytes:r.bytes,why:F[i].c.why.slice(0,3),g:F[i].g})}
+ S.clips=S.clips||{};S.clips[REC.nid]=(S.clips[REC.nid]||[]).concat(out);save();REC.w.postMessage({t:'wipe'});await recWait('wiped');
+ try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('rec');await d.removeEntry(REC.sid,{recursive:true})}catch(e){}
+ toast(out.length?`🎬 ${plN(out.length,'clip listo','clips listos')} (${Math.round(out.reduce((s,x)=>s+x.bytes,0)/1e6)} MB). Los tenéis en la gala → 🎬 Clips`:'🎬 No he podido crear los clips')}
+
+/* ---------- ver, guardar y borrar clips ---------- */
+async function clipFile(f){const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');return (await d.getFileHandle(f)).getFile()}
+const clipURLs={};async function clipURL(f){if(clipURLs[f])return clipURLs[f];const b=await clipFile(f);return clipURLs[f]=URL.createObjectURL(b)}
+const clipName=(k,c,i)=>{const n=nightOf(k);return `Bitacora-Noche${n?n.n:''}-${String(i+1).padStart(2,'0')}-${String(c.t||'clip').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'clip'}.mp4`};
+async function clipSave(k,i){const c=(S.clips[k]||[])[i];if(!c)return;try{const b=await clipFile(c.f);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=clipName(k,c,i);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){toast('Ese clip ya no está en este ordenador')}}
+async function clipSaveAll(k){const L=S.clips[k]||[];if(!L.length)return;
+ if(window.showDirectoryPicker){try{const d=await window.showDirectoryPicker({mode:'readwrite',id:'bitacora-clips',startIn:'videos'});let n=0;for(let i=0;i<L.length;i++){try{const b=await clipFile(L[i].f);const fh=await d.getFileHandle(clipName(k,L[i],i),{create:true});const w=await fh.createWritable();await w.write(b);await w.close();n++}catch(e){}}toast(`💾 ${plN(n,'clip guardado','clips guardados')} en la carpeta`);return}catch(e){if(e&&e.name==='AbortError')return}}
+ for(let i=0;i<L.length;i++){await clipSave(k,i);await new Promise(r=>setTimeout(r,700))}}
+async function clipDel(k,i){const L=S.clips[k]||[];const c=L[i];if(!c)return;try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}L.splice(i,1);save()}
+async function clipsWipeNight(k){const L=(S.clips&&S.clips[k])||[];for(const c of L){try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}}if(S.clips)delete S.clips[k]}
+function clipsHTML(k){const L=(S.clips&&S.clips[k])||[];if(!L.length)return '<p class="gtx" style="text-align:center">Esta noche no se grabaron clips. La próxima: menú → 🎬 Grabar clips.</p>';
+ return `<div class="clips">${L.map((c,i)=>`<figure class="clip"><video data-cf="${esc(c.f)}" controls preload="none" playsinline></video><figcaption><b>${esc(c.e||'🎬')} ${esc(c.t||'Clip')}</b><small>${hm(c.a)} · ${Math.max(1,Math.round(c.dur/60))===1&&c.dur<90?Math.round(c.dur)+' s':Math.round(c.dur/60)+' min'} · ${Math.round(c.bytes/1e6)} MB</small><span><button data-cs="${i}">💾 Guardar</button><button data-cd="${i}" class="ghost">🗑️</button></span></figcaption></figure>`).join('')}</div><button class="big gold" data-csa="1">💾 Guardar todos en una carpeta</button>`}
+function clipsWire(box,k,redraw){box.querySelectorAll('video[data-cf]').forEach(v=>clipURL(v.dataset.cf).then(u=>{v.src=u;v.preload='metadata'}).catch(()=>{v.replaceWith(Object.assign(document.createElement('p'),{className:'fine',textContent:'⚠️ Este clip no está en este ordenador'}))}));
+ box.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>clipSave(k,+b.dataset.cs));
+ box.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok){await clipDel(k,+b.dataset.cd);redraw&&redraw()}else{b.dataset.ok=1;b.textContent='¿Seguro? 🗑️'}});
+ const a=box.querySelector('[data-csa]');if(a)a.onclick=()=>clipSaveAll(k)}
+
+/* ---------- la hoja de grabar ---------- */
+function recSheetStats(){const el=$('#sheet .recst');if(!el)return;const s=REC.stats;const n=REC.cand.filter(c=>c.score>=35||c.manual).length;
+ el.innerHTML=REC.on?`<b>🔴 Grabando</b> desde las ${hm(REC.t0)} · ${plN(n,'momento guardado','momentos guardados')}${s?` · ${Math.round(s.bytes/1e6)} MB en el ordenador ahora`:''}`:(REC.prog?esc(REC.prog):'')}
+function recSheet(){const ok=recOK();
+ openSheet('rec',`<h2>🎬 Clips de la noche</h2><p class="sub">Grabo toda la noche pero <b>solo me quedo con los mejores momentos</b>: risas y gritos, vuestras frases («bua», «qué locura»…), «¡Lo ha dicho!», los juegos… y lo que me pidáis diciendo <b>«clipéalo»</b> o con el botón 🎬 del mando. Al acabar, la IA elige los mejores y les pone título.</p>
+ <div class="recst fine"></div>
+ ${!ok?'<p class="fine">⚠️ Para grabar hace falta Chrome o Edge en el ordenador.</p>':REC.on?`<button class="big gold" data-a="recclip">🎬 ¡Clip! (los últimos 2 min)</button><button class="big ghost" data-a="recclip5">🎬 Clip largo (los últimos 5 min)</button><button class="big" data-a="recstop">⏹️ Parar y crear los clips</button>`:REC.prog?'':`<div class="recm"><button class="card" data-a="recpantalla"><b>🖥️ Pantalla</b><small>La web o lo que elijáis, con su sonido y vuestras voces</small></button><button class="card" data-a="reccamara"><b>📷 Cámara</b><small>Que se os vea a vosotros</small></button><button class="card" data-a="recambos"><b>🎬 Los dos</b><small>La pantalla con vuestra cara en una esquina</small></button></div>
+ <p class="fine">🔒 Todo se queda en este ordenador: no se sube a ningún sitio. Mientras graba verás <b>● REC</b> arriba. Si cierras la web sin parar, al volver te ofrezco crear los clips igualmente.</p>`}`);
+ recSheetStats();
+ act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
+ act.recclip=()=>{recClip(2);recSheetStats()};act.recclip5=()=>{recClip(5);recSheetStats()};act.recstop=()=>{recStop();recSheet()}}
+
+/* ---------- recuperar una grabación que se quedó a medias (portátil cerrado, pestaña cerrada…) ---------- */
+async function recRecover(){const R=S.rec;if(!R||!R.sid||!recOK())return;REC.prog='Recuperando la grabación…';recPill();
+ try{const w=new Worker('clipw.js');Object.assign(REC,{w,sid:R.sid,nid:R.nid,cand:R.cand||[],meta:R.meta||{},mode:R.mode});w.onmessage=e=>recMsg(e.data);
+  const ok=recWait('recovered');w.postMessage({t:'recover',sid:R.sid,vMeta:R.meta&&R.meta.v,aMeta:R.meta&&R.meta.a});const r=await ok;
+  if(r&&r.blocks)await recFinalize();else toast('🎬 No quedaba nada que recuperar')}catch(e){toast('🎬 No he podido recuperar: '+e.message)}
+ REC.prog=null;recPill();try{REC.w.terminate()}catch(e){}REC.w=null;S.rec=null;save()}
+function recRecoverBtn(){if(!(S.rec&&S.rec.sid&&!REC.on&&!REC.prog&&recOK()))return;const box=$('#gate');if(!box||box.querySelector('[data-rr]'))return;const host=box.querySelector('button')?box.querySelector('button').parentElement:box;
+ const b=document.createElement('button');b.className='big gold';b.dataset.rr='1';b.innerHTML='🎬 La última grabación se cortó: crear sus clips';b.onclick=e=>{e.stopPropagation();b.remove();recRecover()};host.insertBefore(b,host.firstChild)}
+setTimeout(()=>{if(S.rec&&S.rec.active&&!REC.on){S.rec.active=false;save()}recRecoverBtn()},900);setInterval(recRecoverBtn,3000);
+
+/* ---------- enganches con el resto de la web ---------- */
+{const _add=add;add=function(e){const r=_add(e);try{recEntry(r)}catch(x){}return r}}
+{const _ah=addHeard;addHeard=function(t,w){try{recHeard(t)}catch(x){}return _ah(t,w)}}
+window.addEventListener('beforeunload',e=>{if(REC.on){recSave();e.preventDefault();e.returnValue=''}});
+
+window.CLIPW_V='9bb9a39d44b953';
+{const rc=document.getElementById('recChip');if(rc){if(MANDO)rc.parentElement.previousElementSibling.remove(),rc.parentElement.remove();else rc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}recSheet()}}}
 /* ---------- calma ---------- */
 function calm(on){$('#calm').classList.toggle('on',on);if(on)narrate('calma');if(room)try{room.emit('calm',{on})}catch(e){}}
 $('#calmBtn').addEventListener('click',()=>{closeSheet();calm(true)});
