@@ -123,7 +123,7 @@ function makeTts(){if(!window.speechSynthesis&&!BS.gkey())return null;let voice=
  return{speak:async t=>{if(BS.ttsMode()!=='local'&&await gem(t))return;if(window.speechSynthesis)await local(t)}}}
 /* ---------- Groq (Whisper large-v3-turbo): el oído bueno, gratis ---------- */
 BS.qkey=()=>{try{return localStorage.getItem('bs_groq')||''}catch(e){return''}};BS.setQkey=k=>{try{localStorage.setItem('bs_groq',k)}catch(e){}};
-BS.qPrompt=()=>{let n=['Chaves','Isra'];try{const s=JSON.parse(localStorage.getItem('bitacora-sofa-v1')||'{}');if(Array.isArray(s.names)&&s.names.length===2)n=s.names}catch(e){}return n[0]+', '+n[1]+', jefe.'};
+BS.qPrompt=()=>{let n=['Chaves','Isra'];try{const s=JSON.parse(localStorage.getItem('bitacora-sofa-v1')||'{}');if(Array.isArray(s.names)&&s.names.length===2)n=s.names}catch(e){}return n[0]+', '+n[1]+', jefe. Bua, me renta biende. Nah.'};
 const qNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñ0-9 ]/g,' ').split(/\s+/).filter(Boolean);
 const qEcho=t=>{const w=qNorm(t),P=new Set(qNorm(BS.qPrompt()).concat(['y','e','oye','dos','colegas','charlando','de','noche','en','el','sofa']));return !w.length||w.every(x=>P.has(x))};
 let lameP=null;const loadLame=()=>lameP||(lameP=new Promise((res,rej)=>{if(window.lamejs)return res();const s=document.createElement('script');s.src='lame.min.js';s.onload=res;s.onerror=()=>{lameP=null;rej()};document.head.appendChild(s)}));

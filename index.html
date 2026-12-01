@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=04e9727d"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=ba04e12c"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -489,6 +489,8 @@ $('#orb').addEventListener('click',()=>{wake();
 function fixNames(t){t=String(t||'');const a=(S.names&&S.names[0])||'Chaves',b=(S.names&&S.names[1])||'Isra';
  if(/^isra$/i.test(b))t=t.replace(/\b(?:israel|ishra|hisra|isra|irra|izra|ezra|is ra|ibra|hizra|isrra)\b/gi,b);
  if(/^chaves$/i.test(a))t=t.replace(/\b(?:ch[aá]vez|chabes|ch[aá]bez|shaves|chaves|cháves|chavez)\b/gi,a);
+ /* vuestra jerga: lo que el oído suele entender mal */
+ t=t.replace(/\b(renta|mola|flipo|gusta|flipa|rayo|cuesta|duele|pega)\s+(?:viendo|bien de|biende)\b/gi,'$1 biende').replace(/\b(?:wow|guau|guao|buah|buaa+h?|bua+)\b/gi,m=>m[0]===m[0].toUpperCase()?'Bua':'bua').replace(/\bbudilla\b/gi,'locurilla');
  return t}
 let lastTalkAt=0;async function talk(text){text=fixNames(text);lastTalkAt=Date.now();
  if(MANDO){rEmit('talk',{p:MP,text,shown:bodyLive.n||0,lvl:dict&&dict.capLvl?dict.capLvl():LV});bodyLive={n:0};heardLive('✅ Enviado: '+text);return}
@@ -1477,7 +1479,7 @@ function recapData(d){const H=d.H,R={},n0=RN(nm(0)).trim(),n1=RN(nm(1)).trim(),r
  R.topW=[...wc.entries()].sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>1).slice(0,5).map(([k,c])=>[orig[k],c]);
  R.myW=[0,1].map(i=>{let best=null,bs=0;wp[i].forEach((c,k)=>{const s=c-(wp[1-i].get(k)||0);if(c>=2&&s>bs){bs=s;best=[orig[k],c]}});return best});
  R.laugh=cnt(/\b(?:j[aeiou]){2,}j?\b|\bxd+\b/g);
- R.mul=['tio','tia','bro','hermano','cabron','joder','hostia','ostia','buah','literal','en plan','macho','que va','que locura','puta locura','de una','duro','me renta','movie','madre mia','flipas','flipando','puto','chaval','en serio','me cago'].map(m=>{const c=cnt(new RegExp('\\b'+m+'\\b','g'));return[RDISP[m]||m,c[0]+c[1]+c[2],c]}).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ R.mul=['tio','tia','bro','hermano','cabron','joder','hostia','ostia','bua','biende','nah','locurilla','loquisimo','literal','en plan','macho','que va','que locura','puta locura','de una','duro','me renta','movie','madre mia','flipas','flipando','puto','chaval','en serio','me cago'].map(m=>{const c=cnt(new RegExp('\\b'+m+'\\b','g'));return[RDISP[m]||m,c[0]+c[1]+c[2],c]}).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3);
  const fd=['hambre','pizza','oreo','galleta','patata','kebab','nevera','comer','comida','chocolate','dorito','hamburguesa','bocata','gominola','helado','cereales','nacho','palomitas','donut','sandwich','fideos','chuche','bollo','tortilla','croqueta'].map(f=>{const c=cnt(new RegExp('\\b'+f+'\\w*','g'));return[f,c[0]+c[1]+c[2],c]}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  R.food={total:fd.reduce((s,x)=>s+x[1],0),top:fd[0]||null,per:[0,1].map(i=>fd.reduce((s,x)=>s+x[2][i],0))};
  R.names=[n1?cnt(new RegExp('(^|[^a-z0-9])'+rx(n1)+'(?![a-z0-9])','g'))[0]:0,n0?cnt(new RegExp('(^|[^a-z0-9])'+rx(n0)+'(?![a-z0-9])','g'))[1]:0];
