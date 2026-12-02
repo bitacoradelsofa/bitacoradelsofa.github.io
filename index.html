@@ -2215,7 +2215,7 @@ const clipURLs={};async function clipURL(f){if(clipURLs[f])return clipURLs[f];co
 const clipName=(k,c,i)=>{const n=nightOf(k);return `Bitacora-Noche${n?n.n:''}-${String(i+1).padStart(2,'0')}-${String(c.t||'clip').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'clip'}.mp4`};
 async function clipSave(k,i){const c=(S.clips[k]||[])[i];if(!c)return;try{const b=await clipFile(c.f);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=clipName(k,c,i);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){toast('Ese clip ya no está en este ordenador')}}
 async function clipSaveAll(k){const L=S.clips[k]||[];if(!L.length)return;
- if(window.showDirectoryPicker){try{const d=await window.showDirectoryPicker({mode:'readwrite',id:'bitacora-clips',startIn:'videos'});let n=0;for(let i=0;i<L.length;i++){try{const b=await clipFile(L[i].f);const fh=await d.getFileHandle(clipName(k,L[i],i),{create:true});const w=await fh.createWritable();await w.write(b);await w.close();n++}catch(e){}}toast(`💾 ${plN(n,'clip guardado','clips guardados')} en la carpeta`);return}catch(e){if(e&&e.name==='AbortError')return}}
+ if(window.showDirectoryPicker){try{const d=await window.showDirectoryPicker({mode:'readwrite',id:'bitacora-clips',startIn:'videos'});let n=0;const meta=await clipMetaRead(d);for(let i=0;i<L.length;i++){try{const b=await clipFile(L[i].f);const nm2=clipName(k,L[i],i);const fh=await d.getFileHandle(nm2,{create:true});const w=await fh.createWritable();await w.write(b);await w.close();meta[nm2]=clipMetaOf(L[i]);n++}catch(e){}}await clipMetaWrite(d,meta);toast(`💾 ${plN(n,'clip guardado','clips guardados')} en la carpeta`);return}catch(e){if(e&&e.name==='AbortError')return}}
  for(let i=0;i<L.length;i++){await clipSave(k,i);await new Promise(r=>setTimeout(r,700))}}
 async function clipDel(k,i){const L=S.clips[k]||[];const c=L[i];if(!c)return;try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}L.splice(i,1);save()}
 async function clipsWipeNight(k){const L=(S.clips&&S.clips[k])||[];for(const c of L){try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}}if(S.clips)delete S.clips[k]}
@@ -2259,8 +2259,8 @@ setTimeout(()=>{if(S.rec&&S.rec.active&&!REC.on){S.rec.active=false;save()}recRe
 window.addEventListener('beforeunload',e=>{if(REC.on){recSave();e.preventDefault();e.returnValue=''}});
 
 function clipsAllSheet(){const K=Object.keys(S.clips||{}).filter(k=>(S.clips[k]||[]).length).sort((a,b)=>((nightOf(b)||{}).n||0)-((nightOf(a)||{}).n||0));
- openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b> (si abres la web en otro navegador u ordenador no salen). Para tenerlos siempre, dale a <b>💾 Guardar todos en una carpeta</b>.</p>${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
- K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)})}
+ openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b>. Para tenerlos siempre o pasarlos a otro navegador: <b>💾 Guardar todos en una carpeta</b>, y en el otro, <b>📂 Abrir una carpeta de clips</b>.</p><button class="big ghost" data-a="clipdir">📂 Abrir una carpeta de clips</button>${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.dir?'📂 '+esc(n.name):n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
+ K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)});act.clipdir=()=>clipsFromFolder()}
 
 /* ================= 🧠 editor IA en directo: cada 10 min Gemini escucha y mira el tramo ================= */
 function edLiveStart(stream){if(!BS.gkey()||typeof MediaRecorder!=='function')return;const L=REC.live={stream,w0:Date.now(),chunks:[],mr:null,busy:Promise.resolve()};
@@ -2291,6 +2291,27 @@ async function recFinalizeAI(){REC.prog='La IA elige los mejores…';recPill();
  S.clips=S.clips||{};S.clips[REC.nid]=(S.clips[REC.nid]||[]).concat(out);save();REC.w.postMessage({t:'wipe'});await recWait('wiped');
  try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('rec');await d.removeEntry(REC.sid,{recursive:true})}catch(e){}
  toast(out.length?`🎬 ${plN(out.length,'clip listo','clips listos')}, elegidos por la IA`:'🎬 Esta vez la IA no ha visto nada digno de clip');if(out.length)setTimeout(clipsAllSheet,800)}
+
+/* ---------- carpeta de clips: lo que hay en el disco, en cualquier navegador ---------- */
+const clipMetaOf=c=>({t:c.t,e:c.e,why:c.why||[],vote:c.vote||0,g:c.g||null,dur:c.dur||null});
+async function clipMetaRead(d){try{const fh=await d.getFileHandle('bitacora-clips.json');return JSON.parse(await (await fh.getFile()).text())||{}}catch(e){return{}}}
+async function clipMetaWrite(d,m){try{const fh=await d.getFileHandle('bitacora-clips.json',{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(m,null,1));await w.close()}catch(e){}}
+const vidDur=b=>new Promise(r=>{const v=document.createElement('video');const u=URL.createObjectURL(b);v.preload='metadata';v.onloadedmetadata=()=>{r(isFinite(v.duration)?v.duration:0);URL.revokeObjectURL(u)};v.onerror=()=>{r(0);URL.revokeObjectURL(u)};v.src=u;setTimeout(()=>r(0),8000)});
+async function clipsFromFolder(){if(!window.showDirectoryPicker){toast('Para abrir una carpeta hace falta Chrome o Edge en el ordenador');return}
+ let d;try{d=await window.showDirectoryPicker({id:'bitacora-clips',mode:'read',startIn:'videos'})}catch(e){return}
+ const meta=await clipMetaRead(d),F=[];for await(const [n,h] of d.entries()){if(h.kind==='file'&&/\.(mp4|m4v|mov|webm)$/i.test(n))F.push([n,h])}
+ if(!F.length){toast('En esa carpeta no hay vídeos');return}
+ F.sort((a,b)=>a[0].localeCompare(b[0],'es',{numeric:true}));toast(`📂 Cargando ${plN(F.length,'clip','clips')}…`);
+ try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ let nt=(S.nights||[]).find(x=>x.dir===d.name);if(!nt){nt={id:'dir'+Date.now().toString(36),n:(S.nights||[]).reduce((m,x)=>Math.max(m,x.n||0),0)+1,t0:Date.now(),imp:1,dir:d.name,name:d.name};S.nights.push(nt)}
+ const k=nt.id;await clipsWipeNight(k);S.clips=S.clips||{};S.clips[k]=[];
+ const r0=await navigator.storage.getDirectory(),cd=await r0.getDirectoryHandle('clips',{create:true});
+ for(let i=0;i<F.length;i++){const [n,h]=F[i];try{const file=await h.getFile();const m=meta[n]||{};const f=`${k}_${i+1}_${Date.now().toString(36)}.${(n.split('.').pop()||'mp4').toLowerCase()}`;
+   const fh=await cd.getFileHandle(f,{create:true});const w=await fh.createWritable();await w.write(file);await w.close();
+   const dur=m.dur||await vidDur(file);const t=m.t||n.replace(/\.[^.]+$/,'').replace(/^\d+\s*[-–_.]\s*/,'').replace(/^Bitacora-[^-]+-\d+-/,'').replace(/-/g,' ');
+   S.clips[k].push({f,t,e:m.e||'🎬',a:file.lastModified,b:file.lastModified+dur*1000,dur,bytes:file.size,why:m.why||[],vote:m.vote||0,g:m.g||null});
+   if(m.vote){S.clipTaste=(S.clipTaste||[]).filter(x=>x.t!==t);S.clipTaste.push({ok:m.vote>0?1:0,t,p:(m.why||[])[0]||'',why:m.vote<0?'no gustó':''})}}catch(e){}}
+ save();toast(`🎞️ ${plN(S.clips[k].length,'clip cargado','clips cargados')} de «${d.name}»`);clipsAllSheet()}
 
 /* ================= 🧠 EDITOR IA DE CLIPS =================
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
