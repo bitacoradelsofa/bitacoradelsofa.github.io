@@ -2259,8 +2259,11 @@ setTimeout(()=>{if(S.rec&&S.rec.active&&!REC.on){S.rec.active=false;save()}recRe
 window.addEventListener('beforeunload',e=>{if(REC.on){recSave();e.preventDefault();e.returnValue=''}});
 
 function clipsAllSheet(){const K=Object.keys(S.clips||{}).filter(k=>(S.clips[k]||[]).length).sort((a,b)=>((nightOf(b)||{}).n||0)-((nightOf(a)||{}).n||0));
- openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b>. Para tenerlos siempre o pasarlos a otro navegador: <b>💾 Guardar todos en una carpeta</b>, y en el otro, <b>📂 Abrir una carpeta de clips</b>.</p><button class="big ghost" data-a="clipdir">📂 Abrir una carpeta de clips</button>${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.dir?'📂 '+esc(n.name):n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
- K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)});act.clipdir=()=>clipsFromFolder()}
+ openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b>. Para tenerlos siempre o pasarlos a otro navegador: <b>💾 Guardar todos en una carpeta</b>, y en el otro, <b>📂 Abrir una carpeta de clips</b>.</p><button class="big ghost" data-a="clipdir">📂 Abrir una carpeta de clips</button>${K.length?'<button class="big ghost" data-a="clipvotes">📋 Copiar mis votos (para pasárselos a Claude)</button>':''}${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.dir?'📂 '+esc(n.name):n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
+ K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)});act.clipdir=()=>clipsFromFolder();act.clipvotes=()=>clipVotesCopy()}
+function clipVotesCopy(){const T=S.clipTaste||[],L=[];Object.values(S.clips||{}).flat().forEach(c=>{const v=T.find(x=>x.t===c.t);L.push((c.vote===1||v&&v.ok?'👍':c.vote===-1||v&&!v.ok?'👎':'·')+' '+c.t+(v&&!v.ok&&v.why?' — '+v.why:''))});
+ const txt='Mis votos de los clips:\n'+L.join('\n');const ok=()=>toast('📋 Copiado. Pégalo en el chat con Claude');
+ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt).then(ok):Promise.reject()).catch(()=>{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){toast('No he podido copiar')}t.remove()})}
 
 /* ================= 🧠 editor IA en directo: cada 10 min Gemini escucha y mira el tramo ================= */
 function edLiveStart(stream){if(!BS.gkey()||typeof MediaRecorder!=='function')return;const L=REC.live={stream,w0:Date.now(),chunks:[],mr:null,busy:Promise.resolve()};
@@ -2293,7 +2296,7 @@ async function recFinalizeAI(){REC.prog='La IA elige los mejores…';recPill();
  toast(out.length?`🎬 ${plN(out.length,'clip listo','clips listos')}, elegidos por la IA`:'🎬 Esta vez la IA no ha visto nada digno de clip');if(out.length)setTimeout(clipsAllSheet,800)}
 
 /* ---------- carpeta de clips: lo que hay en el disco, en cualquier navegador ---------- */
-const clipMetaOf=c=>({t:c.t,e:c.e,why:c.why||[],vote:c.vote||0,g:c.g||null,dur:c.dur||null});
+const clipMetaOf=c=>{const v=(S.clipTaste||[]).find(x=>x.t===c.t);return{t:c.t,e:c.e,why:c.why||[],vote:c.vote||0,no:v&&!v.ok?v.why:'',g:c.g||null,dur:c.dur||null}};
 async function clipMetaRead(d){try{const fh=await d.getFileHandle('bitacora-clips.json');return JSON.parse(await (await fh.getFile()).text())||{}}catch(e){return{}}}
 async function clipMetaWrite(d,m){try{const fh=await d.getFileHandle('bitacora-clips.json',{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(m,null,1));await w.close()}catch(e){}}
 const vidDur=b=>new Promise(r=>{const v=document.createElement('video');const u=URL.createObjectURL(b);v.preload='metadata';v.onloadedmetadata=()=>{r(isFinite(v.duration)?v.duration:0);URL.revokeObjectURL(u)};v.onerror=()=>{r(0);URL.revokeObjectURL(u)};v.src=u;setTimeout(()=>r(0),8000)});
