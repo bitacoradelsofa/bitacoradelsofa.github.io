@@ -147,6 +147,7 @@ body.tele .hint{display:none}
  #arTop.pop{animation:pop .5s}@keyframes pop{0%{transform:translateX(-50%) scale(.7);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
  #arMid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,640px)}
  #arBot{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));padding:0 12px}#arMid{max-height:92vh;overflow:auto}
+ .rCard{border:1px solid #f5c542aa!important;background:linear-gradient(135deg,#3a240c,#1c1208)!important}.rCard h3{color:#f5c542}.rSlot h3{font-size:26px;margin:10px 0;filter:blur(1px)}.rSlot h3.land{filter:none;font-size:30px;animation:pop .5s}.rEp{font-style:italic;opacity:.85;margin:6px 0 12px;font-size:15px}
  .arCard{background:#140d0acc;backdrop-filter:blur(6px);border-radius:20px;padding:18px 18px 10px;text-align:center}
  .arCard h3{font-size:clamp(22px,3vw,34px);margin:4px 0 6px}
  .arOpts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.arOpts button{flex:1 1 40%;min-height:52px;font-size:18px;border-radius:14px;background:#ffffff14;color:#fff;border:2px solid transparent}
@@ -841,21 +842,22 @@ const BETS={
 let ar=null;
 function betSheet(){
  openSheet('bet',`<h2>🎰 Apuestas</h2><p class="sub">No jugáis vosotros: elegid a quién apostáis, mirad y el que pierda… calada.</p>
- ${Object.entries(BETS).map(([k,b])=>`<div class="card mis"><h3>${b.t}</h3><p>${b.d}</p><div class="acts"><button class="go" data-a="bet" data-k="${k}">Apostar</button></div></div>`).join('')}
+ <div class="card mis rCard"><h3>🎰 ¡Ronda de apuestas!</h3><p>Sale un enfrentamiento absurdo al azar (pavos el 23 de diciembre, abuelas a por el último cartón del bingo, ataúdes cuesta abajo…), con comentarista, cuotas, un sabotaje por cabeza y epitafio para el último.</p><div class="acts"><button class="go" data-a="ronda">🎰 ¡Que empiece la ronda!</button></div></div>
+ ${Object.entries(BETS).filter(([k,b])=>!b.hide).map(([k,b])=>`<div class="card mis"><h3>${b.t}</h3><p>${b.d}</p><div class="acts"><button class="go" data-a="bet" data-k="${k}">Apostar</button></div></div>`).join('')}
  <div class="card mis"><h3>🧠 Cultura general a calada</h3><p>Preguntas nuevas cada vez. Cada uno dice su respuesta; el que falla, calada. Si fallan los dos… calada doble.</p><div class="acts"><button class="go" data-a="quiz">Empezar</button></div></div>
  <div class="card mis" style="border:1px solid #ff8a3d66"><h3>🤜🤛 Mano a mano</h3><p>Ocho minijuegos de uno contra uno para jugaros una calada: duelo del oeste, tira y afloja, pasa la bomba, los chinos, piedra-papel-tijera, la gallina, carta más alta y penaltis.</p><div class="acts"><button class="go" data-a="mano">Elegir duelo</button></div></div>
  <div class="card mis"><h3>🎲 Dados de la verdad</h3><p>Más o menos de 7. El que falla responde una pregunta que se inventa la IA.</p><div class="acts"><button class="go" data-a="dados">Tirar</button></div></div>
  <div class="card mis"><h3>🃏 Cartas a ciegas</h3><p>Baraja española: ¿la siguiente será mayor o menor? Seis cartas; el que más falle, calada.</p><div class="acts"><button class="go" data-a="cartas">Repartir</button></div></div>
  <div class="card mis"><h3>⚽ Penaltis</h3><p>Uno tira y el otro para, por turnos y sin mirar. Puro 50/50 con mucha tensión.</p><div class="acts"><button class="go" data-a="pen">Al punto de penalti</button></div></div>
  <div class="card mis"><h3>🔮 La predicción de la noche</h3><p>${S.pred&&S.pred.nid===S.cur?'Tenéis predicciones selladas. Mirad cómo van o cerradlas para pagar.':'Apostad al principio: ¿cuántas veces diréis «tío»?, ¿cuántos cuadros pintaréis?… La escucha lo cuenta y al final se paga.'}</p><div class="acts"><button class="go" data-a="pred">${S.pred&&S.pred.nid===S.cur?'Ver cómo va':'Hacer predicciones'}</button></div></div>`);
- act.bet=b=>{closeSheet();betStart(b.dataset.k)};act.mano=()=>manoSheet();act.dados=()=>{closeSheet();dadosStart()};act.cartas=()=>{closeSheet();cartasStart()};act.pen=()=>{closeSheet();penaltisStart()};act.pred=()=>predSheet();act.quiz=()=>{closeSheet();quizStart()};act.taps=()=>{closeSheet();tapsStart()}}
+ act.bet=b=>{closeSheet();betStart(b.dataset.k)};act.ronda=()=>rondaStart();act.mano=()=>manoSheet();act.dados=()=>{closeSheet();dadosStart()};act.cartas=()=>{closeSheet();cartasStart()};act.pen=()=>{closeSheet();penaltisStart()};act.pred=()=>predSheet();act.quiz=()=>{closeSheet();quizStart()};act.taps=()=>{closeSheet();tapsStart()}}
 
 function arenaOpen(){let el=$('#arena');if(!el){el=document.createElement('div');el.id='arena';document.body.appendChild(el)}
  el.innerHTML='<canvas id="arc"></canvas><div id="arTop"></div><div id="arMid"></div><div id="arBot"></div><button id="arX" aria-label="Cerrar">✕</button>';el.classList.add('on');
  $('#arX').onclick=arenaClose;const c=$('#arc'),d=Math.min(2,devicePixelRatio||1);c.width=innerWidth*d;c.height=innerHeight*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return g}
 function arenaClose(){if(ar){ar.dead=true;if(ar.off)ar.off();if(ar.crowd)try{ar.crowd.pause()}catch(e){}}ar=null;const el=$('#arena');if(el)el.classList.remove('on');if(amb)fadeTo(amb,ambLevel(),1200)}
-function pickBets(names,onDone,lab){const m=$('#arMid');const sel=[null,null];
- const draw=()=>{m.innerHTML=`<div class="arCard"><h3>${lab||'¿Por quién apostáis?'}</h3>${[0,1].map(p=>`<p class="fine" style="margin:10px 0 4px">${esc(nm(p))}</p><div class="arOpts">${names.map((n,i)=>`<button class="${sel[p]===i?'on':''}" data-p="${p}" data-i="${i}">${esc(n)}</button>`).join('')}</div>`).join('')}<button class="big" id="arGo" ${sel[0]==null||sel[1]==null?'disabled':''}>¡Que empiece!</button></div>`;
+function pickBets(names,onDone,lab,labels){const m=$('#arMid');const sel=[null,null];
+ const draw=()=>{m.innerHTML=`<div class="arCard"><h3>${lab||'¿Por quién apostáis?'}</h3>${[0,1].map(p=>`<p class="fine" style="margin:10px 0 4px">${esc(nm(p))}</p><div class="arOpts">${names.map((n,i)=>`<button class="${sel[p]===i?'on':''}" data-p="${p}" data-i="${i}">${esc((labels||names)[i])}</button>`).join('')}</div>`).join('')}<button class="big" id="arGo" ${sel[0]==null||sel[1]==null?'disabled':''}>¡Que empiece!</button></div>`;
   m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sel[+b.dataset.p]=+b.dataset.i;draw()});const go=$('#arGo');if(go)go.onclick=()=>{if(sel[0]==null||sel[1]==null)return;m.innerHTML='';remoteKeys.bet=null;hostIdle();onDone(sel.slice())}};draw();
  if(room&&!MANDO){const id=hostUI({mode:'bets',names});remoteKeys.bet={id,cb:(p,i)=>{if(!(p===0||p===1)||!(i>=0&&i<names.length))return;sel[p]=i;draw();if(sel[0]!=null&&sel[1]!=null&&phones[0]&&phones[1])setTimeout(()=>{const g=$('#arGo');if(g&&!g.disabled)g.click()},1200)}}}}
 function betResult(game,names,win,sel,extra){const losers=[0,1].filter(p=>sel[p]!==win);const half=(ar&&ar.half||[]).map((h,p)=>h?p:-1).filter(p=>p>=0);if(half.length)extra=(extra?extra+' · ':'')+'🔄 ½ calada extra por cambiar: '+half.map(p=>esc(nm(p))).join(' y ');
@@ -869,10 +871,11 @@ function say2(t){const el=$('#arTop');if(el){el.textContent=t;el.classList.remov
 function betStart(k){const B=BETS[k];if(!B)return;if(B.box)return boxStart(k);if(B.custom)return B.custom();if(B.dyn)B.r=B.dyn();
  const g=arenaOpen(),W=innerWidth,H=innerHeight;const st={dead:false};ar=st;if(amb)fadeTo(amb,.12,800);
  const N=B.r.length,lane=i=>H*.24+i*(H*.62/N)+H*.31/N,x0=W*.1,xf=W*.88;
- const P=B.r.map((n,i)=>({n,x:x0,v:0,stop:0,boost:0,bob:Math.random()*6}));
+ const P=B.r.map((n,i)=>({n,x:x0,x0,xf,v:0,stop:0,boost:0,bob:Math.random()*6,f:(B.forma&&B.forma[i])||1}));
  const scene=t=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,B.bg[1]);gr.addColorStop(1,B.bg[0]);g.fillStyle=gr;g.fillRect(0,0,W,H);
   for(let i=0;i<N;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.08)';g.fillRect(0,lane(i)-H*.31/N,W,H*.62/N)}
   for(let y=H*.2;y<H*.88;y+=24){g.fillStyle=((y/24|0)%2)?'#fff':'#111';g.fillRect(xf+20,y,14,12);g.fillStyle=((y/24|0)%2)?'#111':'#fff';g.fillRect(xf+34,y,14,12)}
+  if(B.goal){g.font=`${Math.min(70,H*.12)}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(B.goal,xf+60,H*.16)}
   if(k==='patos'){g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=2;for(let i=0;i<14;i++){const yy=(i*67+t*.03)%H;g.beginPath();g.moveTo(0,yy);for(let x=0;x<W;x+=30)g.lineTo(x,yy+Math.sin(x/40+t/400)*4);g.stroke()}}
   const fs=Math.min(64,H*.5/N);g.font=`${fs}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textBaseline='middle';
   P.forEach((p,i)=>{const y=lane(i)+(B.slow?0:Math.sin(t/120+p.bob)*(p.stop?0:5));g.save();g.translate(p.x,y);if(B.flip)g.scale(-1,1);g.textAlign='center';g.fillText(B.e,0,0);g.restore();
@@ -881,16 +884,16 @@ function betStart(k){const B=BETS[k];if(!B)return;if(B.box)return boxStart(k);if
  say2(B.t);scene(0);
  const loop=(t0)=>{let lastEv=0,lead=-1,leadChanges=0,done=false,swapped=false,prev=performance.now();const base=B.spd||(B.slow?.016:.05);
   const step=now=>{if(st.dead)return;const dt=Math.min(50,now-prev);prev=now;const t=now-t0;
-   P.forEach(p=>{if(p.stop>0){p.stop-=dt;return}let sp=base*(0.75+Math.random()*.5);if(p.boost>0){sp*=2.1;p.boost-=dt}
+   P.forEach(p=>{if(p.stop>0){p.stop-=dt;return}let sp=base*(0.75+Math.random()*.5)*p.f;if(p.boost>0){sp*=2.1;p.boost-=dt}
     const order=P.slice().sort((a,b)=>b.x-a.x),rank=order.indexOf(p);sp*=1+rank*.07;p.x+=sp*dt*(W/1000)});
-   if(t-lastEv>(B.slow?3200:1900)&&!done){lastEv=t;const a=P[Math.random()*N|0],b=P.filter(x=>x!==a)[Math.random()*(N-1)|0];const e=pick(B.ev);const et=e.replace('{n}',a.n).replace('{m}',b.n);say2(et);if(B.radio)radio(et);
-    if(/parado|resbala|girando|choca|concha|comido|despist|enganchado|miran/.test(e))a.stop=B.slow?1800:900;else a.boost=B.slow?1600:800;if(B.snd.length&&Math.random()<.8)sfx(pick(B.snd),.7)}
+   if(t-lastEv>(B.slow?3200:1900)&&!done){lastEv=t;const a=P[Math.random()*N|0],b=P.filter(x=>x!==a)[Math.random()*(N-1)|0];const E=pick(B.ev),e=typeof E==='string'?E:E.t,ek=typeof E==='string'?(/parado|resbala|girando|choca|concha|comido|despist|enganchado|miran/.test(e)?'stop':'boost'):E.k;const et=e.replace('{n}',a.n).replace('{m}',b.n);say2(et);if(B.radio)radio(et);
+    if(ek==='stop')a.stop=B.slow?1800:1100;else if(ek==='back'){a.x=Math.max(x0,a.x-(xf-x0)*.1);a.stop=500}else if(ek==='swap'){if(b.x>a.x){const tx=a.x;a.x=b.x;b.x=tx}b.stop=700}else a.boost=B.slow?1600:900;if(B.snd.length&&Math.random()<.8)sfx(pick(B.snd),.7)}
    if(B.swap&&!swapped&&P.some(p=>p.x>x0+(xf-x0)*.42)){swapped=true;swapOffer(st,B.r,P)}
    const L=P.reduce((m,p,i)=>p.x>P[m].x?i:m,0);if(L!==lead){if(lead>=0&&P[L].x>x0+(xf-x0)*.55&&leadChanges<3){leadChanges++;clip('b_remonta')}lead=L}
-   scene(t);const w=P.findIndex(p=>p.x>=xf);if(w>=0&&!done){done=true;say2('🏁 ¡'+P[w].n+'!');if(B.radio){rdT=0;radio('¡Y gana '+P[w].n+'!')}const bb=$('#arBot');if(bb)bb.innerHTML='';if(st.crowd)fadeTo(st.crowd,0,2500);setTimeout(()=>{if(!st.dead)betResult(k,B.r,w,st.sel)},1200);return}
+   scene(t);const w=P.findIndex(p=>p.x>=xf);if(w>=0&&!done){done=true;say2('🏁 ¡'+P[w].n+'!');if(B.radio){rdT=0;radio('¡Y gana '+P[w].n+'!')}const bb=$('#arBot');if(bb)bb.innerHTML='';if(st.crowd)fadeTo(st.crowd,0,2500);setTimeout(()=>{if(!st.dead){if(B.ronda)rondaResult(k,B,P,w,st);else betResult(k,B.r,w,st.sel)}},1200);return}
    requestAnimationFrame(step)};requestAnimationFrame(step)};
  clip('b_hagan');
- pickBets(B.r,sel=>{st.sel=sel;let c=3;const cd=()=>{if(st.dead)return;if(c>0){say2(c+'…');sfx('bell1',.25);c--;setTimeout(cd,800)}else{say2('¡Ya!');clip('b_salen');if(B.radio)setTimeout(()=>radio('¡Y salen! '+B.r.slice(0,3).join(', ')+'…'),1500);st.crowd=sfx(B.crowd||'stadium',.35);if(st.crowd)st.crowd.loop=true;loop(performance.now())}};cd()})}
+ pickBets(B.r,sel=>{st.sel=sel;let c=3;const cd=()=>{if(st.dead)return;if(c>0){say2(c+'…');sfx('bell1',.25);c--;setTimeout(cd,800)}else{say2('¡Ya!');clip('b_salen');if(B.radio)setTimeout(()=>radio('¡Y salen! '+B.r.slice(0,3).join(', ')+'…'),1500);st.crowd=sfx(B.crowd||'stadium',.35);if(st.crowd)st.crowd.loop=true;if(B.ronda)rondaSabotage(st,P,B);loop(performance.now())}};cd()},B.ronda?'¿Por quién apostáis? (×cuota: si gana el paquete, doble calada)':undefined,B.ronda?rondaLabels(B):undefined)}
 
 function boxStart(k){const B=BETS[k];const g=arenaOpen(),W=innerWidth,H=innerHeight;const st={dead:false};ar=st;if(amb)fadeTo(amb,.12,800);
  const F=[{n:B.r[0],c:'#e0403a',hp:100,x:W*.44,hit:0,punch:0,dodge:0},{n:B.r[1],c:'#3a7be0',hp:100,x:W*.56,hit:0,punch:0,dodge:0}];
@@ -931,6 +934,98 @@ const HORSES=['Pantuflas Veloz','Rayo de Chorizo','Doña Croqueta','El Último B
 BETS.caballos={t:'🏇 Hipódromo con comentarista',d:'Caballos con nombres absurdos y un locutor de radio narrando cada metro.',e:'🏇',flip:true,bg:['#244a1c','#3d7a2e'],snd:['galope'],crowd:'hipodromo',radio:true,dyn:()=>HORSES.slice().sort(()=>Math.random()-.5).slice(0,5),
  r:['','','','',''],ev:['¡{n} arranca por el exterior!','{n} pierde una herradura y se lo piensa 🐴','¡Atención a {n}, que viene como un tiro!','{n} se ha parado a saludar a la grada','¡{n} y {m}, cabeza con cabeza!','{n} se ha despistado con una mosca','¡{n} saca la lengua y acelera!']};
 BETS.caracoles.swap=true;BETS.patos.spd=.032;BETS.patos.d='Río abajo, sin remos y con mucha fe. Más larga y tranquila: remolinos, rápidos y piedras.';BETS.caracoles.d='Lenta y tensa. A mitad de carrera podéis cambiar de caracol… por media calada.';
+
+/* ---------- 🎰 RONDA DE APUESTAS: enfrentamientos absurdos con humor negro, comentarista, sabotaje, cuotas, epitafios y leyendas ---------- */
+const RONDA={
+ pavos:{t:'🦃 Pavos el 23 de diciembre',d:'El que llega a la puerta se libra de la cena de Nochebuena. El último, al horno.',e:'🦃',goal:'🚪',bg:['#2a1708','#5e3a18'],
+  pool:['Pavo Manolo','Relleno de Castañas','El Indultado','Muslito','Pechuga Brava','Don Gobble','Trufado','Pavo Real (no)'],
+  intro:'Buenas noches desde el corral. Faltan veinticuatro horas para la cena y aquí nadie quiere ser el plato principal.',
+  ev:[{t:'{n} se para a mirar el horno precalentándose 😰',k:'stop'},{t:'¡{n} ha visto el cuchillo jamonero y corre como nunca!',k:'boost'},{t:'La abuela agarra a {n} del cuello… ¡se escapa, pero pierde terreno!',k:'back'},{t:'{n} ha oído «a 180 grados» y mete el turbo 🔥',k:'boost'},{t:'¡{n} empuja a {m} hacia la cocina! 😈',k:'swap'},{t:'{n} se queda hipnotizado con un villancico',k:'stop'},{t:'{n} se distrae con un puñado de pasas',k:'stop'}],
+  sab:['{p} le tira salsa de arándanos a {n}: huele a cena y se queda paralizado','{p} le pone a {n} un gorrito de Papá Noel: se cree que ya es Navidad y se sienta a esperar'],
+  ep:['Aquí yace {n}. Tres horas a 180 °C. Le acompañan unas patatas panaderas.','{n}: murió como vivió, relleno.','{n} no llegó a la puerta, pero sí a la mesa. Dicen que estaba buenísimo.']},
+ abuelas:{t:'👵 Abuelas a por el último cartón del bingo',d:'Andadores, codos y cero piedad. Solo queda un cartón y es de los buenos.',e:'👵',goal:'🎱',bg:['#3b1d3a','#6a3566'],
+  pool:['Doña Remedios','La Puri','Abuela Turbo','Maruja Diésel','Sor Petra','La Encarna','Doña Angustias','Yaya Nitro'],
+  intro:'Bingo municipal, siete de la tarde. Queda un solo cartón y cuatro señoras que han enterrado a tres maridos cada una.',
+  ev:[{t:'¡{n} usa el andador de catapulta!',k:'boost'},{t:'{n} se ha dejado la dentadura en el sitio para pesar menos',k:'boost'},{t:'{n} se para a contar que esto antes era todo campo',k:'stop'},{t:'{n} se encuentra a una vecina y se pone a criticar a la del cuarto',k:'stop'},{t:'¡{n} le mete el bastón entre las piernas a {m}!',k:'swap'},{t:'{n} se ha equivocado de sala y ha entrado en un funeral',k:'back'},{t:'{n} se ha quedado dormida de pie 😴',k:'stop'}],
+  sab:['{p} le esconde las gafas a {n}: ya no ve ni el cartón','{p} le dice a {n} que su nieto ha llamado: se para a contestar el fijo'],
+  ep:['Aquí yace {n}. Le faltó un número para el bingo. Como en la vida.','{n} llegó tarde, como a todo desde 1987.','{n}: se fue sin cartón, pero con todos los tuppers de la familia.']},
+ cuñados:{t:'🦐 Cuñados a por el último langostino',d:'Nochebuena. Queda uno en la bandeja. Y cuatro cuñados que saben de todo.',e:'🧔',goal:'🦐',bg:['#14243a','#26456b'],
+  pool:['El Cuñado Cripto','Paco «el que sabe»','Cuñado Crossfit','El del Audi','Toni Opiniones','Cuñado Tertuliano','El Experto en Vinos','Jose «yo lo hago mejor»'],
+  intro:'Cena de Nochebuena, segundo plato. Queda un langostino y la tensión se puede cortar con el cuchillo del pavo.',
+  ev:[{t:'¡{n} grita «eso lo hago yo más barato» y sale disparado!',k:'boost'},{t:'{n} se para a explicar cómo se pela bien un langostino',k:'stop'},{t:'{n} ha sacado el móvil para enseñar un vídeo y se queda atrás',k:'stop'},{t:'{n} saca un tema de política y la suegra lo manda al final de la mesa',k:'back'},{t:'{n} le dice a {m} que ha engordado y le adelanta por la izquierda',k:'swap'},{t:'{n} ha olido que es gratis y acelera',k:'boost'},{t:'{n} se para a contar lo que pagó por su coche',k:'stop'}],
+  sab:['{p} le pregunta a {n} por su criptomoneda: se pone a explicarlo y no se mueve','{p} le dice a {n} que el langostino es congelado: se para a quejarse'],
+  ep:['{n}: se quedó sin langostino, pero no sin opinión.','Aquí yace {n}. Lo sabía todo, menos correr.','{n} perdió, pero ya te ha explicado tres veces por qué en realidad ganó.']},
+ ataudes:{t:'⚰️ Ataúdes con ruedas cuesta abajo',d:'Del tanatorio al cementerio por la cuesta. Los clientes no protestan.',e:'⚰️',goal:'🪦',bg:['#101010','#2b2b33'],
+  pool:['El Difunto Ramón','Rigor Mortis','Q.E.P.D. Express','Don Fiambre','Tieso Turbo','La Viuda Negra','Eterno Descanso','Fallecido Loco'],
+  intro:'Buenas tardes desde la cuesta del tanatorio. Cuatro ataúdes, cuatro clientes muy tranquilos y una pendiente del doce por ciento.',
+  ev:[{t:'¡{n} pilla la cuesta y vuela! Lo de descansar en paz, para otro día',k:'boost'},{t:'{n} choca con una corona de flores',k:'stop'},{t:'A {n} se le abre la tapa: hay que volver a meter al cliente',k:'back'},{t:'{n} y {m} se rozan: chispas y olor a incienso',k:'swap'},{t:'Los familiares de {n} empujan llorando',k:'boost'},{t:'{n} se para en un semáforo por respeto',k:'stop'},{t:'¡El cura bendice a {n} y le da un empujón divino!',k:'boost'}],
+  sab:['{p} le pone una piedra delante a {n}: el difunto sale volando… y vuelve','{p} le pone a {n} una corona de flores de freno'],
+  ep:['{n} ya estaba muerto, pero esto le ha dolido.','{n} llegó el último al cementerio. Por primera vez, nadie tenía prisa.','Aquí yace {n}. Otra vez.']},
+ esperma:{t:'🥚 Espermatozoides: la carrera por la vida',d:'Millones salen, uno llega. Y el que gana… acaba siendo uno de vosotros.',e:'🏊',goal:'🥚',bg:['#3a1a28','#6e3150'],baby:true,
+  pool:['Speedy Gonzalo','El Elegido','Renacuajo','Colita Brava','Rayo Blanco','Fertilillo','Nadador Olímpico','El Gemelo'],
+  intro:'Retransmitimos en directo desde un lugar que no vamos a describir. Cuatro nadadores, un solo óvulo y mucha presión.',
+  ev:[{t:'¡{n} pilla la corriente buena!',k:'boost'},{t:'{n} se ha perdido y va hacia el riñón',k:'stop'},{t:'¡{n} se choca con un condón! Lo rodea como puede',k:'back'},{t:'{n} le roba la estela a {m}',k:'swap'},{t:'{n} se para a preguntar el camino. Típico',k:'stop'},{t:'¡{n} huele el óvulo y mete el turbo!',k:'boost'},{t:'{n} va haciendo largos de espalda',k:'stop'}],
+  sab:['{p} le hace cosquillas a {n}: se pone a dar vueltas como un loco','{p} le grita a {n} que viene la regla: se queda en shock'],
+  ep:['{n} no llegó. Era el que iba a sacar buenas notas.','{n}: otro día más en el pañuelo.','Aquí yace {n}. Estuvo tan cerca de existir…']},
+ palomas:{t:'🐦 Palomas a por una patata frita',d:'Plaza Mayor, una patata en el suelo y cero modales.',e:'🐦',goal:'🍟',bg:['#3a3d45','#62666f'],
+  pool:['Paloma Rata','La Coja','Pichón Malote','Pepa Cagona','El Gordo de la Plaza','Lady Migas','Paloma Pistolera','Ojo Tuerto'],
+  intro:'Plaza Mayor, hora punta. Ha caído una patata frita del McDonald\'s y esto se va a poner muy feo.',
+  ev:[{t:'¡{n} ha visto la patata y se lanza en picado!',k:'boost'},{t:'{n} se distrae persiguiendo a otra paloma para ligar',k:'stop'},{t:'Un niño persigue a {n} y la manda al quinto pino',k:'back'},{t:'¡{n} le pica la cabeza a {m} y le quita el sitio!',k:'swap'},{t:'{n} se posa en una estatua a hacer sus cosas 💩',k:'stop'},{t:'{n} va cojeando… ¡pero cojeando muy rápido!',k:'boost'},{t:'{n} se come una colilla por error',k:'stop'}],
+  sab:['{p} le tira pan a {n}: se olvida de la patata','{p} le pisa la pata buena a {n}'],
+  ep:['{n}: sin patata. Mañana lo intenta con una colilla.','Aquí yace {n}. Rata con alas, pero con dignidad.','{n} perdió la patata y la poca reputación que le quedaba.']},
+ cucas:{t:'🪳 Cucarachas: ¡que enciendo la luz!',d:'Tres de la mañana, cocina, luz encendida. Sálvese quien pueda.',e:'🪳',goal:'🕳️',bg:['#2a2310','#4f4420'],
+  pool:['La Inmortal','Radiactiva','Crujiente','Doña Antenas','Superviviente de Chernóbil','Matilda','La Voladora','Pocholo'],
+  intro:'Son las tres de la mañana. Alguien acaba de encender la luz de la cocina. Que Dios reparta suerte.',
+  ev:[{t:'¡{n} despliega las alas! Gritos en la cocina',k:'boost'},{t:'{n} se hace la muerta',k:'stop'},{t:'¡Una zapatilla casi pilla a {n}! Vuelve hacia atrás',k:'back'},{t:'{n} usa a {m} de escudo humano. Bueno, de escudo cucaracho',k:'swap'},{t:'{n} ha encontrado una miga y no la suelta',k:'stop'},{t:'¡{n} corre por el techo!',k:'boost'},{t:'{n} se esconde detrás de la nevera… y vuelve a salir',k:'stop'}],
+  sab:['{p} le echa insecticida a {n}: tose, pero sigue… más despacio','{p} le pone a {n} una trampa con azúcar: no se puede resistir'],
+  ep:['{n} sobrevivió a una bomba nuclear, pero no a la zapatilla.','{n}: crujió. Descanse en paz.','Aquí yace {n}. Volverá. Siempre vuelven.']},
+ lemmings:{t:'🐹 Lemmings hacia el acantilado',d:'Corren hacia el abismo. El último en saltar pierde. No preguntéis por qué.',e:'🐹',goal:'🌊',bg:['#123048','#235a7a'],
+  pool:['Lemi','Kamikaze','Saltarín','El Dudoso','Valiente','Pelusa','Último de la Fila','Bobby Precipicio'],
+  intro:'Hermoso día en el acantilado. Cuatro lemmings, un mar precioso abajo y ninguna duda existencial. Bueno, casi ninguna.',
+  ev:[{t:'¡{n} grita «YOLO» y acelera!',k:'boost'},{t:'{n} se lo está pensando… mala señal',k:'stop'},{t:'{n} se ha dado cuenta de que esto es un acantilado y da media vuelta',k:'back'},{t:'¡{n} empuja a {m} para saltar antes!',k:'swap'},{t:'{n} se para a despedirse de su familia',k:'stop'},{t:'{n} corre con los ojos cerrados',k:'boost'},{t:'{n} ha mirado hacia abajo 😬',k:'stop'}],
+  sab:['{p} le enseña a {n} un vídeo de gatitos: se le quitan las ganas de saltar','{p} le dice a {n} que el agua está fría'],
+  ep:['{n} llegó el último. Sobrevivió. Qué vergüenza delante de todos.','{n}: el único que se lo pensó. Lo expulsan de la familia.','Aquí no yace {n}. Y eso, para un lemming, es lo peor.']},
+ borrachos:{t:'🍺 Borrachos a por el último búho',d:'Cinco y media de la mañana. Sale el último autobús nocturno. Nadie camina recto.',e:'🧍',goal:'🚌',bg:['#16102e','#2e2360'],
+  pool:['El Kalimotxo','Mojito Loco','Tropezón','Paco Garrafón','El del Chupito','Litrona','Resaca','Abrazafarolas'],
+  intro:'Cinco y media de la mañana. El búho sale en un minuto y nuestros atletas llevan once horas de entrenamiento… en el bar.',
+  ev:[{t:'¡{n} corre en zigzag… pero muy rápido!',k:'boost'},{t:'{n} se para a hacer pis contra un árbol',k:'stop'},{t:'{n} se ha equivocado de calle',k:'back'},{t:'{n} se abraza a {m} y le dice que le quiere mucho',k:'swap'},{t:'{n} se pone a hablar con una farola',k:'stop'},{t:'¡{n} ha visto el kebab abierto y corre!',k:'boost'},{t:'{n} ha perdido un zapato y le da igual',k:'stop'}],
+  sab:['{p} le invita a un chupito a {n}: no puede decir que no','{p} le pone a {n} su canción favorita: se para a bailar'],
+  ep:['{n} perdió el búho. Duerme en un banco del parque. Feliz.','Aquí yace {n}. No está muerto: está durmiendo la mona.','{n}: llegó a casa a las once de la mañana. Andando. Por el otro lado de la ciudad.']}
+};
+const legKey=(k,n)=>k+'|'+n;
+function rondaPrep(k){const R=RONDA[k],L=S.betLeg||{};const names=R.pool.slice().sort(()=>Math.random()-.5).slice(0,4);
+ const forma=names.map(n=>{const l=L[legKey(k,n)];return .88+Math.random()*.24+Math.min(.04,(l?l.w:0)*.01)});
+ const w=forma.map(f=>Math.pow(f,10)),sw=w.reduce((a,b)=>a+b,0);const odds=w.map(x=>Math.min(12,Math.max(1.2,Math.round(.92/(x/sw)*2)/2)));
+ Object.assign(BETS['r_'+k],{r:names,forma,odds});return names}
+Object.keys(RONDA).forEach(k=>{const R=RONDA[k];BETS['r_'+k]=Object.assign({},R,{ronda:k,flip:!/[⚰️🧍]/u.test(R.e),snd:[],radio:true,crowd:'stadium',r:[],dyn:()=>rondaPrep(k),hide:true})});
+function rondaLabels(B){const L=S.betLeg||{};return B.r.map((n,i)=>{const l=L[legKey(B.ronda,n)];return `${n} · ×${B.odds[i]}${l&&l.w?' 🏆'+l.w:''}`})}
+let rondaLast='';
+function rondaStart(){const K=Object.keys(RONDA).filter(k=>k!==rondaLast);const k=pick(K);rondaLast=k;closeSheet();
+ const g=arenaOpen(),W=innerWidth,H=innerHeight;const st={dead:false};ar=st;if(amb)fadeTo(amb,.12,800);const m=$('#arMid');
+ const bgf=t=>{if(st.dead||ar!==st)return;const gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,'#4a2c0c');gr.addColorStop(1,'#0c0704');g.fillStyle=gr;g.fillRect(0,0,W,H);for(let j=0;j<46;j++){const a=j/46*Math.PI*2,on=((j+(t/90|0))%3)===0;g.fillStyle=on?'#ffd76a':'#5a3a12';g.beginPath();g.arc(W/2+Math.cos(a)*Math.min(W,H)*.42,H/2+Math.sin(a)*Math.min(W,H)*.34,on?6:4,0,7);g.fill()}requestAnimationFrame(bgf)};requestAnimationFrame(bgf);const T=Object.values(RONDA).map(r=>r.t);let i=0,n=0;
+ clip('b_hagan');
+ const spin=()=>{if(st.dead)return;n++;const last=n>=16;m.innerHTML=`<div class="arCard rSlot"><p class="fine">🎰 RONDA DE APUESTAS</p><h3 class="${last?'land':''}">${esc(last?RONDA[k].t:T[i++%T.length])}</h3>${last?`<p>${esc(RONDA[k].d)}</p>`:''}</div>`;sfx('bell1',last?.6:.12);
+  if(!last)setTimeout(spin,60+n*n*1.6);else{radio(RONDA[k].intro);setTimeout(()=>{if(!st.dead)betStart('r_'+k)},2600)}};spin()}
+function rondaSabotage(st,P,B){const bot=$('#arBot');if(!bot)return;st.sab=[false,false];
+ const draw=()=>{bot.innerHTML=`<div class="arSwap">${[0,1].map(p=>st.sab[p]?`<span class="fine">💣 ${esc(nm(p))} ya ha saboteado</span>`:`<button data-p="${p}" data-sab="${p}">💣 ${esc(nm(p))}: ¡sabotaje!</button>`).join('')}</div>`;
+  bot.querySelectorAll('[data-sab]').forEach(b=>b.onclick=()=>{const p=+b.dataset.sab;if(st.sab[p]||st.done)return;const mine=st.sel[p];let t=st.sel[1-p];
+   if(t===mine){const o=P.map((q,i)=>i).filter(i=>i!==mine).sort((a,b)=>P[b].x-P[a].x);t=o[0]}
+   st.sab[p]=true;P[t].stop=1900;P[t].boost=0;P[t].x=Math.max(P[t].x0,P[t].x-(P[t].xf-P[t].x0)*.05);const line=pick(B.sab).replace('{p}',nm(p)).replace('{n}',P[t].n);say2('💣 '+line);rdT=0;radio(line);sfx(pick(['punch1','punch2','punch3']),.8);draw()})};draw()}
+function rondaResult(k,B,P,w,st){st.done=true;const sel=st.sel,losers=[0,1].filter(p=>sel[p]!==w),odd=B.odds[w],dbl=odd>=3.5;
+ const order=P.map((p,i)=>i).sort((a,b)=>P[a].x-P[b].x),lastI=order[0];
+ S.betLeg=S.betLeg||{};B.r.forEach((n,i)=>{const kk=legKey(B.ronda,n),l=S.betLeg[kk]||{w:0,r:0};l.r++;if(i===w)l.w++;S.betLeg[kk]=l});save();
+ const lw=S.betLeg[legKey(B.ronda,B.r[w])];
+ add({type:'bet',g:k,win:B.r[w],sel:sel.map(i=>B.r[i]),losers,dbl:dbl||undefined});
+ sfx('tadaa',.7);clip('b_gana',()=>{if(losers.length)clip('b_calada')});
+ const cal=dbl?'doble calada':'calada';
+ const txt=losers.length===0?'Los dos ibais con el ganador. Hoy no fuma nadie… de momento 😇':losers.length===2?`Ninguno acertó: ¡${cal} para los dos! 💨💨`:`💨 ${dbl?'<b>¡DOBLE!</b> ':''}${cal[0].toUpperCase()+cal.slice(1)} para <b>${esc(nm(losers[0]))}</b>`;
+ const ep=pick(B.ep).replace('{n}',B.r[lastI]);
+ const baby=B.baby&&losers.length===1?`<p class="fine">👶 Dentro de 20 años, ${esc(B.r[w])} se llamará <b>${esc(nm(losers[0]))}</b>. Ahí lo dejo.</p>`:'';
+ const leg=lw&&lw.w>1?`<p class="fine">🏆 ${esc(B.r[w])} ya lleva ${lw.w} victorias. Una leyenda.</p>`:'';
+ setTimeout(()=>{rdT=0;radio(ep)},1800);
+ $('#arMid').innerHTML=`<div class="arCard"><h3>🏆 ${esc(B.r[w])}</h3><p class="fine">Pagaba ×${odd}${dbl?' · ¡era el paquete, así que se paga doble!':''}</p>${leg}<p style="font-size:22px;margin:12px 0">${txt}</p>${baby}<p class="rEp">🪦 ${esc(ep)}</p><div class="two"><button class="big" id="arAgain">🎰 Otra ronda</button><button class="big ghost" id="arOut">Salir</button></div></div>`;
+ $('#arAgain').onclick=()=>rondaStart();$('#arOut').onclick=arenaClose}
+
 let rdT=0;function radio(t){if(!tts||S.vz===false)return;const n=Date.now();if(n-rdT<2600)return;rdT=n;tts.speak(t).catch(()=>{})}
 function swapOffer(st,names,P){const bot=$('#arBot');if(!bot)return;st.half=st.half||[false,false];
  bot.innerHTML=`<div class="arSwap">${[0,1].map(p=>`<button data-sw="${p}">🔄 ${esc(nm(p))} cambia (½ calada)</button>`).join('')}</div>`;
@@ -1609,7 +1704,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM.on&&!l
 function orbLbl(){const o=$('#orb');if(mode==='orb')return;if(window.PH&&!MANDO&&!LM.on){o.innerHTML='<b>📱</b>Os oyen<br>los móviles';return}if(LM.on&&LM.cap)o.innerHTML='<b>👂</b>Te escucho';else if(LM.on&&listening)o.innerHTML='<b>🎧</b>Di «oye,<br>jefe»';else if(LM.on)o.innerHTML='<b>⏸️</b>Toca para<br>seguir';else o.innerHTML='<b>🎙️</b>Háblame'}
 let actx=null;function tone(up){if(S.snd===false)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[0,1].forEach(i=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=up?(i?988:659):(i?523:784);g.gain.setValueAtTime(0,t+i*.12);g.gain.linearRampToValueAtTime(.18,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.12+.35);o.connect(g).connect(actx.destination);o.start(t+i*.12);o.stop(t+i*.12+.4)})}catch(e){}}
 /* «ponte un poco de jazz» dicho en la conversación → club de jazz (sin tener que llamar al compi) */
-let jazzAt=0;function voiceScene(t){const x=String(t).toLowerCase();if(!/\b(?:pon(?:te|me|nos|er|go|ga)?|mete(?:te|me|nos)?|pinch(?:a|ate|ame)|quiero|apetece)\b[^.?!]{0,25}\bjazz\b/.test(x))return;
+let jazzAt=0;let rondaAt=0;function voiceScene(t){const x=String(t).toLowerCase();if(/\bronda de apuestas?\b/.test(x)&&Date.now()-rondaAt>90000&&!(ar&&!ar.dead)){rondaAt=Date.now();toast('🎰 ¡Ronda de apuestas!');rondaStart();return}if(!/\b(?:pon(?:te|me|nos|er|go|ga)?|mete(?:te|me|nos)?|pinch(?:a|ate|ame)|quiero|apetece)\b[^.?!]{0,25}\bjazz\b/.test(x))return;
  const now=Date.now();if(now-jazzAt<60000||S.amb==='club')return;jazzAt=now;const b=document.querySelector('[data-amb="club"]');if(b){b.click();toast('🎷 Marchando un poco de jazz')}}
 var LV=0;function addHeard(t,w){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}t=fixNames(t);try{voiceScene(t)}catch(e){}if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push(Object.assign({t:Date.now(),x:String(t).slice(0,400)},(w===0||w===1)?{w}:{}));if(L.length>800)L.splice(0,L.length-800);save()}
 setInterval(()=>{if(LM.on&&Date.now()-LM.lastAn>8*6e4)analyze()},60000);
