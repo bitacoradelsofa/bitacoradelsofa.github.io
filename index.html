@@ -362,7 +362,7 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
  <div class="pg"><button class="chip" id="wh">💭 Susurros</button>
   <button class="chip" id="calmBtn">🌊 Calma</button></div>
  <h4>Grabar</h4>
-      <div class="pg"><button class="chip" id="recChip">🎬 Grabar clips</button></div>
+      <div class="pg"><button class="chip" id="recChip">🎬 Grabar clips</button><button class="chip" id="clipsChip">🎞️ Mis clips</button></div>
       <h4>Conexión y pantalla</h4>
  <div class="pg chips"><button class="chip" id="offb">📥 Preparar sin wifi</button>
   <button class="chip" id="phones">📱 Conectar móvil</button>
@@ -2259,7 +2259,7 @@ setTimeout(()=>{if(S.rec&&S.rec.active&&!REC.on){S.rec.active=false;save()}recRe
 window.addEventListener('beforeunload',e=>{if(REC.on){recSave();e.preventDefault();e.returnValue=''}});
 
 function clipsAllSheet(){const K=Object.keys(S.clips||{}).filter(k=>(S.clips[k]||[]).length).sort((a,b)=>((nightOf(b)||{}).n||0)-((nightOf(a)||{}).n||0));
- openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2>${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
+ openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b> (si abres la web en otro navegador u ordenador no salen). Para tenerlos siempre, dale a <b>💾 Guardar todos en una carpeta</b>.</p>${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
  K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)})}
 
 /* ================= 🧠 editor IA en directo: cada 10 min Gemini escucha y mira el tramo ================= */
@@ -2290,7 +2290,7 @@ async function recFinalizeAI(){REC.prog='La IA elige los mejores…';recPill();
   const r=await recExport(R[i].a*1000,R[i].b*1000,name);if(r&&r.ok)out.push({f:name,t:R[i].t,e:R[i].e,a:r.from,b:r.to,dur:r.dur,bytes:r.bytes,why:[R[i].p],g:R[i].g})}
  S.clips=S.clips||{};S.clips[REC.nid]=(S.clips[REC.nid]||[]).concat(out);save();REC.w.postMessage({t:'wipe'});await recWait('wiped');
  try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('rec');await d.removeEntry(REC.sid,{recursive:true})}catch(e){}
- toast(out.length?`🎬 ${plN(out.length,'clip listo','clips listos')}, elegidos por la IA. Dadles 👍/👎 para que aprenda`:'🎬 Esta vez la IA no ha visto nada digno de clip')}
+ toast(out.length?`🎬 ${plN(out.length,'clip listo','clips listos')}, elegidos por la IA`:'🎬 Esta vez la IA no ha visto nada digno de clip');if(out.length)setTimeout(clipsAllSheet,800)}
 
 /* ================= 🧠 EDITOR IA DE CLIPS =================
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
@@ -2368,7 +2368,7 @@ function edDedupe(M){M.sort((x,y)=>x.abs-y.abs);const out=[];for(const m of M){c
 /* ================= 🎞️ SACAR CLIPS DE UN VÍDEO QUE YA TENÉIS ================= */
 const IMP={busy:false,log:[],stop:false};
 function impSay(t){IMP.msg=t;const el=$('#sheet .impst');if(el&&kind==='import')el.textContent=t;try{recPill&&0}catch(e){}}
-async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;IMP.stop=false;IMP.found=[];const M=await edMB();
+async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}IMP.stop=false;IMP.found=[];const M=await edMB();
  files=[...files].sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
  const n=(S.nights||[]).reduce((m,x)=>Math.max(m,x.n||0),0)+1,nid='imp'+Date.now().toString(36);
  S.nights.push({id:nid,n,t0:files[0].lastModified||Date.now(),imp:1,name:files.map(f=>f.name).join(' + ')});save();
@@ -2396,7 +2396,7 @@ async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;IMP.st
     const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(m.file),formats:M.ALL_FORMATS}),output:o,trim:{start:m.a,end:m.b}});await c.execute();
     const name=`${nid}_${i+1}_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(o.target.buffer);await w.close();
     S.clips[nid].push({f:name,t:m.t,e:m.e,a:(files[0].lastModified||Date.now())+m.abs*1000,b:(files[0].lastModified||Date.now())+(m.abs+m.b-m.a)*1000,dur:m.b-m.a,bytes:o.target.buffer.byteLength,why:[m.p],g:m.g,src:m.src,at:m.a});save()}catch(x){IMP.log.push('corte '+m.t+': '+x.message)}}
-  impSay(`🎬 ¡Listo! ${plN(S.clips[nid].length,'clip','clips')} de ${all.length} momentos encontrados. Dadles 👍 o 👎 para que aprenda.`);IMP.nid=nid}
+  impSay(`🎬 ¡Listo! ${plN(S.clips[nid].length,'clip','clips')} de ${all.length} momentos. Guárdalos en una carpeta (botón de abajo) para tenerlos siempre, y dadles 👍 o 👎 para que aprenda.`);IMP.nid=nid}
  catch(x){impSay('❌ '+x.message)}finally{IMP.busy=false;try{ac.close()}catch(e){}if(kind==='import')impSheet()}}
 function impSheet(){const k=IMP.nid;
  openSheet('import',`<h2>🎞️ Sacar clips de un vídeo</h2><p class="sub">Elige una grabación que ya tengáis (de OBS, del móvil…; si son varias partes, elígelas todas). La IA <b>escucha el audio, mira la pantalla</b> y se queda con los mejores momentos. Todo se procesa en este ordenador; a Gemini solo le llega el audio ligero y fotos pequeñas.</p>
@@ -2411,7 +2411,7 @@ function impSheet(){const k=IMP.nid;
 function clipVote(k,i,ok,why){const c=(S.clips[k]||[])[i];if(!c)return;c.vote=ok?1:-1;S.clipTaste=(S.clipTaste||[]).filter(x=>x.t!==c.t);S.clipTaste.push({ok:ok?1:0,t:c.t,p:(c.why&&c.why[0])||'',why:ok?'':(why||'no tiene gracia')});S.clipTaste=S.clipTaste.slice(-40);save()}
 
 window.CLIPW_V='9a21c4fe44b953';
-{const rc=document.getElementById('recChip');if(rc){if(MANDO)rc.parentElement.previousElementSibling.remove(),rc.parentElement.remove();else rc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}recSheet()}}}
+{const rc=document.getElementById('recChip');if(rc){if(MANDO)rc.parentElement.previousElementSibling.remove(),rc.parentElement.remove();else{rc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}recSheet()};const cc=document.getElementById('clipsChip');if(cc)cc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}clipsAllSheet()}}}}
 /* ---------- calma ---------- */
 function calm(on){$('#calm').classList.toggle('on',on);if(on)narrate('calma');if(room)try{room.emit('calm',{on})}catch(e){}}
 $('#calmBtn').addEventListener('click',()=>{closeSheet();calm(true)});
