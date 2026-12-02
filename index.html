@@ -2354,20 +2354,23 @@ const blob64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let s='';fo
 const edSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function edMB(){if(!ED.mb)ED.mb=await import(new URL('mediabunny.min.mjs',location.href).href);return ED.mb}
 
-async function gemMM(parts,opt){opt=opt||{};const key=BS.gkey();if(!key)throw new Error('Falta la clave de Gemini (🔑)');let last='';
- for(const m of (opt.models||ED.MODELS)){if(ED.bad[m]>Date.now())continue;
-  for(let tr=0;tr<3;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
+async function gemMM(parts,opt){opt=opt||{};const key=BS.gkey();if(!key)throw new Error('Falta la clave de Gemini (🔑)');let last='';const ML=(opt.models||ED.MODELS).filter(m=>!(ED.noLite&&/lite/.test(m)));
+ for(const m of ML){if(ED.bad[m]>Date.now())continue;let ab=0;
+  for(let tr=0;tr<6;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
    try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},
       body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.35,maxOutputTokens:8192,responseMimeType:'application/json'}})});clearTimeout(to);
     if(r.status===429||r.status===503){const t=await r.text().catch(()=>'');last=m+' '+r.status;
       /* cuota del día agotada: ese modelo descansa hasta que se renueve y pasamos al siguiente */
       if(r.status===429&&/per day|PerDay|quota/i.test(t)){const h=+(t.match(/(\d+)h/)||[])[1]||0,mi=+(t.match(/(\d+)m\d/)||[])[1]||0;ED.bad[m]=Date.now()+Math.min(24*36e5,Math.max(36e5,(h*60+mi)*6e4));try{localStorage.setItem('bs_edbad',JSON.stringify(ED.bad))}catch(e){}break}
-      await edSleep(15000*(tr+1));continue}
+      await edSleep(20000+tr*10000);continue}
     if(r.status===404){ED.bad[m]=Date.now()+36e5;last=m+' 404';break}
+    if(r.status>=500){last=m+' '+r.status;await edSleep(20000+tr*10000);continue}
     if(!r.ok){const t=await r.text().catch(()=>'');last=m+' '+r.status+' '+t.slice(0,160);if(/mime|audio|format|unsupported/i.test(t))throw Object.assign(new Error('formato'),{fmt:1});break}
     const j=await r.json();const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');ED.used=m;
     return JSON.parse(t.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,''))}
-   catch(e){clearTimeout(to);if(e.fmt)throw e;last=m+' '+(e.name==='AbortError'?'tardó demasiado':e.message)}}}
+   catch(e){clearTimeout(to);if(e.fmt)throw e;last=m+' '+(e.name==='AbortError'?'tardó demasiado':e.message);if(e.name==='AbortError'&&++ab>=2)break;await edSleep(5000)}}}
+ /* si todos los modelos buenos han gastado su cupo del día, lo decimos claro (no es un fallo: mañana se renueva) */
+ const bad=ML.map(m=>ED.bad[m]||0);if(ML.length&&bad.every(t=>t>Date.now()))throw Object.assign(new Error('Se ha acabado el cupo gratis de Gemini de hoy'),{quota:1,until:Math.min(...bad)});
  throw new Error('Gemini no responde ('+last+')')}
 
 /* --- el prompt del editor: un tramo de la noche --- */
@@ -2406,10 +2409,10 @@ function edPeaks(ch,sr){const k=Math.round(sr/10),N=Math.floor(ch.length/k),db=n
  return P.sort((a,b)=>b[1]-a[1]).slice(0,15).sort((a,b)=>a[0]-b[0])}
 
 /* --- repaso final del editor: afina títulos, unifica las series y quita solo lo repetido o sin gracia --- */
-async function edRank(M,maxN){if(M.length<=1)return M;
+async function edRank(M,maxN,strict){if(M.length<=1)return M;
  const L=M.map((m,i)=>({id:i,min:fmS(m.abs||m.a),titulo:m.t,porque:m.p,gracia:m.g,tipo:m.tipo||'risa',hilo:m.serie||'',conecta:m.con||'',seg:Math.round(m.b-m.a)}));
  try{const r=await gemMM([{text:`Eres el editor jefe de los clips de una noche de ${nm(0)} e ${nm(1)} (humor negro, 20 años). Tus ayudantes han marcado estos momentos. Ellos PREFIEREN MUCHOS clips y borrar los que sobren, así que quédate con todos los que tengan algo de gracia o en los que PASE algo (máximo ${maxN}). Un clip no tiene por qué ser gracioso: lo raro, los sustos, las sorpresas y lo inesperado (llaman a la ventana, un ruido extraño) también se quedan. Quita SOLO los repetidos (el mismo momento dos veces) y el relleno donde no pasa nada. Afina cada título para que describa exactamente lo que pasa. Piensa como el editor de un streamer con chispa: busca HILOS a lo largo de la noche (el mismo chiste que se repite, callbacks a algo de antes, un tema que se va estirando y liando, un planteamiento con su remate). Dale a todos los momentos de un mismo hilo el MISMO nombre de «serie», un nombre con gracia y mala leche (p. ej. «La saga de Velázquez»). Un hilo necesita al menos 2 momentos.\nLo que les gustó y lo que no:\n${tasteList().map(x=>(x.ok?'👍 ':'👎 ')+x.t+(x.p?': '+x.p:'')+(x.why?' — NO: '+x.why:'')).join('\n')}\nMomentos:\n${JSON.stringify(L)}\nResponde SOLO JSON: {"quedan":[{"id":0,"titulo":"...","emoji":"😂","serie":"nombre del hilo o vacío","gracia":1-10}]}`}],{models:['gemini-flash-latest','gemini-3.5-flash','gemini-flash-lite-latest'],timeout:150000});
-  if(r&&Array.isArray(r.quedan)){const out=[];r.quedan.forEach(q=>{const m=M[q&&q.id];if(m&&!out.includes(m)){if(q.titulo)m.t=String(q.titulo).slice(0,70);if(q.emoji)m.e=String(q.emoji).slice(0,4);if(typeof q.serie==='string')m.serie=q.serie.trim().slice(0,40);if(+q.gracia)m.g=Math.max(1,Math.min(10,+q.gracia));out.push(m)}});if(out.length)return out}}catch(e){}
+  if(r&&Array.isArray(r.quedan)){const out=[];r.quedan.forEach(q=>{const m=M[q&&q.id];if(m&&!out.includes(m)){if(q.titulo)m.t=String(q.titulo).slice(0,70);if(q.emoji)m.e=String(q.emoji).slice(0,4);if(typeof q.serie==='string')m.serie=q.serie.trim().slice(0,40);if(+q.gracia)m.g=Math.max(1,Math.min(10,+q.gracia));out.push(m)}});if(out.length)return out}}catch(e){if(strict&&e.quota)throw e}
  return M.slice()}
 function edPick(M,maxN,maxMin){let tot=0;const F=[];for(const m of M.slice().sort((x,y)=>y.g-x.g)){const d=m.b-m.a;if(F.length>=maxN)break;if(tot+d>maxMin*60&&F.length)continue;tot+=d;F.push(m)}return F}
 function edDedupe(M){M.sort((x,y)=>x.abs-y.abs);const out=[];for(const m of M){const o=out.find(z=>z.src===m.src&&Math.min(z.b,m.b)-Math.max(z.a,m.a)>0.6*Math.min(z.b-z.a,m.b-m.a));if(o){if(m.g>o.g){Object.assign(o,{t:m.t,e:m.e,g:m.g,p:m.p,a:m.a,b:m.b})}if(m.serie&&!o.serie)o.serie=m.serie}else out.push(m)}return out}
@@ -2417,24 +2420,31 @@ function edDedupe(M){M.sort((x,y)=>x.abs-y.abs);const out=[];for(const m of M){c
 async function edCompile(M,segs){const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});let vs=null,as=null,acc=0,vFirst=true,aFirst=true;
  for(const g of segs){const inp=new M.Input({source:new M.BlobSource(g.file),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack(),at=await inp.getPrimaryAudioTrack();
   if(!vs){vs=new M.EncodedVideoPacketSource(vt.codec);out.addVideoTrack(vs);if(at){as=new M.EncodedAudioPacketSource(at.codec);out.addAudioTrack(as)}await out.start()}
-  const vk=new M.EncodedPacketSink(vt);const k0=await vk.getKeyPacket(g.a)||await vk.getFirstPacket();const t0=k0.timestamp;let last=0;
+  const vk=new M.EncodedPacketSink(vt);const k0=await vk.getKeyPacket(g.a)||await vk.getFirstPacket();if(!k0)continue;const t0=k0.timestamp;let last=0;
   const vcfg=await vt.getDecoderConfig();for await(const p of vk.packets(k0)){if(p.timestamp>=g.b)break;const ts=acc+(p.timestamp-t0);last=Math.max(last,ts+Math.max(p.duration||0,1/30));await vs.add(p.clone({timestamp:Math.max(0,ts)}),vFirst?{decoderConfig:vcfg}:undefined);vFirst=false}
-  if(at&&as){const ak=new M.EncodedPacketSink(at);const a0=await ak.getPacket(t0)||await ak.getFirstPacket();const acfg=await at.getDecoderConfig();for await(const p of ak.packets(a0)){if(p.timestamp>=g.b)break;if(p.timestamp<t0)continue;const ta=acc+(p.timestamp-t0);last=Math.max(last,ta+Math.max(p.duration||0,0.02));await as.add(p.clone({timestamp:ta}),aFirst?{decoderConfig:acfg}:undefined);aFirst=false}}
+  if(at&&as){const ak=new M.EncodedPacketSink(at);const a0=await ak.getPacket(t0)||await ak.getFirstPacket();if(a0){const acfg=await at.getDecoderConfig();for await(const p of ak.packets(a0)){if(p.timestamp>=g.b)break;if(p.timestamp<t0)continue;const ta=acc+(p.timestamp-t0);last=Math.max(last,ta+Math.max(p.duration||0,0.02));await as.add(p.clone({timestamp:ta}),aFirst?{decoderConfig:acfg}:undefined);aFirst=false}}}
   acc=last+0.1}
  await out.finalize();return out.target.buffer}
 
 /* ================= 🎞️ SACAR CLIPS DE UN VÍDEO QUE YA TENÉIS ================= */
 const IMP={busy:false,log:[],stop:false};
+/* progreso de un análisis a medias (si se acaba el cupo o lo paráis, sigue donde lo dejó) */
+function impProg(){try{return JSON.parse(localStorage.getItem('bs_impprog')||'null')}catch(e){return null}}
+function impSig(files){return [...files].map(f=>f.name+':'+f.size).sort().join('|')}
+function impSaveProg(P){try{localStorage.setItem('bs_impprog',JSON.stringify(P))}catch(e){}}
 function impSay(t){IMP.msg=t;const el=$('#sheet .impst');if(el&&kind==='import')el.textContent=t;try{recPill&&0}catch(e){}}
-async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}IMP.stop=false;IMP.found=[];const M=await edMB();
+async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}IMP.stop=false;IMP.found=[];const M=await edMB();ED.noLite=true;
  files=[...files].sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
- const n=(S.nights||[]).reduce((m,x)=>Math.max(m,x.n||0),0)+1,nid='imp'+Date.now().toString(36);
- S.nights.push({id:nid,n,t0:files[0].lastModified||Date.now(),imp:1,name:files.map(f=>f.name).join(' + ')});save();
- const ac=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});let all=[],done=0,totW=0;const meta=[],memo=[];
+ const sig=impSig(files),old=impProg(),P=(old&&old.sig===sig)?old:{sig,names:files.map(f=>f.name),dn:{},all:[],memo:[],tot:0,maxN,maxMin};
+ if(P.nid&&(S.nights||[]).some(x=>x.id===P.nid)){maxN=P.maxN||maxN;maxMin=P.maxMin||maxMin}
+ else{const n=(S.nights||[]).reduce((m,x)=>Math.max(m,x.n||0),0)+1;P.nid='imp'+Date.now().toString(36);S.nights.push({id:P.nid,n,t0:files[0].lastModified||Date.now(),imp:1,name:files.map(f=>f.name).join(' + ')});save()}
+ const nid=P.nid,byName=Object.fromEntries(files.map(f=>[f.name,f]));
+ const ac=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});let all=P.all.map(m=>Object.assign({},m,{file:byName[m.src]})).filter(m=>m.file),done=0,totW=0;const meta=[],memo=P.memo;
+ const keep=()=>{P.all=all.map(m=>{const o=Object.assign({},m);delete o.file;return o});P.memo=memo;P.tot=totW;impSaveProg(P)};
  try{
   for(const f of files){const inp=new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS});const dur=await inp.computeDuration();meta.push({f,dur});totW+=Math.max(1,Math.ceil(Math.max(0,dur-60)/540))}
   for(const {f,dur} of meta){if(IMP.stop)break;const inp=new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack();
-   for(let s=0;s<dur&&!IMP.stop;s+=540){const e=Math.min(dur,s+600);if(e-s<20)break;done++;impSay(`🎧 ${f.name} · tramo ${done} de ${totW} (${fmS(s)}–${fmS(e)}) · ${all.length} momentos`);
+   for(let s=0;s<dur&&!IMP.stop;s+=540){const e=Math.min(dur,s+600);if(e-s<20)break;done++;const wk=f.name+'@'+s;if(P.dn[wk])continue;impSay(`🎧 ${f.name} · tramo ${done} de ${totW} (${fmS(s)}–${fmS(e)}) · ${all.length} momentos`);
     /* audio ligero del tramo */
     let ab=null;for(const fmt of (ED.audioMime==='audio/wav'?['wav']:['ogg','wav'])){try{const o=new M.Output({format:fmt==='ogg'?new M.OggOutputFormat():new M.WavOutputFormat(),target:new M.BufferTarget()});
       const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS}),output:o,trim:{start:s,end:e},video:{discard:true},audio:fmt==='ogg'?{numberOfChannels:1,sampleRate:16000,codec:'opus',bitrate:16000}:{numberOfChannels:1,sampleRate:8000}});
@@ -2444,10 +2454,16 @@ async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;try{na
     /* fotos de la pantalla cada 15 s */
     const fr=[];if(vt){try{const cs=new M.CanvasSink(vt,{width:384,poolSize:1});const ts=[];for(let t=s+2;t<e;t+=15)ts.push(t);
       for await(const w of cs.canvasesAtTimestamps(ts)){if(!w)continue;const b=await new Promise(r=>w.canvas.toBlob?w.canvas.toBlob(r,'image/jpeg',.55):w.canvas.convertToBlob({type:'image/jpeg',quality:.55}).then(r));if(b)fr.push([w.timestamp-s,b])}}catch(x){}}
-    let mm=[];try{mm=await edWindow(ab,fr,peaks,e-s,f.name,memo)}catch(x){if(x.fmt&&ED.audioMime!=='audio/wav'){ED.audioMime='audio/wav';s-=540;done--;continue}IMP.log.push(f.name+' '+fmS(s)+': '+x.message);impSay('⚠️ '+x.message+' · sigo con el siguiente tramo');await edSleep(3000)}
-    mm.forEach(m=>{m.src=f.name;m.file=f;m.a+=s;m.b+=s;m.abs=meta.slice(0,meta.findIndex(z=>z.f===f)).reduce((t,z)=>t+z.dur,0)+m.a});mm.forEach(m=>memo.push({min:fmS(m.abs),t:m.t,p:m.p,serie:m.serie}));all=edDedupe(all.concat(mm));IMP.found=all}}
+    let mm=[];try{mm=await edWindow(ab,fr,peaks,e-s,f.name,memo)}catch(x){if(x.fmt&&ED.audioMime!=='audio/wav'){ED.audioMime='audio/wav';s-=540;done--;continue}
+      /* nunca nos saltamos un tramo: si Gemini no puede, se pausa y se sigue luego */
+      IMP.log.push(f.name+' '+fmS(s)+': '+x.message);IMP.retry=(IMP.retry||0)+1;
+      if(!x.quota&&IMP.retry<3){impSay('⚠️ '+x.message+' · reintento este tramo en 1 minuto');await edSleep(60000);s-=540;done--;continue}
+      IMP.retry=0;throw Object.assign(x,{pause:1})}
+    IMP.retry=0;P.dn[wk]=1;
+    mm.forEach(m=>{m.src=f.name;m.file=f;m.a+=s;m.b+=s;m.abs=meta.slice(0,meta.findIndex(z=>z.f===f)).reduce((t,z)=>t+z.dur,0)+m.a});mm.forEach(m=>memo.push({min:fmS(m.abs),t:m.t,p:m.p,serie:m.serie}));all=edDedupe(all.concat(mm));IMP.found=all;keep()}}
+  if(IMP.stop){keep();throw Object.assign(new Error('Parado'),{pause:1})}
   if(!all.length){impSay('😶 No he encontrado momentos que merezcan clip.');return}
-  impSay(`🏆 Eligiendo los mejores de ${all.length} momentos…`);const R=edPick(await edRank(all.filter(m=>m.g>=4),maxN),maxN,maxMin);
+  impSay(`🏆 Eligiendo los mejores de ${all.length} momentos…`);let RK;try{RK=await edRank(all.filter(m=>m.g>=4),maxN,true)}catch(x){keep();throw Object.assign(x,{pause:1})}const R=edPick(RK,maxN,maxMin);
   R.sort((x,y)=>x.abs-y.abs);S.clips=S.clips||{};S.clips[nid]=[];
   for(let i=0;i<R.length;i++){const m=R[i];impSay(`✂️ Cortando clip ${i+1} de ${R.length}: ${m.e} ${m.t}`);
    try{const o=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
@@ -2459,15 +2475,17 @@ async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;try{na
   for(const g of Object.values(SG)){if(g.L.length<2)continue;impSay(`🧵 Montando el hilo «${g.n}» (${g.L.length} momentos)…`);
    try{const buf=await edCompile(M,g.L.sort((x,y)=>x.abs-y.abs).map(m=>({file:m.file,a:m.a,b:m.b})));const name=`${nid}_serie_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();
     const tot=g.L.reduce((t,m)=>t+m.b-m.a,0);S.clips[nid].push({f:name,t:`🧵 ${g.n} (${g.L.length} momentos)`,e:'🧵',a:(files[0].lastModified||Date.now())+g.L[0].abs*1000,b:(files[0].lastModified||Date.now())+g.L[0].abs*1000+tot*1000,dur:tot,bytes:buf.byteLength,why:[`Todo el hilo «${g.n}» de la noche, en orden: ${g.L.map(m=>m.t).join(' → ').slice(0,180)}`],g:9,serie:g.n,comp:true});save()}catch(x){IMP.log.push('recopilatorio '+g.n+': '+x.message)}}
-  impSay(`🎬 ¡Listo! ${plN(S.clips[nid].length,'clip','clips')} de ${all.length} momentos. Guárdalos en una carpeta (botón de abajo) para tenerlos siempre, y dadles 👍 o 👎 para que aprenda.`);IMP.nid=nid}
- catch(x){impSay('❌ '+x.message)}finally{IMP.busy=false;try{ac.close()}catch(e){}if(kind==='import')impSheet()}}
+  impSay(`🎬 ¡Listo! ${plN(S.clips[nid].length,'clip','clips')} de ${all.length} momentos. Guárdalos en una carpeta (botón de abajo) para tenerlos siempre, y dadles 👍 o 👎 para que aprenda.`);IMP.nid=nid;try{localStorage.removeItem('bs_impprog')}catch(e){}}
+ catch(x){if(x.pause){keep();const left=totW-Object.keys(P.dn).length;
+   impSay(x.quota?`⏸️ Se ha acabado el cupo gratis de Gemini por hoy (se renueva sobre las ${new Date(x.until||Date.now()+864e5).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}). Llevo ${Object.keys(P.dn).length} de ${totW} tramos y ${all.length} momentos guardados: cuando se renueve, elige los mismos vídeos y sigo justo donde lo dejé.`:x.message==='Parado'?`⏸️ Parado. Llevo ${Object.keys(P.dn).length} de ${totW} tramos: elige los mismos vídeos cuando quieras y sigo donde lo dejé.`:`⏸️ Gemini está saturado ahora mismo (${x.message}). Llevo ${Object.keys(P.dn).length} de ${totW} tramos guardados${left>0?'':' y solo falta el repaso final'}: vuelve a elegir los mismos vídeos en un rato y sigo donde lo dejé.`)}
+  else impSay('❌ '+x.message)}finally{IMP.busy=false;ED.noLite=false;try{ac.close()}catch(e){}if(kind==='import')impSheet()}}
 function impSheet(){const k=IMP.nid;
  openSheet('import',`<h2>🎞️ Sacar clips de un vídeo</h2><p class="sub">Elige una grabación que ya tengáis (de OBS, del móvil…; si son varias partes, elígelas todas). La IA <b>escucha el audio, mira la pantalla</b> y se queda con los mejores momentos. Todo se procesa en este ordenador; a Gemini solo le llega el audio ligero y fotos pequeñas.</p>
  ${IMP.busy?`<p class="impst">${esc(IMP.msg||'…')}</p><button class="big ghost" data-a="impstop">⏹️ Parar</button>`:`<label class="big gold impf">📂 Elegir vídeo(s)<input type="file" accept="video/*,.mkv,.mp4,.mov,.webm" multiple hidden></label>
  <div class="recm"><button class="card ${IMP.mode!=='best'?'on':''}" data-a="impmas"><b>🎬 Todo lo que valga</b><small>Hasta 50 clips: luego borráis los que sobren</small></button><button class="card ${IMP.mode==='best'?'on':''}" data-a="impbest"><b>🏆 Solo lo mejor</b><small>Hasta 12 clips</small></button></div>
- ${IMP.msg?`<p class="impst">${esc(IMP.msg)}</p>`:''}${k&&S.clips&&S.clips[k]&&S.clips[k].length?clipsHTML(k):''}`}`);
+ ${!IMP.msg&&impProg()?`<p class="impst">⏸️ Tienes un análisis a medias (${esc(impProg().names.join(' + '))}: ${Object.keys(impProg().dn).length} de ${impProg().tot||'?'} tramos). Elige los mismos vídeos y sigo donde lo dejé.</p><button class="big ghost" data-a="impfresh">🗑️ Olvidarlo y empezar de cero</button>`:''}${IMP.msg?`<p class="impst">${esc(IMP.msg)}</p>`:''}${k&&S.clips&&S.clips[k]&&S.clips[k].length?clipsHTML(k):''}`}`);
  const inp=$('#sheet .impf input');if(inp)inp.onchange=()=>{if(inp.files.length){const L=IMP.mode==='best'?[12,20]:[50,90];impRun(inp.files,L[0],L[1]);setTimeout(impSheet,300)}};
- act.impbest=()=>{IMP.mode='best';impSheet()};act.impmas=()=>{IMP.mode='todo';impSheet()};act.impstop=()=>{IMP.stop=true;impSay('Parando cuando acabe este tramo…')};
+ act.impbest=()=>{IMP.mode='best';impSheet()};act.impmas=()=>{IMP.mode='todo';impSheet()};act.impstop=()=>{IMP.stop=true;impSay('Parando cuando acabe este tramo (lo hecho queda guardado)…')};act.impfresh=()=>{try{localStorage.removeItem('bs_impprog')}catch(e){}impSheet()};
  if(k)clipsWire($('#sheet'),k,impSheet)}
 
 /* ---------- 👍/👎: la IA aprende vuestros gustos ---------- */
