@@ -2292,6 +2292,12 @@ async function recFinalizeAI(){REC.prog='La IA elige los mejores…';recPill();
  R=R.slice(0,CLIP_MAX_N+MAN.length).sort((x,y)=>x.a-y.a);const out=[];
  for(let i=0;i<R.length;i++){REC.prog=`Cortando clip ${i+1} de ${R.length}…`;recPill();const name=`${REC.nid}_${i+1}_${Date.now().toString(36)}.mp4`;
   const r=await recExport(R[i].a*1000,R[i].b*1000,name);if(r&&r.ok)out.push({f:name,t:R[i].t,e:R[i].e,a:r.from,b:r.to,dur:r.dur,bytes:r.bytes,why:[R[i].p],g:R[i].g,serie:R[i].serie||''})}
+ /* recopilatorios de chistes recurrentes, igual que al sacar clips de un vídeo */
+ try{const SG={};out.forEach(c=>{if(c.serie){const k=c.serie.toLowerCase();(SG[k]=SG[k]||{n:c.serie,L:[]}).L.push(c)}});const M=await edMB();
+  for(const g of Object.values(SG)){if(g.L.length<2)continue;REC.prog=`Montando el recopilatorio «${g.n}»…`;recPill();
+   const segs=[];for(const c of g.L.sort((x,y)=>x.a-y.a))segs.push({file:await clipFile(c.f),a:0,b:c.dur+1});
+   const buf=await edCompile(M,segs);const name=`${REC.nid}_serie_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();
+   const tot=g.L.reduce((t,c)=>t+c.dur,0);out.push({f:name,t:`Recopilatorio: ${g.n} (×${g.L.length})`,e:'🔁',a:g.L[0].a,b:g.L[0].a+tot*1000,dur:tot,bytes:buf.byteLength,why:[`Todas las veces que pasa «${g.n}» en la noche, seguidas`],g:9,serie:g.n,comp:true})}}catch(e){console.warn('recopilatorio',e)}
  S.clips=S.clips||{};S.clips[REC.nid]=(S.clips[REC.nid]||[]).concat(out);save();REC.w.postMessage({t:'wipe'});await recWait('wiped');
  try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('rec');await d.removeEntry(REC.sid,{recursive:true})}catch(e){}
  toast(out.length?`🎬 ${plN(out.length,'clip listo','clips listos')}, elegidos por la IA`:'🎬 Esta vez la IA no ha visto nada digno de clip');if(out.length)setTimeout(clipsAllSheet,800)}
@@ -2408,9 +2414,9 @@ async function edCompile(M,segs){const out=new M.Output({format:new M.Mp4OutputF
  for(const g of segs){const inp=new M.Input({source:new M.BlobSource(g.file),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack(),at=await inp.getPrimaryAudioTrack();
   if(!vs){vs=new M.EncodedVideoPacketSource(vt.codec);out.addVideoTrack(vs);if(at){as=new M.EncodedAudioPacketSource(at.codec);out.addAudioTrack(as)}await out.start()}
   const vk=new M.EncodedPacketSink(vt);const k0=await vk.getKeyPacket(g.a)||await vk.getFirstPacket();const t0=k0.timestamp;let last=0;
-  const vcfg=await vt.getDecoderConfig();for await(const p of vk.packets(k0)){if(p.timestamp>=g.b)break;const ts=acc+(p.timestamp-t0);last=Math.max(last,ts+p.duration);await vs.add(p.clone({timestamp:Math.max(0,ts)}),vFirst?{decoderConfig:vcfg}:undefined);vFirst=false}
-  if(at&&as){const ak=new M.EncodedPacketSink(at);const a0=await ak.getPacket(t0)||await ak.getFirstPacket();const acfg=await at.getDecoderConfig();for await(const p of ak.packets(a0)){if(p.timestamp>=g.b)break;if(p.timestamp<t0)continue;await as.add(p.clone({timestamp:acc+(p.timestamp-t0)}),aFirst?{decoderConfig:acfg}:undefined);aFirst=false}}
-  acc=last+0.05}
+  const vcfg=await vt.getDecoderConfig();for await(const p of vk.packets(k0)){if(p.timestamp>=g.b)break;const ts=acc+(p.timestamp-t0);last=Math.max(last,ts+Math.max(p.duration||0,1/30));await vs.add(p.clone({timestamp:Math.max(0,ts)}),vFirst?{decoderConfig:vcfg}:undefined);vFirst=false}
+  if(at&&as){const ak=new M.EncodedPacketSink(at);const a0=await ak.getPacket(t0)||await ak.getFirstPacket();const acfg=await at.getDecoderConfig();for await(const p of ak.packets(a0)){if(p.timestamp>=g.b)break;if(p.timestamp<t0)continue;const ta=acc+(p.timestamp-t0);last=Math.max(last,ta+Math.max(p.duration||0,0.02));await as.add(p.clone({timestamp:ta}),aFirst?{decoderConfig:acfg}:undefined);aFirst=false}}
+  acc=last+0.1}
  await out.finalize();return out.target.buffer}
 
 /* ================= 🎞️ SACAR CLIPS DE UN VÍDEO QUE YA TENÉIS ================= */
