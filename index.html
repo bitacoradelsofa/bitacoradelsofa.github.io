@@ -2356,15 +2356,15 @@ async function edMB(){if(!ED.mb)ED.mb=await import(new URL('mediabunny.min.mjs',
 
 async function gemMM(parts,opt){opt=opt||{};const key=BS.gkey();if(!key)throw new Error('Falta la clave de Gemini (🔑)');let last='';const ML=(opt.models||ED.MODELS).filter(m=>!(ED.noLite&&/lite/.test(m)));
  for(const m of ML){if(ED.bad[m]>Date.now())continue;let ab=0;
-  for(let tr=0;tr<6;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
+  for(let tr=0;tr<4;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
    try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},
       body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.35,maxOutputTokens:8192,responseMimeType:'application/json'}})});clearTimeout(to);
     if(r.status===429||r.status===503){const t=await r.text().catch(()=>'');last=m+' '+r.status;
       /* cuota del día agotada: ese modelo descansa hasta que se renueve y pasamos al siguiente */
       if(r.status===429&&/per day|PerDay|quota/i.test(t)){const h=+(t.match(/(\d+)h/)||[])[1]||0,mi=+(t.match(/(\d+)m\d/)||[])[1]||0;ED.bad[m]=Date.now()+Math.min(24*36e5,Math.max(36e5,(h*60+mi)*6e4));try{localStorage.setItem('bs_edbad',JSON.stringify(ED.bad))}catch(e){}break}
-      await edSleep(20000+tr*10000);continue}
+      await edSleep(45000*(tr+1));continue}
     if(r.status===404){ED.bad[m]=Date.now()+36e5;last=m+' 404';break}
-    if(r.status>=500){last=m+' '+r.status;await edSleep(20000+tr*10000);continue}
+    if(r.status>=500){last=m+' '+r.status;await edSleep(45000*(tr+1));continue}
     if(!r.ok){const t=await r.text().catch(()=>'');last=m+' '+r.status+' '+t.slice(0,160);if(/mime|audio|format|unsupported/i.test(t))throw Object.assign(new Error('formato'),{fmt:1});break}
     const j=await r.json();const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');ED.used=m;
     return JSON.parse(t.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,''))}
@@ -2457,7 +2457,7 @@ async function impRun(files,maxN,maxMin){if(IMP.busy)return;IMP.busy=true;try{na
     let mm=[];try{mm=await edWindow(ab,fr,peaks,e-s,f.name,memo)}catch(x){if(x.fmt&&ED.audioMime!=='audio/wav'){ED.audioMime='audio/wav';s-=540;done--;continue}
       /* nunca nos saltamos un tramo: si Gemini no puede, se pausa y se sigue luego */
       IMP.log.push(f.name+' '+fmS(s)+': '+x.message);IMP.retry=(IMP.retry||0)+1;
-      if(!x.quota&&IMP.retry<3){impSay('⚠️ '+x.message+' · reintento este tramo en 1 minuto');await edSleep(60000);s-=540;done--;continue}
+      if(!x.quota&&IMP.retry<2){impSay('⚠️ '+x.message+' · Gemini va saturado: reintento este tramo en 3 minutos');await edSleep(180000);s-=540;done--;continue}
       IMP.retry=0;throw Object.assign(x,{pause:1})}
     IMP.retry=0;P.dn[wk]=1;
     mm.forEach(m=>{m.src=f.name;m.file=f;m.a+=s;m.b+=s;m.abs=meta.slice(0,meta.findIndex(z=>z.f===f)).reduce((t,z)=>t+z.dur,0)+m.a});mm.forEach(m=>memo.push({min:fmS(m.abs),t:m.t,p:m.p,serie:m.serie}));all=edDedupe(all.concat(mm));IMP.found=all;keep()}}
