@@ -2091,7 +2091,7 @@ if(MANDO)setTimeout(()=>{try{mandoBoot()}catch(e){console.error('mando',e)}},0);
    Graba sin parar pero solo guarda los últimos minutos; los buenos momentos se protegen y al final
    la IA elige los mejores. Todo se queda en el ordenador (disco privado del navegador). */
 const REC={on:false,starting:false,mode:null,w:null,sid:null,streams:[],ac:null,cand:[],stats:null,t0:0,lastE:0,hype:[],eng:{base:null,buf:[],hi:0,cool:0},meta:{},prog:null};
-const REC_WIN=15,REC_PINMAX=60*60e3,CLIP_MAX_MIN=20,CLIP_MAX_N=12;
+const REC_WIN=20,REC_PINMAX=60*60e3,CLIP_MAX_MIN=20,CLIP_MAX_N=12;
 const recOK=()=>typeof VideoEncoder==='function'&&typeof AudioEncoder==='function'&&typeof MediaStreamTrackProcessor==='function'&&!!(navigator.storage&&navigator.storage.getDirectory)&&!(typeof MANDO!=='undefined'&&MANDO);
 function recSave(){S.rec={sid:REC.sid,nid:REC.nid,mode:REC.mode,active:REC.on,cand:REC.cand.slice(-300),meta:REC.meta,t0:REC.t0};save()}
 function recPill(){let p=document.getElementById('recPill');if(!REC.on&&!REC.prog){if(p)p.remove();return}
@@ -2265,7 +2265,7 @@ function clipsAllSheet(){const K=Object.keys(S.clips||{}).filter(k=>(S.clips[k]|
 /* ================= 🧠 editor IA en directo: cada 10 min Gemini escucha y mira el tramo ================= */
 function edLiveStart(stream){if(!BS.gkey()||typeof MediaRecorder!=='function')return;const L=REC.live={stream,w0:Date.now(),chunks:[],mr:null,busy:Promise.resolve()};
  const startMR=()=>{try{const mr=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:16000});L.chunks=[];L.w0=Date.now();mr.ondataavailable=e=>{if(e.data&&e.data.size)L.chunks.push(e.data)};mr.start(5000);L.mr=mr}catch(e){L.mr=null}};
- startMR();L.startMR=startMR;L.timer=setInterval(()=>{if(REC.on)edLiveCut()},REC.liveEvery||10*60e3)}
+ startMR();L.startMR=startMR;L.timer=setInterval(()=>{if(REC.on)edLiveCut()},REC.liveEvery||15*60e3)}
 function edLiveCut(){const L=REC.live;if(!L||!L.mr)return Promise.resolve();const mr=L.mr,w0=L.w0;
  const p=new Promise(res=>{mr.onstop=()=>res(new Blob(L.chunks,{type:'audio/webm'}));try{mr.stop()}catch(e){res(null)}});
  return p.then(blob=>{const w1=Date.now();if(REC.on)L.startMR();L.busy=L.busy.then(()=>edLiveWindow(blob,w0,w1)).catch(()=>{});return L.busy})}
@@ -2295,7 +2295,7 @@ async function recFinalizeAI(){REC.prog='La IA elige los mejores…';recPill();
 /* ================= 🧠 EDITOR IA DE CLIPS =================
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
    por tramos de 10 min, y devuelve los momentos con inicio y fin exactos. Aprende de vuestros 👍/👎. */
-const ED={MODELS:['gemini-flash-latest','gemini-3.5-flash','gemini-3.8-flash','gemini-flash-lite-latest'],bad:{},mb:null,audioMime:'audio/ogg'};
+const ED={MODELS:['gemini-flash-latest','gemini-3.5-flash','gemini-3.8-flash','gemini-flash-lite-latest'],bad:(()=>{try{return JSON.parse(localStorage.getItem('bs_edbad')||'{}')}catch(e){return{}}})(),mb:null,audioMime:'audio/ogg'};
 const TASTE0=[
  {ok:1,t:'Yo soy Franco, literal',p:'En pleno golf uno suelta que es Franco y el mejor presidente de España: humor negro y se ríen'},
  {ok:1,t:'Salvador Dalí es peruano',p:'En el test de famosos sueltan respuestas absurdas con total seguridad'},
@@ -2318,7 +2318,10 @@ async function gemMM(parts,opt){opt=opt||{};const key=BS.gkey();if(!key)throw ne
   for(let tr=0;tr<3;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
    try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},
       body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.35,maxOutputTokens:8192,responseMimeType:'application/json'}})});clearTimeout(to);
-    if(r.status===429||r.status===503){last=m+' '+r.status;await edSleep(15000*(tr+1));continue}
+    if(r.status===429||r.status===503){const t=await r.text().catch(()=>'');last=m+' '+r.status;
+      /* cuota del día agotada: ese modelo descansa hasta que se renueve y pasamos al siguiente */
+      if(r.status===429&&/per day|PerDay|quota/i.test(t)){const h=+(t.match(/(\d+)h/)||[])[1]||0,mi=+(t.match(/(\d+)m\d/)||[])[1]||0;ED.bad[m]=Date.now()+Math.min(24*36e5,Math.max(36e5,(h*60+mi)*6e4));try{localStorage.setItem('bs_edbad',JSON.stringify(ED.bad))}catch(e){}break}
+      await edSleep(15000*(tr+1));continue}
     if(r.status===404){ED.bad[m]=Date.now()+36e5;last=m+' 404';break}
     if(!r.ok){const t=await r.text().catch(()=>'');last=m+' '+r.status+' '+t.slice(0,160);if(/mime|audio|format|unsupported/i.test(t))throw Object.assign(new Error('formato'),{fmt:1});break}
     const j=await r.json();const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');ED.used=m;
