@@ -98,7 +98,7 @@ const bad={};function sample(){const key=BS.gkey();if(!key)return null;
    arm(stream?12000:30000);
    try{
     let r;try{r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac.signal})}catch(e){if(opts.signal&&opts.signal.aborted)throw{code:'aborted'};if(timedOut){bad[m]=Date.now()+600000;last={code:'timeout',message:'Gemini no contesta'}}else last={code:'offline',message:'Sin conexión'};continue}
-    if(r.status===404){bad[m]=Date.now()+864e5;continue}if(r.status===503||r.status===500){bad[m]=Date.now()+90000;last={code:'busy',message:'Gemini ocupado'};continue}if(r.status===429){bad[m]=Date.now()+90000;last={code:'rate_limited',message:'Gemini: límite gratis alcanzado'};continue}
+    if(r.status===404){bad[m]=Date.now()+864e5;continue}if(r.status===503||r.status===500){bad[m]=Date.now()+90000;last={code:'busy',message:'Gemini ocupado'};continue}if(r.status===429){const t=await r.text().catch(()=>'');if(/PerDay/i.test(t)){const d=+((t.match(/retryDelay"?\s*:\s*"?(\d+)s/)||[])[1]||0);bad[m]=Date.now()+(d?d*1000:6*36e5);last={code:'quota_day',message:'Se ha acabado el cupo gratis de hoy',until:bad[m]};continue}bad[m]=Date.now()+90000;last={code:'rate_limited',message:'Gemini: límite gratis alcanzado'};continue}
     if(r.status===400||r.status===403){const t=await r.text().catch(()=>'');if(/API key|API_KEY|permission/i.test(t))throw{code:'badkey',message:'La clave de IA no vale'};last={code:'error',message:'Gemini '+r.status};continue}
     if(!r.ok){last={code:'error',message:'Gemini '+r.status};continue}
     const txt=j=>((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
