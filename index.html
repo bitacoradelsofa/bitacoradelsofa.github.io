@@ -2230,8 +2230,12 @@ async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast(
   if(!S.cur||!nightOf(S.cur))newNight();
   Object.assign(REC,{on:true,mode,w,sid,nid:S.cur,streams:got,ac,cand:[],t0:Date.now(),hype:[],eng:{base:null,buf:[],hi:0,cool:0},meta:{},frames:[],peaksL:[],aiOK:0,aiFail:0,wins:[],memo:[]});
   edLiveStart(dstM.stream);
+  if(scr&&!scr.getAudioTracks().length)setTimeout(()=>toast('⚠️ No has marcado «Compartir audio»: grabo vuestras voces, pero no el sonido del juego. Para tenerlo, para y vuelve a empezar marcándolo'),2500);
+  mic.getAudioTracks()[0].addEventListener('ended',()=>{if(REC.on)toast('🎙️ El micro se ha desconectado: sigo grabando la imagen y el sonido de la pantalla')});
+  if(cam)cam.getVideoTracks()[0].addEventListener('ended',()=>{});
   if(scr)scr.getVideoTracks()[0].addEventListener('ended',()=>{if(REC.on){toast('🎬 Has dejado de compartir la pantalla: creo los clips');recStop()}});
   try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  recWake();
   recSave();recPill();setTimeout(()=>{try{hostSt&&hostSt()}catch(e){}},300);toast('🔴 Grabando. Solo me quedo con los mejores momentos');
  }catch(e){got.forEach(s=>s.getTracks().forEach(t=>t.stop()));toast(e&&e.name==='NotAllowedError'?'Has cancelado la grabación':'No he podido empezar a grabar: '+(e&&e.message||e))}
  finally{REC.starting=false;if(kind==='rec')recSheet()}}
@@ -2239,8 +2243,10 @@ async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast(
 function recMsg(d){if(!d)return;
  if(d.t==='stats'){REC.stats=d;if(kind==='rec')recSheetStats()}
  else if(d.t==='vmeta'||d.t==='ameta'){const m=Object.assign({},d.t==='vmeta'?d.vMeta:d.aMeta);if(m.description)m.description=Array.from(m.description);REC.meta[d.t==='vmeta'?'v':'a']=m;recSave()}
- else if(d.t==='frame'){REC.frames.push([d.wall,d.b]);const lim=Date.now()-13*60e3;REC.frames=REC.frames.filter(f=>f[0]>lim)}
+ else if(d.t==='frame'){REC.frames.push([d.wall,d.b]);const lim=Date.now()-20*60e3;REC.frames=REC.frames.filter(f=>f[0]>lim)}
  else if(d.t==='err')console.warn('rec',d.m);
+ else if(d.t==='disk'){toast('⚠️ No puedo guardar la grabación en el disco ('+String(d.m).slice(0,60)+'). ¿Disco lleno? Los momentos ya guardados siguen a salvo');console.warn('rec disco',d.m)}
+ else if(d.t==='camgone'){if(REC.on&&REC.mode==='camara'){toast('🎬 La cámara se ha desconectado: creo los clips');recStop()}else if(REC.on)toast('📷 La cámara se ha desconectado: sigo grabando la pantalla')}
  else if(REC.waiters&&REC.waiters[d.t]){const f=REC.waiters[d.t];delete REC.waiters[d.t];f(d)}
  else if(d.t==='exported'&&REC.expWait){const f=REC.expWait;REC.expWait=null;f(d)}}
 const recWait=t=>new Promise(r=>{REC.waiters=REC.waiters||{};REC.waiters[t]=r;setTimeout(()=>{if(REC.waiters&&REC.waiters[t]===r){delete REC.waiters[t];r(null)}},30000)});
@@ -2252,8 +2258,12 @@ async function recStop(){if(!REC.on)return;REC.on=false;REC.prog='La IA revisa e
  const st=recWait('stopped');REC.w.postMessage({t:'stop'});await st;
  REC.streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));try{REC.ac.close()}catch(e){}
  try{await recFinalize()}catch(e){toast('🎬 Fallo al crear los clips: '+e.message)}
- REC.prog=null;recPill();try{REC.w.terminate()}catch(e){}REC.w=null;S.rec=null;save();try{hostSt&&hostSt()}catch(e){}}
+ REC.prog=null;recPill();try{REC.w.terminate()}catch(e){}REC.w=null;S.rec=null;save();recWake(false);try{hostSt&&hostSt()}catch(e){}}
 
+/* mientras se graba, el ordenador no se duerme (si se duerme, se corta la grabación) */
+async function recWake(on){if(on===false){try{REC.wake&&REC.wake.release()}catch(e){}REC.wake=null;return}
+ try{if(navigator.wakeLock&&!REC.wake){REC.wake=await navigator.wakeLock.request('screen');REC.wake.addEventListener('release',()=>{REC.wake=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&REC.on&&!REC.wake)recWake()});
 /* ---------- momentos ---------- */
 function recMark(kind,score,before,after,why){if(!REC.on)return;const t=Date.now(),a=t-before*1000,b=t+after*1000;
  const auto=kind!=='manual',near=REC.cand.find(c=>!c.ai&&a<=c.b+15000&&b>=c.a-15000&&(!auto||c.manual||Math.max(c.b,b)-Math.min(c.a,a)<=180000));
@@ -2262,10 +2272,10 @@ function recMark(kind,score,before,after,why){if(!REC.on)return;const t=Date.now
  else REC.cand.push({id:'m'+t.toString(36),a,b,score,kinds:[kind],why:why?[why]:[],manual:kind==='manual'});
  recPins();recSave();recPill()}
 function recPins(){const C=REC.cand.slice().sort((x,y)=>(y.manual-x.manual)||(y.score-x.score)||(y.b-x.b));let tot=0;const P=[];
- for(const c of C){if(c.score<35&&!c.manual)continue;const d=c.b-c.a;if(tot+d>REC_PINMAX&&!c.manual)continue;tot+=d;P.push({a:c.a,b:c.b})}
+ for(const c of C){if(c.score<35&&!c.manual)continue;const d=c.b-c.a;if(tot+d>REC_PINMAX&&!c.manual)continue;tot+=d;P.push({a:c.a-PAD_A*1000-2000,b:c.b+PAD_B*1000+2000})}
  let ht=0;for(const w of (REC.wins||[]).filter(w=>!w.ok)){const d=w.w1-w.w0;if(ht+d>120*60e3)break;ht+=d;P.push({a:w.w0,b:w.w1})}
  if(REC.w)REC.w.postMessage({t:'pins',pins:P})}
-function recClip(min){if(!REC.on){toast('🎬 Para hacer clips primero hay que darle a grabar');return}recMark('manual',100,(min||2)*60,15,'Lo habéis pedido vosotros');toast('🎬 ¡Clip! Me guardo los últimos '+(min||2)+' minutos')}
+function recClip(min){if(!REC.on){toast('🎬 Para hacer clips primero hay que darle a grabar');return}recMark('manual',100,(min||2)*60,15,'Lo habéis pedido vosotros');toast('🎬 ¡Clip! Me guardo '+((min||2)===1?'el último minuto':'los últimos '+(min||2)+' minutos'))}
 /* jaleo por volumen (risas, gritos): 1,2 s claramente por encima de la mediana del último minuto.
    Una risa no mueve la mediana; si suben la música, en unos segundos pasa a ser «lo normal» y deja de contar. */
 function recEnergy(rms){if(!REC.on)return;const e=REC.eng,db=20*Math.log10((rms||0)+1e-6);
@@ -2427,14 +2437,15 @@ function edLiveStart(stream){if(!BS.gkey()||typeof MediaRecorder!=='function')re
  startMR();L.startMR=startMR;L.timer=setInterval(()=>{if(REC.on)edLiveCut()},REC.liveEvery||15*60e3)}
 function edLiveCut(){const L=REC.live;if(!L||!L.mr)return Promise.resolve();const mr=L.mr,w0=L.w0;
  const p=new Promise(res=>{mr.onstop=()=>res(new Blob(L.chunks,{type:'audio/webm'}));try{mr.stop()}catch(e){res(null)}});
- return p.then(blob=>{const w1=Date.now();if(REC.on)L.startMR();L.busy=L.busy.then(()=>edLiveWindow(blob,w0,w1)).catch(()=>{});return L.busy})}
+ return p.then(blob=>{const w1=Date.now();if(REC.on)L.startMR();if(!blob||blob.size<2000||w1-w0<20000)return L.busy;
+  const win={w0,w1,ok:false,tries:0,fr:(REC.frames||[]).filter(f=>f[0]>=w0&&f[0]<=w1).map(f=>[(f[0]-w0)/1000,f[1]]),pk:(REC.peaksL||[]).filter(p=>p[0]>=w0&&p[0]<=w1).map(p=>[(p[0]-w0)/1000,p[1]])};
+  (REC.wins=REC.wins||[]).push(win);recPins();recSave();L.busy=L.busy.then(()=>edLiveWindow(blob,win)).catch(()=>{});return L.busy})}
 async function edLiveFlush(){const L=REC.live;if(!L)return;clearInterval(L.timer);await edLiveCut();await L.busy;try{L.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
-async function edLiveWindow(blob,w0,w1){if(!blob||blob.size<2000||w1-w0<20000)return;const win={w0,w1,ok:false,tries:0};(REC.wins=REC.wins||[]).push(win);try{const M=await edMB();
+async function edLiveWindow(blob,win){const w0=win.w0,w1=win.w1;try{const M=await edMB();
   /* webm → ogg (formato que Gemini entiende) */
   let ab=null;try{const o=new M.Output({format:new M.OggOutputFormat(),target:new M.BufferTarget()});const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS}),output:o,audio:{numberOfChannels:1,sampleRate:16000,codec:'opus',bitrate:16000}});await c.execute();ab=new Blob([o.target.buffer],{type:'audio/ogg'})}catch(e){}
   if(!ab){win.noAudio=true;recPins();recSave();return}
-  win.audio=ab;win.fr=(REC.frames||[]).filter(f=>f[0]>=w0&&f[0]<=w1).map(f=>[(f[0]-w0)/1000,f[1]]);
-  win.pk=(REC.peaksL||[]).filter(p=>p[0]>=w0&&p[0]<=w1).map(p=>[(p[0]-w0)/1000,p[1]]);
+  win.audio=ab;
   const H=((S.heard&&S.heard[REC.nid])||[]).filter(h=>h.t>=w0&&h.t<=w1);
   win.ctx=H.length?'lo que transcribió el oído, por si ayuda: '+H.map(h=>'['+fmS((h.t-w0)/1000)+'] '+h.x).join(' / ').slice(0,3000):'';
   if(await edLiveAnalyze(win))await edLiveRetry(1)}catch(e){REC.aiFail++;console.warn('editor IA',e);recPins();recSave()}}
@@ -2718,7 +2729,7 @@ function impSheet(){const k=IMP.nid;
 /* ---------- 👍/👎: la IA aprende vuestros gustos ---------- */
 function clipVote(k,i,ok,why){const c=(S.clips[k]||[])[i];if(!c)return;c.vote=ok?1:-1;S.clipTaste=(S.clipTaste||[]).filter(x=>x.t!==c.t);S.clipTaste.push({ok:ok?1:0,t:c.t,p:(c.why&&c.why[0])||'',why:ok?'':(why||'no tiene gracia')});S.clipTaste=S.clipTaste.slice(-40);save()}
 
-window.CLIPW_V='9a21c4fe44b953';
+window.CLIPW_V='fde2b83c44b953';
 {const rc=document.getElementById('recChip');if(rc){if(MANDO)rc.parentElement.previousElementSibling.remove(),rc.parentElement.remove();else{rc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}recSheet()};const cc=document.getElementById('clipsChip');if(cc)cc.onclick=()=>{try{window.__panClose&&window.__panClose()}catch(e){}clipsAllSheet()}}}}
 /* ---------- calma ---------- */
 function calm(on){$('#calm').classList.toggle('on',on);if(on)narrate('calma');if(room)try{room.emit('calm',{on})}catch(e){}}

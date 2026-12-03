@@ -9,6 +9,7 @@ let shot=null,lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=nul
 let cur=null,bi=0,blocks=[],pins=[],WINDOW=12*60e3,busy=Promise.resolve();
 const now=()=>performance.now(),tsNow=()=>Math.round((now()-T0)*1000),wallOf=ts=>wall0+ts/1000;
 const post=(t,o)=>postMessage(Object.assign({t},o||{}));
+let diskWarned=0;const diskErr=e=>{const m=(e&&e.message)||String(e);if(Date.now()-diskWarned>60000){diskWarned=Date.now();post('disk',{m})}};
 
 async function openDir(sid){root=await navigator.storage.getDirectory();const r=await root.getDirectoryHandle('rec',{create:true});dir=await r.getDirectoryHandle(sid,{create:true})}
 function newBlock(ts){cur={idx:bi++,ts0:ts,ts1:ts,parts:[],items:[],len:0}}
@@ -29,21 +30,22 @@ function draw(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(scrF)fit(scrF,0,0,W,H);
   if(mode==='ambos'&&camF){const bw=300,bh=225,x=W-bw-24,y=H-bh-24;cx.save();cx.beginPath();cx.roundRect(x,y,bw,bh,26);cx.clip();cover(camF,x,y,bw,bh);cx.restore();cx.lineWidth=4;cx.strokeStyle='#ffffffcc';cx.beginPath();cx.roundRect(x,y,bw,bh,26);cx.stroke()}}
 function encodeNow(force){if(!on||!venc||venc.state!=='configured')return;const ts=tsNow();if(!force&&ts-lastTs<30000)return;if(venc.encodeQueueSize>6)return;
-  draw();const f=new VideoFrame(cv,{timestamp:ts});const key=ts-lastKey>=KEYUS;if(key)lastKey=ts;try{venc.encode(f,{keyFrame:key})}catch(e){post('err',{m:'venc '+e.message})}f.close();lastTs=ts;lastEnc=ts}
+  try{draw()}catch(e){}const f=new VideoFrame(cv,{timestamp:ts});const key=ts-lastKey>=KEYUS;if(key)lastKey=ts;try{venc.encode(f,{keyFrame:key})}catch(e){post('err',{m:'venc '+e.message})}f.close();lastTs=ts;lastEnc=ts}
 async function pump(stream,kind){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const f=r.value;
-  if(kind==='cam'){if(camF)camF.close();camF=f;if(mode==='camara')encodeNow(false)}else{if(scrF)scrF.close();scrF=f;encodeNow(false)}}}
+  if(kind==='cam'){if(camF)camF.close();camF=f;encodeNow(false)}else{if(scrF)scrF.close();scrF=f;encodeNow(false)}}
+  if(kind==='cam'){if(camF){try{camF.close()}catch(e){}camF=null}post('camgone',{})}else{if(scrF){try{scrF.close()}catch(e){}scrF=null}}}
 async function pumpAudio(stream){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const ad=r.value;
   if(!on||!aenc||aenc.state!=='configured'){ad.close();continue}
   if(aBase<0)aBase=tsNow();const n=ad.numberOfFrames,nc=Math.min(ad.numberOfChannels,ch);const data=new Float32Array(n*ch);
   for(let c=0;c<ch;c++){const pl=new Float32Array(n);try{ad.copyTo(pl,{planeIndex:Math.min(c,nc-1),format:'f32-planar'})}catch(e){}data.set(pl,c*n)}
-  const ts=aBase+Math.round(aSamples/sr*1e6);aSamples+=n;ad.close();
+  let ts=aBase+Math.round(aSamples/sr*1e6);const exp=tsNow()-Math.round(n/sr*1e6);if(exp-ts>250000){aBase+=exp-ts;ts=exp}aSamples+=n;ad.close();
   if(aenc.encodeQueueSize>20)continue;const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:ch,timestamp:ts,data});try{aenc.encode(a)}catch(e){post('err',{m:'aenc '+e.message})}a.close()}}
 
 async function start(d){mode=d.mode;sr=d.sr||48000;ch=2;acodec=d.acodec;WINDOW=(d.windowMin||12)*60e3;T0=now();wall0=Date.now();on=true;await openDir(d.sid);
   cv=new OffscreenCanvas(W,H);cx=cv.getContext('2d',{alpha:false});
   venc=new VideoEncoder({output:(c,m)=>{if(m&&m.decoderConfig){const dc=m.decoderConfig;vMeta={codec:dc.codec,codedWidth:dc.codedWidth||W,codedHeight:dc.codedHeight||H,description:dc.description?new Uint8Array(dc.description.buffer?dc.description.buffer.slice(0):dc.description).slice(0):null};post('vmeta',{vMeta})}
       const b=new Uint8Array(c.byteLength);c.copyTo(b);
-      if(c.type==='key'&&cur&&c.timestamp-cur.ts0>=BLKUS){busy=busy.then(flushBlock)}
+      if(c.type==='key'&&cur&&c.timestamp-cur.ts0>=BLKUS){busy=busy.then(flushBlock).catch(diskErr)}
       pushChunk('v',c.type==='key',c.timestamp,c.duration,b)},error:e=>post('err',{m:'venc '+e.message})});
   venc.configure({codec:d.vcodec,width:W,height:H,bitrate:d.vbr||1200000,framerate:30,latencyMode:'quality',avc:{format:'avc'}});
   aenc=new AudioEncoder({output:(c,m)=>{if(m&&m.decoderConfig&&!aMeta){const dc=m.decoderConfig;aMeta={codec:dc.codec,sampleRate:dc.sampleRate||sr,numberOfChannels:dc.numberOfChannels||ch,description:dc.description?new Uint8Array(dc.description.buffer?dc.description.buffer.slice(0):dc.description).slice(0):null};post('ameta',{aMeta})}
@@ -55,7 +57,7 @@ async function start(d){mode=d.mode;sr=d.sr||48000;ch=2;acodec=d.acodec;WINDOW=(
   const sm=new OffscreenCanvas(384,216),sx=sm.getContext('2d');shot=setInterval(async()=>{if(!on||!cv)return;try{sx.drawImage(cv,0,0,384,216);const b=await sm.convertToBlob({type:'image/jpeg',quality:.55});post('frame',{wall:Date.now(),b})}catch(e){}},15000);
   post('started',{wall0})}
 
-async function stop(){on=false;clearInterval(tick);clearInterval(shot);try{await venc.flush()}catch(e){}try{await aenc.flush()}catch(e){}await busy;await flushBlock();
+async function stop(){on=false;clearInterval(tick);clearInterval(shot);try{await venc.flush()}catch(e){}try{await aenc.flush()}catch(e){}try{await busy}catch(e){}try{await flushBlock()}catch(e){diskErr(e)}
   try{venc.close()}catch(e){}try{aenc.close()}catch(e){}if(camF)camF.close();if(scrF)scrF.close();camF=scrF=null;post('stopped',{})}
 
 async function readBlock(m){const fh=await dir.getFileHandle('b'+m.idx);const ah=await fh.createSyncAccessHandle();const sz=ah.getSize();const buf=new Uint8Array(sz);ah.read(buf,{at:0});ah.close();return buf}
@@ -85,6 +87,6 @@ onmessage=e=>{const d=e.data||{};
   else if(d.t==='stop')stop().catch(err=>post('err',{m:'stop '+err.message}));
   else if(d.t==='pins'){pins=Array.isArray(d.pins)?d.pins:[];stats()}
   else if(d.t==='export')busy=busy.then(()=>exportClip(d)).catch(err=>post('exported',{name:d.name,ok:false,why:err.message}));
-  else if(d.t==='wipe')busy=busy.then(wipe);
+  else if(d.t==='wipe')busy=busy.then(wipe).catch(err=>post('wiped',{err:err.message}));
   else if(d.t==='recover')busy=busy.then(()=>recover(d)).catch(err=>post('recovered',{blocks:0,err:err.message}));
 };
