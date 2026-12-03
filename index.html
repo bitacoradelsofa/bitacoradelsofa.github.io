@@ -2499,7 +2499,7 @@ async function clipsLoad(dname,F,meta){if(!F.length){toast('Ahí no hay vídeos'
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
    por tramos de 10 min, y devuelve los momentos con inicio y fin exactos. Aprende de vuestros 👍/👎. */
 const PAD_A=8,PAD_B=6;
-const ED={MODELS:['gemini-flash-latest','gemini-3.5-flash','gemini-3.8-flash','gemini-flash-lite-latest'],bad:(()=>{try{return JSON.parse(localStorage.getItem('bs_edbad')||'{}')}catch(e){return{}}})(),mb:null,audioMime:'audio/ogg'};
+const ED={busy:{},MODELS:['gemini-flash-latest','gemini-3.5-flash','gemini-3.8-flash','gemini-flash-lite-latest'],bad:(()=>{try{return JSON.parse(localStorage.getItem('bs_edbad')||'{}')}catch(e){return{}}})(),mb:null,audioMime:'audio/ogg'};
 const TASTE0=[
  {ok:1,t:'Yo soy Franco, literal',p:'En pleno minigolf uno suelta que es Franco y el mejor presidente de España: humor negro y se ríen'},
  {ok:1,t:'Ojos secos por follar fumado',p:'Cuenta fumado que le escuecen los ojos después de follar porque se le olvida parpadear'},
@@ -2548,20 +2548,25 @@ const edSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function edMB(){if(!ED.mb)ED.mb=await import(new URL('mediabunny.min.mjs',location.href).href);return ED.mb}
 
 async function gemMM(parts,opt){opt=opt||{};const key=BS.gkey();if(!key)throw new Error('Falta la clave de Gemini (🔑)');let last='';const ML=(opt.models||ED.MODELS).filter(m=>!(ED.noLite&&/lite/.test(m)));
- for(const m of ML){if(ED.bad[m]>Date.now())continue;let ab=0;
+ /* si un modelo va saturado (503), no insistimos: dos «ocupado» y pasamos al siguiente, y lo dejamos descansar 10 min */
+ const isBusy=m=>(ED.busy[m]||0)>Date.now();
+ for(let round=0;round<2;round++){if(round)await edSleep(60000);const ord=ML.slice().sort((a,b)=>isBusy(a)-isBusy(b));
+ for(const m of ord){if(ED.bad[m]>Date.now())continue;let ab=0,b5=0;
   for(let tr=0;tr<4;tr++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),opt.timeout||240000);
    try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},
       body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.35,maxOutputTokens:8192,responseMimeType:'application/json'}})});clearTimeout(to);
     if(r.status===429||r.status===503){const t=await r.text().catch(()=>'');last=m+' '+r.status;
       /* cuota del día agotada: ese modelo descansa hasta que se renueve y pasamos al siguiente */
       if(r.status===429&&/per day|PerDay|quota/i.test(t)){const h=+(t.match(/(\d+)h/)||[])[1]||0,mi=+(t.match(/(\d+)m\d/)||[])[1]||0;ED.bad[m]=Date.now()+Math.min(24*36e5,Math.max(36e5,(h*60+mi)*6e4));try{localStorage.setItem('bs_edbad',JSON.stringify(ED.bad))}catch(e){}break}
+      if(r.status===503){if(++b5>=2){ED.busy[m]=Date.now()+6e5;break}await edSleep(20000);continue}
       await edSleep(45000*(tr+1));continue}
     if(r.status===404){ED.bad[m]=Date.now()+36e5;last=m+' 404';break}
-    if(r.status>=500){last=m+' '+r.status;await edSleep(45000*(tr+1));continue}
+    if(r.status>=500){last=m+' '+r.status;if(++b5>=2){ED.busy[m]=Date.now()+6e5;break}await edSleep(20000);continue}
     if(!r.ok){const t=await r.text().catch(()=>'');last=m+' '+r.status+' '+t.slice(0,160);if(/mime|audio|format|unsupported/i.test(t))throw Object.assign(new Error('formato'),{fmt:1});break}
     const j=await r.json();const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');ED.used=m;
     return JSON.parse(t.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g,''))}
-   catch(e){clearTimeout(to);if(e.fmt)throw e;last=m+' '+(e.name==='AbortError'?'tardó demasiado':e.message);if(e.name==='AbortError'&&++ab>=2)break;await edSleep(5000)}}}
+   catch(e){clearTimeout(to);if(e.fmt)throw e;last=m+' '+(e.name==='AbortError'?'tardó demasiado':e.message);if(e.name==='AbortError'&&++ab>=2){ED.busy[m]=Date.now()+6e5;break}await edSleep(5000)}}}
+  if(ML.every(m=>ED.bad[m]>Date.now()))break}
  /* si todos los modelos buenos han gastado su cupo del día, lo decimos claro (no es un fallo: mañana se renueva) */
  const bad=ML.map(m=>ED.bad[m]||0);if(ML.length&&bad.every(t=>t>Date.now()))throw Object.assign(new Error('Se ha acabado el cupo gratis de Gemini de hoy'),{quota:1,until:Math.min(...bad)});
  throw new Error('Gemini no responde ('+last+')')}
