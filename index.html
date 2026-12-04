@@ -164,6 +164,7 @@ body.tele .hint{display:none}
  .sheet .sBack{position:sticky;top:0;float:left;z-index:3;background:#0d0a0fcc;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:7px 13px;font-size:14px;min-height:36px;margin:0 0 6px}
  .sheet .sBack+h2{clear:left}
  #storyBar .sbB{background:#0007;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:8px 14px;margin-right:8px}
+ .arOpts button.on[data-p="0"]{background:#ff8a3d;color:#160b03}.arOpts button.on[data-p="1"]{background:#4fc3ff;color:#06121a}
  details.sec{border:1px solid #ffffff1a;border-radius:16px;background:#ffffff08;margin:10px 0;overflow:hidden}
  details.sec>summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
  details.sec>summary::-webkit-details-marker{display:none}
@@ -975,7 +976,7 @@ function arenaOpen(){let el=$('#arena');if(!el){el=document.createElement('div')
  $('#arX').onclick=()=>{arBack=null;arenaClose()};if(arBack){const f=arBack;$('#arB').onclick=()=>{arenaClose();f()}}const c=$('#arc'),d=Math.min(2,devicePixelRatio||1);c.width=innerWidth*d;c.height=innerHeight*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return g}
 function arenaClose(){if(ar){ar.dead=true;if(ar.off)ar.off();if(ar.crowd)try{ar.crowd.pause()}catch(e){}}ar=null;const el=$('#arena');if(el)el.classList.remove('on');if(amb)fadeTo(amb,ambLevel(),1200)}
 function pickBets(names,onDone,lab,labels){const m=$('#arMid');const sel=[null,null];
- const draw=()=>{m.innerHTML=`<div class="arCard"><h3>${lab||'¿Por quién apostáis?'}</h3>${[0,1].map(p=>`<p class="fine" style="margin:10px 0 4px">${esc(nm(p))}</p><div class="arOpts">${names.map((n,i)=>`<button class="${sel[p]===i?'on':''}" data-p="${p}" data-i="${i}">${labels&&typeof labels[i]==='object'?esc(labels[i].n)+'<small class="odd">'+esc(labels[i].s)+'</small>':esc((labels||names)[i])}</button>`).join('')}</div>`).join('')}<button class="big" id="arGo" ${sel[0]==null||sel[1]==null?'disabled':''}>¡Que empiece!</button></div>`;
+ const draw=()=>{m.innerHTML=`<div class="arCard"><h3>${lab||'¿Por quién apostáis?'}</h3>${[0,1].map(p=>`<p class="fine" style="margin:10px 0 4px;color:${PCOL[p]};font-weight:800;opacity:1">● ${esc(nm(p))}</p><div class="arOpts">${names.map((n,i)=>`<button class="${sel[p]===i?'on':''}" data-p="${p}" data-i="${i}">${labels&&typeof labels[i]==='object'?esc(labels[i].n)+'<small class="odd">'+esc(labels[i].s)+'</small>':esc((labels||names)[i])}</button>`).join('')}</div>`).join('')}<button class="big" id="arGo" ${sel[0]==null||sel[1]==null?'disabled':''}>¡Que empiece!</button></div>`;
   m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sel[+b.dataset.p]=+b.dataset.i;draw()});const go=$('#arGo');if(go)go.onclick=()=>{if(sel[0]==null||sel[1]==null)return;m.innerHTML='';remoteKeys.bet=null;hostIdle();onDone(sel.slice())}};draw();
  if(room&&!MANDO){const id=hostUI({mode:'bets',names});remoteKeys.bet={id,cb:(p,i)=>{if(!(p===0||p===1)||!(i>=0&&i<names.length))return;sel[p]=i;draw();if(sel[0]!=null&&sel[1]!=null&&phones[0]&&phones[1])setTimeout(()=>{const g=$('#arGo');if(g&&!g.disabled)g.click()},1200)}}}}
 function betResult(game,names,win,sel,extra){const losers=[0,1].filter(p=>sel[p]!==win);const half=(ar&&ar.half||[]).map((h,p)=>h?p:-1).filter(p=>p>=0);if(half.length)extra=(extra?extra+' · ':'')+'🔄 ½ calada extra por cambiar: '+half.map(p=>esc(nm(p))).join(' y ');
@@ -986,19 +987,25 @@ function betResult(game,names,win,sel,extra){const losers=[0,1].filter(p=>sel[p]
  $('#arAgain').onclick=()=>betStart(game);$('#arOut').onclick=arenaClose}
 function say2(t){const el=$('#arTop');if(el){el.textContent=t;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
 
+const PCOL=['#ff8a3d','#4fc3ff'];
 function betStart(k){const B=BETS[k];if(!B)return;if(B.box)return boxStart(k);if(B.custom)return B.custom();if(B.dyn)B.r=B.dyn();
  const g=arenaOpen(),W=innerWidth,H=innerHeight;const st={dead:false};ar=st;if(amb)fadeTo(amb,.12,800);
  const N=B.r.length,lane=i=>H*.24+i*(H*.62/N)+H*.31/N,x0=W*.1,xf=W*.88;
  const P=B.r.map((n,i)=>({n,x:x0,x0,xf,v:0,stop:0,boost:0,bob:Math.random()*6,f:(B.forma&&B.forma[i])||1}));
  const scene=t=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,B.bg[1]);gr.addColorStop(1,B.bg[0]);g.fillStyle=gr;g.fillRect(0,0,W,H);
-  for(let i=0;i<N;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.08)';g.fillRect(0,lane(i)-H*.31/N,W,H*.62/N)}
+  for(let i=0;i<N;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.08)';g.fillRect(0,lane(i)-H*.31/N,W,H*.62/N);
+   if(st.sel)[0,1].forEach(p=>{if(st.sel[p]===i){g.fillStyle=PCOL[p]+'2e';g.fillRect(0,lane(i)-H*.31/N,W,H*.62/N);g.fillStyle=PCOL[p];g.fillRect(0,lane(i)-H*.31/N,6,H*.62/N)}})}
   for(let y=H*.2;y<H*.88;y+=24){g.fillStyle=((y/24|0)%2)?'#fff':'#111';g.fillRect(xf+20,y,14,12);g.fillStyle=((y/24|0)%2)?'#111':'#fff';g.fillRect(xf+34,y,14,12)}
   if(B.goal){g.font=`${Math.min(70,H*.12)}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(B.goal,xf+60,H*.16)}
   if(k==='patos'){g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=2;for(let i=0;i<14;i++){const yy=(i*67+t*.03)%H;g.beginPath();g.moveTo(0,yy);for(let x=0;x<W;x+=30)g.lineTo(x,yy+Math.sin(x/40+t/400)*4);g.stroke()}}
   const fs=Math.min(64,H*.5/N);g.font=`${fs}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textBaseline='middle';
   P.forEach((p,i)=>{const y=lane(i)+(B.slow?0:Math.sin(t/120+p.bob)*(p.stop?0:5));g.save();g.translate(p.x,y);if(B.flip)g.scale(-1,1);g.textAlign='center';g.fillText(B.e,0,0);g.restore();
    g.font=`700 ${Math.max(13,fs*.3)}px system-ui`;g.fillStyle='#fff';g.textAlign='left';g.fillText(p.n,8,lane(i)-fs*.45);g.font=`${fs}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;
-   if(p.boost>0){g.fillStyle='rgba(255,220,120,.6)';for(let j=0;j<4;j++)g.fillRect(p.x-fs*.7-j*14-Math.random()*10,y-4+Math.random()*8,10,3)}})};
+   if(p.boost>0){g.fillStyle='rgba(255,220,120,.6)';for(let j=0;j<4;j++)g.fillRect(p.x-fs*.7-j*14-Math.random()*10,y-4+Math.random()*8,10,3)}
+   if(st.sel){const who=[0,1].filter(q=>st.sel[q]===i);who.forEach((q,j)=>{const tx=nm(q),fz=Math.max(14,Math.min(20,fs*.32));g.font=`800 ${fz}px system-ui`;const tw=g.measureText(tx).width+22,bx=p.x+(who.length>1?(j?4:-tw-4):-tw/2),by=y-fs*.62-fz*1.5;
+     g.fillStyle=PCOL[q];g.beginPath();g.roundRect?g.roundRect(bx,by,tw,fz*1.35,fz*.7):g.rect(bx,by,tw,fz*1.35);g.fill();
+     g.beginPath();const ax=who.length>1?bx+tw/2:p.x;g.moveTo(ax-7,by+fz*1.35);g.lineTo(ax+7,by+fz*1.35);g.lineTo(ax,by+fz*1.35+9);g.closePath();g.fill();
+     g.fillStyle='#160b03';g.textAlign='center';g.textBaseline='middle';g.fillText(tx,bx+tw/2,by+fz*.7)});g.font=`${fs}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textBaseline='middle'}})};
  say2(B.t);scene(0);
  const loop=(t0)=>{let lastEv=0,lead=-1,leadChanges=0,done=false,swapped=false,prev=performance.now();const base=B.spd||(B.slow?.016:.05);
   const step=now=>{if(st.dead)return;const dt=Math.min(50,now-prev);prev=now;const t=now-t0;
@@ -1132,7 +1139,7 @@ function rondaStart(){const K=Object.keys(RONDA).filter(k=>k!==rondaLast);const 
   m.querySelector('.rSlot').classList.add('landed');{const r=m.querySelector('.reel');if(r)r.outerHTML='<h3 class="rLand">'+esc(RONDA[k].t)+'</h3>'}m.querySelector('.rDesc').textContent=RONDA[k].d;sfx('bell1',.6);radio(RONDA[k].intro);setTimeout(()=>{if(!st.dead)betStart('r_'+k)},2800)};
  requestAnimationFrame(roll)}
 function rondaSabotage(st,P,B){const bot=$('#arBot');if(!bot)return;st.sab=[false,false];if(st.sel[0]===st.sel[1]){bot.innerHTML='<div class="arSwap"><span class="fine">Vais con el mismo: aquí no hay sabotaje, solo rezar 🙏</span></div>';return}
- const draw=()=>{bot.innerHTML=`<div class="arSwap">${[0,1].map(p=>st.sab[p]?`<span class="fine">💣 ${esc(nm(p))} ya ha saboteado</span>`:`<button data-p="${p}" data-sab="${p}">💣 ${esc(nm(p))}: ¡sabotea a ${esc(P[st.sel[1-p]].n)}!</button>`).join('')}</div>`;
+ const draw=()=>{bot.innerHTML=`<div class="arSwap">${[0,1].map(p=>st.sab[p]?`<span class="fine">💣 ${esc(nm(p))} ya ha saboteado</span>`:`<button data-p="${p}" data-sab="${p}" style="border:2px solid ${PCOL[p]};background:#1a120c;color:#fff">💣 <b style="color:${PCOL[p]}">${esc(nm(p))}</b>: ¡sabotea a ${esc(P[st.sel[1-p]].n)}!</button>`).join('')}</div>`;
   bot.querySelectorAll('[data-sab]').forEach(b=>b.onclick=()=>{const p=+b.dataset.sab;if(st.sab[p]||st.done)return;const mine=st.sel[p];let t=st.sel[1-p];
    if(t===mine){const o=P.map((q,i)=>i).filter(i=>i!==mine).sort((a,b)=>P[b].x-P[a].x);t=o[0]}
    st.sab[p]=true;P[t].stop=1900;P[t].boost=0;P[t].x=Math.max(P[t].x0,P[t].x-(P[t].xf-P[t].x0)*.05);const line=pick(B.sab).replace('{p}',nm(p)).replace('{n}',P[t].n);say2('💣 '+line);rdT=0;radio(line);sfx(pick(['punch1','punch2','punch3']),.8);draw()})};draw()}
@@ -1169,7 +1176,7 @@ function dadosStart(){const g=arenaOpen(),W=innerWidth,H=innerHeight;const st={d
   [a,b].forEach((v,i)=>{const s=Math.min(W,H)*.17,x=W/2+(i?.65:-.65)*s+(sh?(Math.random()-.5)*20:0),y=H*.3+(sh?(Math.random()-.5)*20:0);g.save();g.translate(x,y);g.rotate(sh?(Math.random()-.5)*.6:(i?.08:-.06));g.fillStyle='#f4efe6';g.shadowColor='#0008';g.shadowBlur=20;g.beginPath();g.roundRect(-s/2,-s/2,s,s,s*.16);g.fill();g.shadowBlur=0;g.fillStyle='#1a1a1a';
    const P={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]}[v];P.forEach(([px,py])=>{g.beginPath();g.arc(px*s*.27,py*s*.27,s*.085,0,7);g.fill()});g.restore()})};
  const round=()=>{if(st.dead)return;draw(6,6,false);say2('🎲 Dados de la verdad');const sel=[null,null];const m=$('#arMid');
-  const pickUI=()=>{m.innerHTML=`<div class="arCard"><h3>¿La suma de los dos dados?</h3><p class="fine">El que falle responde una pregunta. Si sale 7 justo, responden los dos.</p>${[0,1].map(p=>`<p class="fine" style="margin:10px 0 4px">${esc(nm(p))}</p><div class="arOpts"><button class="${sel[p]==='m'?'on':''}" data-p="${p}" data-v="m">⬆️ Más de 7</button><button class="${sel[p]==='n'?'on':''}" data-p="${p}" data-v="n">⬇️ Menos de 7</button></div>`).join('')}<button class="big" id="arGo" ${sel.includes(null)?'disabled':''}>🎲 Tirar</button></div>`;
+  const pickUI=()=>{m.innerHTML=`<div class="arCard"><h3>¿La suma de los dos dados?</h3><p class="fine">El que falle responde una pregunta. Si sale 7 justo, responden los dos.</p>${[0,1].map(p=>`<p class="fine" style="margin:10px 0 4px;color:${PCOL[p]};font-weight:800;opacity:1">● ${esc(nm(p))}</p><div class="arOpts"><button class="${sel[p]==='m'?'on':''}" data-p="${p}" data-v="m">⬆️ Más de 7</button><button class="${sel[p]==='n'?'on':''}" data-p="${p}" data-v="n">⬇️ Menos de 7</button></div>`).join('')}<button class="big" id="arGo" ${sel.includes(null)?'disabled':''}>🎲 Tirar</button></div>`;
    m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sel[+b.dataset.p]=b.dataset.v;pickUI()});const go=$('#arGo');if(go)go.onclick=()=>{if(sel.includes(null))return;m.innerHTML='';roll(sel)}};pickUI()};
  const roll=async sel=>{sfx('dados',.9);const t0=performance.now();await new Promise(r=>{const f=now=>{if(st.dead)return r();draw(1+Math.random()*6|0,1+Math.random()*6|0,true);if(now-t0<1300)requestAnimationFrame(f);else r()};requestAnimationFrame(f)});if(st.dead)return;
   const a=1+Math.random()*6|0,b=1+Math.random()*6|0,s=a+b;draw(a,b,false);const ok=v=>s!==7&&((v==='m')===(s>7));const losers=[0,1].filter(p=>!ok(sel[p]));say2('Suma: '+s);
