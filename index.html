@@ -161,6 +161,8 @@ body.tele .hint{display:none}
  .backB{position:absolute;top:14px;left:14px;z-index:6;background:#0d0a0fcc;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:8px 14px;font-size:15px;min-height:40px}
  #gm .backB.gb{position:fixed}
  .nowTag{font-size:12px;background:#ff8a3d33;color:#ffb27a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+ h3.jg{margin:20px 0 2px;font-size:19px}h3.jg small{display:block;font-size:13px;font-weight:500;opacity:.6;margin-top:2px}
+ .mlist button.hot{border-color:#ff8a3d88;background:#ff8a3d1a}
  details.oldBets{margin-top:14px}details.oldBets summary{cursor:pointer;padding:10px 4px;font-weight:700;opacity:.8}
  .rCard{border:1px solid #f5c542aa!important;background:linear-gradient(135deg,#3a240c,#1c1208)!important}.rCard h3{color:#f5c542}.rSlot h3{font-size:26px;margin:10px 0;filter:blur(1px)}.rSlot h3.land{filter:none;font-size:30px;animation:pop .5s}.rEp{font-style:italic;opacity:.85;margin:6px 0 12px;font-size:15px}
  .arCard{background:#140d0acc;backdrop-filter:blur(6px);border-radius:20px;padding:18px 18px 10px;text-align:center}
@@ -183,7 +185,7 @@ body.tele .hint{display:none}
 #heardL{position:fixed;left:12px;top:calc(100px + env(safe-area-inset-top));max-width:min(60vw,340px);font-size:12px;line-height:1.3;color:#ffffffaa;background:#0008;border-radius:10px;padding:5px 9px;pointer-events:none;opacity:0;transition:opacity .4s;z-index:90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#heardL.on{opacity:.8}
 #mus{position:fixed;inset:0;z-index:80;background:#05040a;opacity:0;transition:opacity 2.5s;pointer-events:none}#mus.on{opacity:1;pointer-events:auto}#mus canvas{position:absolute;inset:0;width:100%;height:100%}
 #mus .mt{position:absolute;left:18px;bottom:calc(16px + env(safe-area-inset-bottom));color:#ffffff70;font-size:13px;letter-spacing:.04em;transition:opacity 3s}#mus .mx{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));background:#ffffff14;color:#ffffff90;border:0;border-radius:20px;padding:8px 13px;font-size:14px}
-.mlist{display:grid;gap:9px;margin-top:10px}.mlist button{display:flex;gap:12px;align-items:center;text-align:left;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:11px 13px;color:inherit;font:inherit}.mlist b{font-size:26px}.mlist small{display:block;opacity:.6}
+.mlist{display:grid;gap:9px;margin-top:10px}.mlist button{display:flex;gap:12px;align-items:center;text-align:left;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:11px 13px;color:inherit;font:inherit}.mlist b{font-size:26px;width:36px;flex:none;text-align:center}.mlist small{display:block;opacity:.6}
 #pnt{position:fixed;inset:0;z-index:85;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#3a2a20 0%,#17110d 55%,#0a0807 100%);color:#f3e9dc}
 #pnt.on{display:flex}#pnt .pt-top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 4px;font-size:15px;opacity:.85}
 #pnt button{font:inherit;color:inherit;border:0;cursor:pointer}#pnt .pt-x{background:#ffffff14;border-radius:20px;padding:8px 13px}
@@ -388,9 +390,8 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 <div class="pan" id="pAct">
  <div class="dock">
    <button data-open="pinta"><b>🎨</b>Pinta</button>
-   <button data-open="misiones"><b>🧪</b>Juegos y retos</button>
-   <button data-open="duelos"><b>🤜🤛</b>Duelos</button>
-   <button data-open="apuestas"><b>🎰</b>Apuestas</button>
+   <button data-open="juegos"><b>🎮</b>Minijuegos</button>
+   <button data-open="misiones"><b>🧪</b>Laboratorio y retos</button>
    <button data-open="historias"><b>📖</b>Historias</button>
    <button data-open="musica"><b>🎶</b>Música</button>
    <button data-open="cuerpo"><b>🫀</b>Cuerpo</button>
@@ -638,7 +639,7 @@ function meterSheet(){
 
 /* ---------- laboratorio ---------- */
 const LAB=[
- {g:'🗣️ Juegos de voz',it:[
+ {g:'🗣️ Juegos de voz',hide:1,it:[
   {k:'teo',t:'🌌 Teorías de madrugada',d:'Una pregunta que rompe la cabeza. Soltad vuestra teoría y el Tribunal Supremo del Sofá la puntúa. Las mejores, al museo.',b:'Jugar'},
   {k:'tel',t:'📞 Teléfono escacharrado',d:'Frases que pasan por oídos horribles: adivinad la original… o escuchad cómo se destroza la vuestra.',b:'Jugar'},
   {k:'lento',t:'🐢 A cámara lenta',d:'Retos a superlenta los dos a la vez durante un minuto. Gana el más lento y elegante.',b:'Jugar'}]},
@@ -653,7 +654,7 @@ const LAB=[
   {k:'canto',t:'🗣️➡️🎶 Hablar que se vuelve cantar',d:'Una frase hablada que se repite… y en algún momento empezaréis a oírla cantada. Una vez la oyes cantada, ya no hay vuelta atrás.',b:'Sonar'},
   {k:'octava',t:'🎧 La ilusión de la octava',d:'Solo con cascos. Dos notas que se alternan entre los oídos. Cada uno oye una cosa distinta: decid qué oís en cada oído.',b:'Sonar'},
   {k:'sonica',t:'🍫 Cata sónica',d:'Con chocolate en la boca, alternad los dos sonidos. En Oxford vieron que lo agudo endulza y lo grave amarga.',b:'Agudo',b2:'Grave'}]},
- {g:'⏱️ Minijuegos',it:[
+ {g:'⏱️ Minijuegos',hide:1,it:[
   {k:'reloj',t:'⏱️ Reloj interno',d:'Pulsa, no mires nada, y vuelve a pulsar cuando creas que han pasado 30 segundos.',b:'Empezar'},
   {k:'duelo',t:'🤠 Duelo de los 10 segundos',d:'Por turnos: cada uno para el reloj a ciegas cuando crea que han pasado 10 segundos. Gana el que más se acerque.',b:'Empezar duelo'},
   {k:'mirada',t:'👀 Duelo de miradas',d:'Mirada fija a los ojos. El primero que se ríe pierde. Contádselo a la brasa.'},
@@ -682,8 +683,8 @@ DEBATE:['¿Cuántos pollos haría falta para ganar a un caballo?','¿Una pizza e
 RISA:['Uno pone su peor cara y la mantiene 20 segundos mirando al otro','Contad el chiste más malo que sepáis con cara de funeral','Leed en voz alta, muy serios, los ingredientes del snack más cercano como si fuera un discurso de boda','Imitad la risa del otro durante 15 segundos sin reíros vosotros','Decid «patata» con diez emociones distintas: miedo, amor, rabia, tristeza…','Uno le explica al otro, muy serio, cómo se come un plátano «correctamente»','Mirada fija: el primero que se ría o parpadee pierde','Describid el techo como si fuera un cuadro del Prado, con voz de guía de museo']};
 function misSheet(){
  const done=new Set(S.entries.filter(e=>e.type==='mission'&&tonight(e)).map(e=>e.k));
- openSheet('mis',`<h2>🧪 Laboratorio</h2><p class="sub">Ilusiones, minijuegos y retos. Todo opcional, cuando os apetezca.</p>
- ${(()=>{const n=nightOf(S.cur),h=n&&n.t0?(Date.now()-n.t0)/36e5:0,ph=h>=1.5?'baja':'alta',L=LAB.slice(),a=L.findIndex(g=>g.ph==='alta'),b=L.findIndex(g=>g.ph==='baja');if(ph==='baja'&&a>=0&&b>a){const [x]=L.splice(b,1);L.splice(a,0,x)}return L.map(g=>[g,g.ph===ph])})().map(([g,now])=>`<h3 style="margin:18px 0 4px">${g.g}${now?' <small class="nowTag">👉 os pega ahora</small>':''}</h3>${g.sub?`<p class="sub" style="margin:0 0 6px">${g.sub}</p>`:''}`+g.it.map(m=>`<div class="card mis ${done.has(m.k)?'done':''}"><h3>${m.t}${done.has(m.k)?' ✓':''}</h3><p>${m.d}</p><div class="acts">${m.b?`<button class="go" data-a="go" data-k="${m.k}" data-n="1">${m.b}</button>`:''}${m.b2?`<button class="go" data-a="go" data-k="${m.k}" data-n="2">${m.b2}</button>`:''}<button data-a="did" data-k="${m.k}">Hecho ✓</button></div>${m.k==='reloj'?'<p id="clkRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.k==='duelo'?'<p id="dueRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.pool?'<p class="quote" data-out="'+m.k+'" style="font-size:19px;margin-top:8px"></p>':''}${m.k==='reto'?'<p id="retoTxt" class="quote" style="font-size:19px;margin-top:8px"></p>':''}</div>`).join('')).join('')}
+ openSheet('mis',`<h2>🧪 Laboratorio y retos</h2><p class="sub">Ilusiones para el ojo y el oído, retos y el mensaje para mañana. Los juegos están en 🎮 Minijuegos.</p>
+ ${(()=>{const n=nightOf(S.cur),h=n&&n.t0?(Date.now()-n.t0)/36e5:0,ph=h>=1.5?'baja':'alta',L=LAB.slice(),a=L.findIndex(g=>g.ph==='alta'),b=L.findIndex(g=>g.ph==='baja');if(ph==='baja'&&a>=0&&b>a){const [x]=L.splice(b,1);L.splice(a,0,x)}return L.filter(g=>!g.hide).map(g=>[g,g.ph===ph])})().map(([g,now])=>`<h3 style="margin:18px 0 4px">${g.g}${now?' <small class="nowTag">👉 os pega ahora</small>':''}</h3>${g.sub?`<p class="sub" style="margin:0 0 6px">${g.sub}</p>`:''}`+g.it.map(m=>`<div class="card mis ${done.has(m.k)?'done':''}"><h3>${m.t}${done.has(m.k)?' ✓':''}</h3><p>${m.d}</p><div class="acts">${m.b?`<button class="go" data-a="go" data-k="${m.k}" data-n="1">${m.b}</button>`:''}${m.b2?`<button class="go" data-a="go" data-k="${m.k}" data-n="2">${m.b2}</button>`:''}<button data-a="did" data-k="${m.k}">Hecho ✓</button></div>${m.k==='reloj'?'<p id="clkRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.k==='duelo'?'<p id="dueRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.pool?'<p class="quote" data-out="'+m.k+'" style="font-size:19px;margin-top:8px"></p>':''}${m.k==='reto'?'<p id="retoTxt" class="quote" style="font-size:19px;margin-top:8px"></p>':''}</div>`).join('')).join('')}
  <input type="file" id="retoIn" accept="image/*,video/*" hidden>`);
  act.did=b=>{add({type:'mission',who:S.who,k:b.dataset.k});closeSheet();ctxQ='¿Qué tal «'+MIS.find(m=>m.k===b.dataset.k).t+'»?';showSay('¿Qué tal ha ido? Toca la brasa y cuéntamelo 🔥')};
  act.go=b=>{const k=b.dataset.k,n=b.dataset.n;const it=MIS.find(x=>x.k===k);if(it&&it.pool){const o=sheet.querySelector('[data-out="'+k+'"]');const t=pick(POOLS[it.pool]);if(o)o.textContent=it.pool==='PROHIB'?'🚫 Prohibido decir: «'+t+'» durante 15 minutos':it.pool==='HABLA'?'🤫 Hablad '+t:it.pool==='IMITA'?'🎭 Imita '+t:it.pool==='TARA'?'🎵 Tararea '+t:'“'+t+'”';sfx('bell1',.3);return}
@@ -906,20 +907,40 @@ const BETS={
   r:['Kid Croqueta','El Muro']}
 };
 let ar=null;
-function betSheet(){
- openSheet('bet',`<h2>🎰 Apuestas</h2><p class="sub">No jugáis vosotros: elegid a quién apostáis, mirad y el que pierda… calada.</p>
- <div class="card mis" style="border:1px solid #ff8a3d66"><h3>🤜🤛 Duelos</h3><p>Minijuegos de uno contra uno para jugaros una calada: duelo del oeste, tira y afloja, pasa la bomba, los chinos, piedra-papel-tijera, al borde del precipicio, carta más alta y penaltis.</p><div class="acts"><button class="go" data-a="mano">Elegir duelo</button></div></div>
- <div class="card mis rCard"><h3>🎰 ¡Ronda de apuestas!</h3><p>Sale un enfrentamiento absurdo al azar (pavos el 23 de diciembre, abuelas a por el último cartón del bingo, ataúdes cuesta abajo…), con comentarista, cuotas, un sabotaje por cabeza y epitafio para el último.</p><div class="acts"><button class="go" data-a="ronda">🎰 ¡Que empiece la ronda!</button></div></div>
- 
- <div class="card mis"><h3>🧠 Cultura general a calada</h3><p>Preguntas nuevas cada vez. Cada uno dice su respuesta; el que falla, calada. Si fallan los dos… calada doble.</p><div class="acts"><button class="go" data-a="quiz">Empezar</button></div></div>
- 
- <div class="card mis"><h3>🎲 Dados de la verdad</h3><p>Más o menos de 7. El que falla responde una pregunta que se inventa la IA.</p><div class="acts"><button class="go" data-a="dados">Tirar</button></div></div>
- <div class="card mis"><h3>🃏 Cartas a ciegas</h3><p>Baraja española: ¿la siguiente será mayor o menor? Seis cartas; el que más falle, calada.</p><div class="acts"><button class="go" data-a="cartas">Repartir</button></div></div>
- <div class="card mis"><h3>⚽ Penaltis</h3><p>Uno tira y el otro para, por turnos y sin mirar. Puro 50/50 con mucha tensión.</p><div class="acts"><button class="go" data-a="pen">Al punto de penalti</button></div></div>
- <div class="card mis"><h3>🔮 La predicción de la noche</h3><p>${S.pred&&S.pred.nid===S.cur?'Tenéis predicciones selladas. Mirad cómo van o cerradlas para pagar.':'Apostad al principio: ¿cuántas veces diréis «tío»?, ¿cuántos cuadros pintaréis?… La escucha lo cuenta y al final se paga.'}</p><div class="acts"><button class="go" data-a="pred">${S.pred&&S.pred.nid===S.cur?'Ver cómo va':'Hacer predicciones'}</button></div></div>
- <details class="oldBets"><summary>🐷 Carreras de siempre (cerdos, patos, caracoles…)</summary>${Object.entries(BETS).filter(([k,b])=>!b.hide).map(([k,b])=>`<div class="card mis"><h3>${b.t}</h3><p>${b.d}</p><div class="acts"><button class="go" data-a="bet" data-k="${k}">Apostar</button></div></div>`).join('')}</details>`);
- act.bet=b=>{closeSheet();arBack=betSheet;betStart(b.dataset.k)};act.ronda=()=>{arBack=betSheet;rondaStart()};act.mano=()=>manoSheet();act.dados=()=>{closeSheet();arBack=betSheet;dadosStart()};act.cartas=()=>{closeSheet();arBack=betSheet;cartasStart()};act.pen=()=>{closeSheet();arBack=betSheet;penaltisStart()};act.pred=()=>predSheet();act.quiz=()=>{closeSheet();arBack=betSheet;quizStart()};act.taps=()=>{closeSheet();tapsStart()}}
-
+function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' class="hot"':''}><b>${ic}</b><span>${t}<small>${d}</small></span></button>`;
+ const predOn=S.pred&&S.pred.nid===S.cur;
+ openSheet('juegos',`<h2>🎮 Minijuegos</h2><p class="sub">El que pierde, calada. En el móvil cada uno usa su mitad de la pantalla; en el ordenador, <b>A</b> es ${esc(nm(0))} y <b>L</b> es ${esc(nm(1))}.</p>
+ <h3 class="jg">🤜🤛 Duelos <small>uno contra uno, a reflejos o a suerte</small></h3><div class="mlist">${MANO.map(m=>row('m_'+m.k,m.t.split(' ')[0],m.t.slice(m.t.indexOf(' ')+1),m.d)).join('')}
+  ${row('x_due10','⏱️','Duelo de los 10 segundos','Cada uno para el reloj a ciegas cuando crea que han pasado 10 s. Gana el que más se acerque.')}${row('x_mirada','👀','Duelo de miradas','Sin pantalla: mirada fija, el primero que se ríe pierde.')}</div>
+ <h3 class="jg">🎰 Apuestas <small>no jugáis vosotros: apostáis y miráis</small></h3><div class="mlist">
+  ${row('b_ronda','🎰','¡Ronda de apuestas!','Un enfrentamiento absurdo al azar, con comentarista, cuotas y un sabotaje por cabeza.',1)}
+  ${row('b_pred','🔮','La predicción de la noche',predOn?'Tenéis predicciones selladas: mirad cómo van o cerradlas.':'Se apuesta al principio (¿cuántas veces diréis «tío»?…) y se paga al final.')}</div>
+  <details class="oldBets"><summary>🐷 Carreras de siempre (cerdos, patos, caracoles…)</summary><div class="mlist">${Object.entries(BETS).filter(([k,b])=>!b.hide).map(([k,b])=>row('r_'+k,b.t.split(' ')[0],b.t.slice(b.t.indexOf(' ')+1),b.d)).join('')}</div></details>
+ <h3 class="jg">🧠 De cabeza y de suerte <small>tranquilos, desde el sofá</small></h3><div class="mlist">
+  ${row('q_quiz','🧠','Cultura general a calada','Preguntas nuevas cada vez. El que falla, calada.')}
+  ${row('q_dados','🎲','Dados de la verdad','Más o menos de 7. El que falla responde una pregunta.')}
+  ${row('q_cartas','🃏','Cartas a ciegas','Baraja española: ¿la siguiente será mayor o menor?')}
+  ${row('q_reloj','⏱️','Reloj interno','Uno solo: para el reloj cuando creas que han pasado 30 segundos.')}</div>
+ <h3 class="jg">🗣️ De hablar <small>con la voz, sin tocar nada</small></h3><div class="mlist">
+  ${row('v_teo','🗣️','Teléfono roto con la IA','Decid una frase y la IA la va destrozando.')}
+  ${row('v_tel','📞','Teléfono escacharrado','Adivinad el refrán original a partir de lo que queda.')}
+  ${row('v_lento','🐢','Habla lento','Retos de hablar a cámara lenta.')}</div>
+ <div id="jRes" class="quote" style="font-size:18px;margin-top:12px"></div>`);
+ const back=()=>juegosSheet();
+ sheet.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const k=b.dataset.j,[t,id]=[k.slice(0,1),k.slice(2)];
+  if(t==='m'){closeSheet();arBack=back;MANO.find(m=>m.k===id).f()}
+  else if(t==='r'){closeSheet();arBack=back;betStart(id)}
+  else if(k==='b_ronda'){arBack=back;rondaStart()}
+  else if(k==='b_pred')predSheet();
+  else if(k==='q_quiz'){closeSheet();arBack=back;quizStart()}
+  else if(k==='q_dados'){closeSheet();arBack=back;dadosStart()}
+  else if(k==='q_cartas'){closeSheet();arBack=back;cartasStart()}
+  else if(k==='v_teo')teoOpen();else if(k==='v_tel')telOpen();else if(k==='v_lento')lentoOpen();
+  else if(k==='x_mirada'){$('#jRes').textContent='👀 Mirada fija a los ojos… el primero que se ría, calada. ¡Ya!';sfx('bell1',.3)}
+  else if(k==='q_reloj'||k==='x_due10'){const r=$('#jRes');r.id=k==='q_reloj'?'clkRes':'dueRes';const sp=b.querySelector('span');const fake={set textContent(v){sp.firstChild.textContent=v}};(k==='q_reloj'?clock:duelo)(fake);r.id='jRes';
+   if(k==='q_reloj')r.textContent=(clk?'⏱️ Contando en silencio… volved a tocar cuando creáis que han pasado 30 s 🤫':r.textContent);}
+ })}
+const betSheet=juegosSheet,manoSheet=juegosSheet;
 let arBack=null;const calTier=o=>o<3?1:o<6?2:3;
 function arenaOpen(){let el=$('#arena');if(!el){el=document.createElement('div');el.id='arena';document.body.appendChild(el)}
  el.innerHTML='<canvas id="arc"></canvas><div id="arTop"></div><div id="arMid"></div><div id="arBot"></div><button id="arX" aria-label="Cerrar">✕</button>'+(arBack?'<button id="arB" class="backB">↩️ Menú</button>':'');el.classList.add('on');
@@ -1099,8 +1120,8 @@ function rondaResult(k,B,P,w,st){st.done=true;const sel=st.sel,losers=[0,1].filt
  const baby=B.baby&&losers.length===1?`<p class="fine">👶 Dentro de 20 años, ${esc(B.r[w])} se llamará <b>${esc(nm(losers[0]))}</b>. Ahí lo dejo.</p>`:'';
  const leg=lw&&lw.w>1?`<p class="fine">🏆 ${esc(B.r[w])} ya lleva ${lw.w} victorias. Una leyenda.</p>`:'';
  setTimeout(()=>{rdT=0;radio(ep)},1800);
- $('#arMid').innerHTML=`<div class="arCard"><h3>🏆 ${esc(B.r[w])}</h3><p class="fine">Pagaba ×${odd} → ${nc} ${nc>1?'caladas':'calada'}${nc===3?' · ¡era el paquete!':''}</p>${leg}<p style="font-size:22px;margin:12px 0">${txt}</p>${baby}<p class="rEp">🪦 ${esc(ep)}</p><div class="two"><button class="big" id="arAgain">🎰 Otra ronda</button><button class="big ghost" id="arOut">↩️ Menú de apuestas</button></div></div>`;
- $('#arAgain').onclick=()=>rondaStart();$('#arOut').onclick=()=>{arenaClose();betSheet()}}
+ $('#arMid').innerHTML=`<div class="arCard"><h3>🏆 ${esc(B.r[w])}</h3><p class="fine">Pagaba ×${odd} → ${nc} ${nc>1?'caladas':'calada'}${nc===3?' · ¡era el paquete!':''}</p>${leg}<p style="font-size:22px;margin:12px 0">${txt}</p>${baby}<p class="rEp">🪦 ${esc(ep)}</p><div class="two"><button class="big" id="arAgain">🎰 Otra ronda</button><button class="big ghost" id="arOut">↩️ Minijuegos</button></div></div>`;
+ $('#arAgain').onclick=()=>rondaStart();$('#arOut').onclick=()=>{arenaClose();juegosSheet()}}
 
 let rdT=0;function radio(t){if(!tts||S.vz===false)return;const n=Date.now();if(n-rdT<2600)return;rdT=n;tts.speak(t).catch(()=>{})}
 function swapOffer(st,names,P){const bot=$('#arBot');if(!bot)return;st.half=st.half||[false,false];
@@ -1203,10 +1224,8 @@ const MANO=[
  {k:'ppt',t:'✊ Piedra, papel o tijera',d:'Elegís a escondidas, al mejor de tres.',f:()=>pptStart()},
  {k:'gallina',t:'🚗 Al borde del precipicio',d:'Dos coches hacia un precipicio escondido en la niebla. Soltar = frenar. Gana el que pare más cerca del borde… y el que se cae, doble calada.',f:()=>gallinaStart()},
  {k:'carta',t:'🃏 Carta más alta',d:'Cada uno saca una carta de la baraja española. La más alta gana. Rápido y sin piedad.',f:()=>cartaAltaStart()}];
-function manoSheet(){openSheet('mano',`<h2>🤜🤛 Duelos</h2><p class="sub">Minijuegos de uno contra uno para jugaros una calada. En el móvil, cada uno usa su mitad de la pantalla. En el ordenador: <b>A</b> para ${esc(nm(0))} y <b>L</b> para ${esc(nm(1))}.</p><div class="mlist">${MANO.map(m=>`<button data-mk="${m.k}"><b>${m.t.split(' ')[0]}</b><span>${m.t.slice(m.t.indexOf(' ')+1)}<small>${m.d}</small></span></button>`).join('')}</div>`);
- sheet.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{closeSheet();arBack=manoSheet;MANO.find(m=>m.k===b.dataset.mk).f()})}
 function manoFin(game,loser,txt,again,n){n=n||1;const losers=loser==null?[]:(Array.isArray(loser)?loser:[loser]);add({type:'mano',g:game,losers,n:n>1?n:undefined});sfx(losers.length?'tadaa':'correct',.6);if(losers.length)clip('b_calada');
- const t=MANO.find(m=>m.k===game);$('#arMid').innerHTML=`<div class="arCard"><h3>${t?t.t:''}</h3>${txt?`<p class="fine">${txt}</p>`:''}<p style="font-size:24px;margin:12px 0">${losers.length===0?'Nadie fuma esta vez 😇':losers.length===2?(n>1?'💥 <b>'+n+' caladas</b> para cada uno':'💨💨 Calada para los dos'):(n>1?'💨 <b>'+n+' caladas</b> para <b>':'💨 Calada para <b>')+esc(nm(losers[0]))+'</b>'}</p><div class="two"><button class="big" id="arAgain">Revancha</button><button class="big ghost" id="arOut">↩️ Otro duelo</button></div></div>`;
+ const t=MANO.find(m=>m.k===game);$('#arMid').innerHTML=`<div class="arCard"><h3>${t?t.t:''}</h3>${txt?`<p class="fine">${txt}</p>`:''}<p style="font-size:24px;margin:12px 0">${losers.length===0?'Nadie fuma esta vez 😇':losers.length===2?(n>1?'💥 <b>'+n+' caladas</b> para cada uno':'💨💨 Calada para los dos'):(n>1?'💨 <b>'+n+' caladas</b> para <b>':'💨 Calada para <b>')+esc(nm(losers[0]))+'</b>'}</p><div class="two"><button class="big" id="arAgain">Revancha</button><button class="big ghost" id="arOut">↩️ Minijuegos</button></div></div>`;
  $('#arAgain').onclick=again;$('#arOut').onclick=()=>{arenaClose();manoSheet()};const h=$('#arena .halves');if(h)h.remove()}
 /* dos mitades de pantalla + teclas A / L */
 function halves(onDown,onUp,labels){const el=$('#arena');let h=el.querySelector('.halves');if(h)h.remove();h=document.createElement('div');h.className='halves';h.innerHTML=[0,1].map(p=>`<div data-h="${p}"><span>${labels?labels[p]:esc(nm(p))}</span><small>${p?'tecla L':'tecla A'}</small></div>`).join('');el.appendChild(h);
@@ -1514,7 +1533,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('button');
  if(b.dataset.who!=null){S.who=+b.dataset.who;save();drawPill();sheet.querySelectorAll('[data-who]').forEach(x=>x.classList.toggle('on',+x.dataset.who===S.who));act.pickWho&&act.pickWho();return}
  const a=b.dataset.a;if(a==='close')return closeSheet();if(a==='mic'){listening?stopMic():startMic();return}
  if(act[a])act[a](b)});
-const opens={duelos:()=>manoSheet(),pinta:paintOpen,musica:musicSheet,apuestas:betSheet,cuerpo:bodySheet,medir:meterSheet,misiones:misSheet,historias:storySheet,replay:()=>replay(S.cur||'all')};
+const opens={juegos:()=>juegosSheet(),duelos:()=>juegosSheet(),pinta:paintOpen,musica:musicSheet,apuestas:betSheet,cuerpo:bodySheet,medir:meterSheet,misiones:misSheet,historias:storySheet,replay:()=>replay(S.cur||'all')};
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{wake();opens[b.dataset.open]()}));
 
 /* ---------- vídeo, sonido y narrador ---------- */
@@ -2027,7 +2046,7 @@ function busyUI(){return (pt&&pt.open)||!!mu||!!tr||!!(typeof gm!=='undefined'&&
 /* ---------- juegos de voz: teléfono escacharrado y teorías ---------- */
 let gm=null;
 function gmOpen(cls,html){gmClose(true);let el=$('#gm');if(!el){el=document.createElement('div');el.id='gm';document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b&&gm&&gm.act)gm.act(b.dataset.g,b)})}
- el.className='on '+cls;el.innerHTML=`<button class="gx" data-g="x">✕</button><button class="backB gb" id="gmB">↩️ Menú</button><div class="gin">${html}</div>`;gm={el,cls,voice:null,act:null};$('#gmB').onclick=e=>{e.stopPropagation();gmClose();misSheet()};return gm}
+ el.className='on '+cls;el.innerHTML=`<button class="gx" data-g="x">✕</button><button class="backB gb" id="gmB">↩️ Menú</button><div class="gin">${html}</div>`;gm={el,cls,voice:null,act:null};$('#gmB').onclick=e=>{e.stopPropagation();gmClose();juegosSheet()};return gm}
 function gmClose(silent){const el=$('#gm');if(el)el.className='';gm=null;if(amb)fadeTo(amb,ambLevel(),1500)}
 function gSay(t){return new Promise(r=>{if(tts&&S.vz!==false&&t){let ok=false;const fin=()=>{if(!ok){ok=true;r()}};tts.speak(t).then(fin,fin);setTimeout(fin,Math.min(20000,1500+t.length*90))}else setTimeout(r,Math.min(6000,800+t.length*40))})}
 function gMicLabel(){return LM.on&&listening?'🗣️ «Oye, jefe» y decidlo':(dict?'🎙️ Decirlo':'✍️ Escribirlo')}
@@ -2276,7 +2295,7 @@ function mandoBoot(){if(document.getElementById('mando'))return;document.body.cl
  <div class="mscr" hidden><div class="mscrh"><b class="mscrt"></b><button class="mback">✕ Cerrar</button></div><div class="mscrb"></div></div>
  <div class="mvoice"><button class="mmic">🎙️ Háblame</button><button class="mlmb">🎧 Escucha continua</button><div class="mheard"></div></div>
  <div class="mhome"><h4>Abrir en la pantalla</h4><div class="mgrid">
-  <button data-q="misiones"><i>🧪</i>Juegos y retos</button><button data-q="mano"><i>🤜🤛</i>Duelos</button><button data-q="apuestas"><i>🎰</i>Apuestas</button>
+  <button data-q="juegos"><i>🎮</i>Minijuegos</button><button data-q="misiones"><i>🧪</i>Laboratorio y retos</button>
   <button data-q="pinta"><i>🎨</i>Pinta</button><button data-q="historias"><i>📖</i>Historias</button><button data-q="musica"><i>🎶</i>Música</button>
   <button data-q="cuerpo"><i>🫀</i>Cuerpo</button><button data-q="medir"><i>📊</i>Medidores</button><button data-q="dicho"><i>😂</i>¡Lo ha dicho!</button>
   <button data-q="clip" class="mclip"><i>🎬</i>¡Clip!</button><button data-q="rec"><i>⏺️</i>Grabar</button><button data-q="replay"><i>📼</i>La noche</button><button data-q="gala" class="mgala"><i>🏆</i>Recap y gala</button><button data-scn="1"><i>🎬</i>Escena</button></div>
