@@ -161,6 +161,15 @@ body.tele .hint{display:none}
  .backB{position:absolute;top:14px;left:14px;z-index:6;background:#0d0a0fcc;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:8px 14px;font-size:15px;min-height:40px}
  #gm .backB.gb{position:fixed}
  .nowTag{font-size:12px;background:#ff8a3d33;color:#ffb27a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+ details.sec{border:1px solid #ffffff1a;border-radius:16px;background:#ffffff08;margin:10px 0;overflow:hidden}
+ details.sec>summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ details.sec>summary::-webkit-details-marker{display:none}
+ details.sec>summary{position:relative;padding-right:42px!important}details.sec>summary::after{content:'▾';position:absolute;right:16px;top:15px;opacity:.6;transition:transform .2s}details.sec[open]>summary::after{transform:rotate(180deg)}
+ details.sec>summary small{font-size:13px;font-weight:500;opacity:.6;flex-basis:100%;order:3;margin:0}
+ details.sec>summary small.nowTag{flex-basis:auto;order:0;opacity:1}
+ .secN{order:1;font-size:12px;font-weight:700;background:#ffffff1a;border-radius:999px;padding:2px 8px}
+ .secIn{padding:0 12px 12px}.secIn>.sub:first-child{margin-top:0}
+ #jRes:empty{display:none}
  h3.jg{margin:20px 0 2px;font-size:19px}h3.jg small{display:block;font-size:13px;font-weight:500;opacity:.6;margin-top:2px}
  .mlist button.hot{border-color:#ff8a3d88;background:#ff8a3d1a}
  details.oldBets{margin-top:14px}details.oldBets summary{cursor:pointer;padding:10px 4px;font-weight:700;opacity:.8}
@@ -600,7 +609,13 @@ $('#vz').addEventListener('click',()=>{S.vz=!S.vz;save();setVz()});
 
 /* ---------- hojas ---------- */
 const sheet=$('#sheet');let kind='',act={};
-function openSheet(k,html){kind=k;act={};sheet.innerHTML='<button class="x" data-a="close" aria-label="Cerrar">✕</button>'+html;sheet.classList.add('open');sheet.scrollTop=0;hideSay()}
+function openSheet(k,html){kind=k;act={};sheet.innerHTML='<button class="x" data-a="close" aria-label="Cerrar">✕</button>'+html;sheet.classList.add('open');sheet.scrollTop=0;hideSay();if(['juegos','mis','his'].includes(k))foldSheet()}
+/* menús en pestañas: cada apartado es un título que se despliega al tocarlo (uno abierto a la vez) */
+function foldSheet(){const hs=[...sheet.querySelectorAll(':scope > h3.jg, :scope > h3[style^="margin:1"]')];
+ hs.forEach(h=>{const d=document.createElement('details');d.className='sec';const sm=document.createElement('summary');sm.innerHTML=h.innerHTML;d.appendChild(sm);const box=document.createElement('div');box.className='secIn';d.appendChild(box);
+  let n=h.nextSibling;while(n&&!hs.includes(n)&&!(n.classList&&n.classList.contains('nofold'))){const nx=n.nextSibling;box.appendChild(n);n=nx}
+  const c=box.querySelectorAll(':scope > .mlist > button, :scope > .card').length;if(c){const k=document.createElement('span');k.className='secN';k.textContent=c;sm.appendChild(k)}
+  h.replaceWith(d);d.addEventListener('toggle',()=>{if(d.open){sheet.querySelectorAll(':scope > details.sec[open]').forEach(o=>{if(o!==d)o.open=false});setTimeout(()=>d.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}})})}
 function closeSheet(){if(mode!=='orb'){if(!(LM.on&&listening))stopMic();mode=''}sheet.classList.remove('open');kind='';dTarget=dLive=null;stopAudio()}
 const whoRow=t=>`<p class="lbl">${t}</p><div class="who">${[0,1].map(i=>`<button data-who="${i}" class="${S.who===i?'on':''}">${esc(nm(i))}</button>`).join('')}</div>`;
 
@@ -909,7 +924,7 @@ const BETS={
 let ar=null;
 function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' class="hot"':''}><b>${ic}</b><span>${t}<small>${d}</small></span></button>`;
  const predOn=S.pred&&S.pred.nid===S.cur;
- openSheet('juegos',`<h2>🎮 Minijuegos</h2><p class="sub">El que pierde, calada. En el móvil cada uno usa su mitad de la pantalla; en el ordenador, <b>A</b> es ${esc(nm(0))} y <b>L</b> es ${esc(nm(1))}.</p>
+ openSheet('juegos',`<h2>🎮 Minijuegos</h2><p class="sub">El que pierde, calada. En el móvil cada uno usa su mitad de la pantalla; en el ordenador, <b>A</b> es ${esc(nm(0))} y <b>L</b> es ${esc(nm(1))}.</p><div id="jRes" class="quote" style="font-size:18px;margin:8px 0 0"></div>
  <h3 class="jg">🤜🤛 Duelos <small>uno contra uno, a reflejos o a suerte</small></h3><div class="mlist">${MANO.map(m=>row('m_'+m.k,m.t.split(' ')[0],m.t.slice(m.t.indexOf(' ')+1),m.d)).join('')}
   ${row('x_due10','⏱️','Duelo de los 10 segundos','Cada uno para el reloj a ciegas cuando crea que han pasado 10 s. Gana el que más se acerque.')}${row('x_mirada','👀','Duelo de miradas','Sin pantalla: mirada fija, el primero que se ríe pierde.')}</div>
  <h3 class="jg">🎰 Apuestas <small>no jugáis vosotros: apostáis y miráis</small></h3><div class="mlist">
@@ -925,7 +940,7 @@ function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' c
   ${row('v_teo','🗣️','Teléfono roto con la IA','Decid una frase y la IA la va destrozando.')}
   ${row('v_tel','📞','Teléfono escacharrado','Adivinad el refrán original a partir de lo que queda.')}
   ${row('v_lento','🐢','Habla lento','Retos de hablar a cámara lenta.')}</div>
- <div id="jRes" class="quote" style="font-size:18px;margin-top:12px"></div>`);
+`);
  const back=()=>juegosSheet();
  sheet.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const k=b.dataset.j,[t,id]=[k.slice(0,1),k.slice(2)];
   if(t==='m'){closeSheet();arBack=back;MANO.find(m=>m.k===id).f()}
