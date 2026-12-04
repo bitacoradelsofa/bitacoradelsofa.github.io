@@ -161,6 +161,9 @@ body.tele .hint{display:none}
  .backB{position:absolute;top:14px;left:14px;z-index:6;background:#0d0a0fcc;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:8px 14px;font-size:15px;min-height:40px}
  #gm .backB.gb{position:fixed}
  .nowTag{font-size:12px;background:#ff8a3d33;color:#ffb27a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+ .sheet .sBack{position:sticky;top:0;float:left;z-index:3;background:#0d0a0fcc;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:7px 13px;font-size:14px;min-height:36px;margin:0 0 6px}
+ .sheet .sBack+h2{clear:left}
+ #storyBar .sbB{background:#0007;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:8px 14px;margin-right:8px}
  details.sec{border:1px solid #ffffff1a;border-radius:16px;background:#ffffff08;margin:10px 0;overflow:hidden}
  details.sec>summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
  details.sec>summary::-webkit-details-marker{display:none}
@@ -350,7 +353,7 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 <div class="hint" id="hint">toca la pantalla para esconder o sacar los botones</div>
 <div class="say" id="say" aria-live="polite"></div>
 <div id="choices"></div>
-<div id="storyBar"><button id="storyX" aria-label="Salir de la historia">✕ Salir de la historia</button></div>
+<div id="storyBar"><button id="storyB" class="sbB">↩️ Historias</button><button id="storyX" aria-label="Salir de la historia">✕ Salir de la historia</button></div>
 <div class="scene" id="scene"></div>
 <div class="ui" id="ui">
  <div class="top">
@@ -411,7 +414,7 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 </div>
 <section class="sheet" id="sheet" aria-live="polite"></section>
 <div id="spiral"><canvas id="spc"></canvas><p id="spTxt"></p><button id="spX" aria-label="Cerrar">✕</button><button id="spB" class="backB">↩️ Menú</button></div>
-<div class="calm" id="calm"><div class="breath"></div><p>Inspira mientras crece… suelta despacio mientras baja.</p><p style="font-size:17px;color:#9cc">Bebe un poco de agua y come algo. Esto es temporal y se pasa solo. Estás en casa, con tu colega.</p><button class="big ghost" id="calmX" style="max-width:320px">Ya estoy mejor</button></div>
+<div class="calm" id="calm"><div class="breath"></div><p>Inspira mientras crece… suelta despacio mientras baja.</p><p style="font-size:17px;color:#9cc">Bebe un poco de agua y come algo. Esto es temporal y se pasa solo. Estás en casa, con tu colega.</p><button class="big ghost" id="calmX" style="max-width:320px">Ya estoy mejor</button><button class="backB" id="calmB">↩️ Menú</button></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 {
@@ -609,7 +612,16 @@ $('#vz').addEventListener('click',()=>{S.vz=!S.vz;save();setVz()});
 
 /* ---------- hojas ---------- */
 const sheet=$('#sheet');let kind='',act={};
-function openSheet(k,html){kind=k;act={};sheet.innerHTML='<button class="x" data-a="close" aria-label="Cerrar">✕</button>'+html;sheet.classList.add('open');sheet.scrollTop=0;hideSay();if(['juegos','mis','his'].includes(k))foldSheet()}
+/* ↩️ volver: cada menú sabe de dónde venía (otro menú o el panel de Actividades) */
+const MENUS={juegos:()=>juegosSheet(),mis:()=>misSheet(),his:()=>storySheet(),musica:()=>musicSheet(),cuerpo:()=>bodySheet(),medir:()=>meterSheet(),replay:()=>replay(S.cur||'all'),pred:()=>predSheet()};
+const TOP={juegos:1,mis:1,his:1,musica:1,cuerpo:1,medir:1,replay:1};
+let sheetBack=null,lastMenu=null;
+function openActs(){const p=$('#pAct');if(p&&!p.classList.contains('on'))$('#bAct').click()}
+function goBack(to){if(to==='acts'){closeSheet();openActs()}else if(to&&MENUS[to])MENUS[to]();else{closeSheet();openActs()}}
+function openSheet(k,html){const prev=sheet.classList.contains('open')?kind:'';
+ if(k!==prev)sheetBack=(prev&&MENUS[prev]&&prev!==k)?prev:(TOP[k]?'acts':(lastMenu&&lastMenu!==k?lastMenu:'acts'));
+ if(TOP[k])lastMenu=k;
+ kind=k;act={};sheet.innerHTML='<button class="x" data-a="close" aria-label="Cerrar">✕</button><button class="sBack" data-a="sback">↩️ '+(sheetBack==='acts'?'Actividades':({juegos:'Minijuegos',mis:'Laboratorio',his:'Historias',musica:'Música',cuerpo:'Cuerpo',medir:'Medidores',replay:'La noche',pred:'Predicción'}[sheetBack]||'Menú'))+'</button>'+html;sheet.classList.add('open');sheet.scrollTop=0;hideSay();if(['juegos','mis','his'].includes(k))foldSheet()}
 /* menús en pestañas: cada apartado es un título que se despliega al tocarlo (uno abierto a la vez) */
 function foldSheet(){const hs=[...sheet.querySelectorAll(':scope > h3.jg, :scope > h3[style^="margin:1"]')];
  hs.forEach(h=>{const d=document.createElement('details');d.className='sec';const sm=document.createElement('summary');sm.innerHTML=h.innerHTML;d.appendChild(sm);const box=document.createElement('div');box.className='secIn';d.appendChild(box);
@@ -824,7 +836,7 @@ function borrado(){const g=stage('#a9a9a9');const t0=performance.now(),cols=['#e
 function nubes(){const el=$('#spiral');stage('#000');const v=document.createElement('video');v.id='spv';v.src='media/nubes.mp4';v.muted=true;v.loop=true;v.playsInline=true;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';el.insertBefore(v,el.firstChild);const slow=()=>{try{v.defaultPlaybackRate=.4;v.playbackRate=.4}catch(e){}};slow();v.addEventListener('loadedmetadata',slow);v.addEventListener('play',slow);v.play().catch(()=>{});
  narrate('nubes_1');const t0=Date.now();const tick=()=>{if(!spOn)return;const left=40-Math.floor((Date.now()-t0)/1000);if(left>0){stageTxt('Elegid una forma en silencio… '+left,'#fff');setTimeout(tick,500)}else{stageTxt('¿Qué habéis visto? ☁️','#fff');narrate('nubes_2',()=>{if(spOn){closeSpiral();voiceSheet('answer','☁️ ¿Qué has visto?','Por turnos: elige quién habla y contad la forma que habéis visto.','¿Qué habéis visto en las nubes?')}})}};tick()}
 function closeSpiral(){spOn=false;$('#spiral').classList.remove('on');const v=$('#spv');if(v){v.pause();try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}v.remove()}fotoRx=null;['#fotoUI','#fotoPick'].forEach(q=>{const e=$(q);if(e)e.remove()})}
-$('#spX').addEventListener('click',closeSpiral);$('#spB').addEventListener('click',()=>{closeSpiral();try{stopAudio()}catch(e){}misSheet()});
+$('#spX').addEventListener('click',closeSpiral);$('#spB').addEventListener('click',()=>{closeSpiral();try{stopAudio()}catch(e){}goBack(lastMenu||'mis')});
 
 /* ---------- historias inmersivas ---------- */
 const STORIES={
@@ -903,6 +915,7 @@ function endStory(done){if(!story)return;if(done)add({type:'story',k:story.k,pat
  document.body.classList.remove('story');const t=STORIES[story.k].t,sv=STORIES[story.k].v;story=null;hud(false);vid.classList.remove('shake','jazz');ambPend=false;if(sv)setMedia(S.amb);$('#scene').textContent=SCENE[S.amb]||'';$('#choices').classList.remove('on');$('#ui').classList.remove('hide');$('#vig').classList.remove('deep');
  if(done){ctxQ='Después de la historia «'+t+'», ¿qué habéis sentido?';showSay('Toca la brasa y contadme qué habéis sentido 🔥')}else hideSay()}
 $('#storyX').addEventListener('click',()=>{if(narA)try{narA.pause()}catch(err){}narrating=false;if(amb)fadeTo(amb,ambLevel(),800);endStory(false)});
+$('#storyB').addEventListener('click',()=>{if(narA)try{narA.pause()}catch(err){}narrating=false;if(amb)fadeTo(amb,ambLevel(),800);endStory(false);storySheet()});
 $('#choices').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!b.dataset.to){if(narA)try{narA.pause()}catch(err){}narrating=false;if(amb)fadeTo(amb,ambLevel(),800);endStory(false);return}storyNode(b.dataset.to)});
 
 
@@ -1546,7 +1559,7 @@ function saveNames(){const a=$('#n0').value.trim(),b=$('#n1').value.trim();S.nam
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');
  if(!b){const svg=e.target.closest('#bsvg');if(svg){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());pend={x:Math.round(q.x),y:Math.round(q.y)};drawBody()}return}
  if(b.dataset.who!=null){S.who=+b.dataset.who;save();drawPill();sheet.querySelectorAll('[data-who]').forEach(x=>x.classList.toggle('on',+x.dataset.who===S.who));act.pickWho&&act.pickWho();return}
- const a=b.dataset.a;if(a==='close')return closeSheet();if(a==='mic'){listening?stopMic():startMic();return}
+ const a=b.dataset.a;if(a==='close')return closeSheet();if(a==='sback')return goBack(sheetBack);if(a==='mic'){listening?stopMic():startMic();return}
  if(act[a])act[a](b)});
 const opens={juegos:()=>juegosSheet(),duelos:()=>juegosSheet(),pinta:paintOpen,musica:musicSheet,apuestas:betSheet,cuerpo:bodySheet,medir:meterSheet,misiones:misSheet,historias:storySheet,replay:()=>replay(S.cur||'all')};
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{wake();opens[b.dataset.open]()}));
@@ -1645,8 +1658,8 @@ function galaAwards(d,g){const A=[],w=d.words;
  else if(out.length)out[out.length-1].gran=true;return out}
 const gl={k:null,i:0,sl:[],auto:true,t:null,busy:false};
 async function openGala(k,regen){const d=nightData(k);if(!d.nt)return;S.galas=S.galas||{};if(regen){delete S.galas[k];save()}let G=S.galas[k];
- let el=$('#gala');if(!el){el=document.createElement('div');el.id='gala';el.innerHTML='<button class="gx" aria-label="Cerrar">✕</button><button class="gall" aria-label="Toda la noche">📚 Toda la noche</button><div class="gst"></div><div class="gnav"><button class="gp" aria-label="Anterior">‹</button><div class="gdots"></div><button class="gau" aria-label="Pasar solo">⏯</button><button class="gn" aria-label="Siguiente">›</button></div><div class="gext"></div>';document.body.appendChild(el);
-  el.querySelector('.gx').onclick=closeGala;el.querySelector('.gp').onclick=()=>galaGo(gl.i-1);el.querySelector('.gn').onclick=()=>galaGo(gl.i+1);el.querySelector('.gall').onclick=()=>galaExtras('premios');el.querySelector('.gau').onclick=()=>{gl.auto=!gl.auto;el.querySelector('.gau').classList.toggle('off',!gl.auto);toast(gl.auto?'▶️ Pasa sola':'⏸️ Pasas tú')};
+ let el=$('#gala');if(!el){el=document.createElement('div');el.id='gala';el.innerHTML='<button class="gx" aria-label="Cerrar">✕</button><button class="backB gb2">↩️ La noche</button><button class="gall" aria-label="Toda la noche">📚 Toda la noche</button><div class="gst"></div><div class="gnav"><button class="gp" aria-label="Anterior">‹</button><div class="gdots"></div><button class="gau" aria-label="Pasar solo">⏯</button><button class="gn" aria-label="Siguiente">›</button></div><div class="gext"></div>';document.body.appendChild(el);
+  el.querySelector('.gx').onclick=closeGala;el.querySelector('.gb2').onclick=()=>{closeGala();replay(k)};el.querySelector('.gp').onclick=()=>galaGo(gl.i-1);el.querySelector('.gn').onclick=()=>galaGo(gl.i+1);el.querySelector('.gall').onclick=()=>galaExtras('premios');el.querySelector('.gau').onclick=()=>{gl.auto=!gl.auto;el.querySelector('.gau').classList.toggle('off',!gl.auto);toast(gl.auto?'▶️ Pasa sola':'⏸️ Pasas tú')};
   el.querySelector('.gst').addEventListener('click',e=>{if(e.target.closest('button'))return;galaGo(gl.i+1)});
   document.addEventListener('keydown',e=>{if(!$('#gala.on'))return;if(el.classList.contains('ext')){if(e.key==='Escape')galaExtras(null);return}if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();galaGo(gl.i+1)}else if(e.key==='ArrowLeft')galaGo(gl.i-1);else if(e.key==='Escape')closeGala()})}
  el.classList.add('on');el.classList.remove('ext');gl.k=k;gl.i=0;
@@ -1937,7 +1950,7 @@ let mu=null;
 function musicSheet(){openSheet('musica',`<h2>🎶 Viajes de música</h2><p class="sub">Elegid un sitio. Se apaga todo, suena la canción y la pantalla se mueve muy despacio. Al final os pregunto a dónde os ha llevado.</p><p class="sub" style="margin-top:12px">Fondo de pantalla:</p><div class="mvis">${Object.entries(MVIS).map(([k,v])=>`<button class="chip ${(S.mvis||'manchas')===k?'on':''}" data-mv="${k}">${v.t}</button>`).join('')}</div><div class="mlist">${MUS.map((m,i)=>`<button data-mi="${i}"><b>${m.e}</b><span>${m.t}<small>${m.d}</small></span></button>`).join('')}<button data-mi="r"><b>🎲</b><span>Sorpréndeme<small>Una al azar</small></span></button></div>`);
  sheet.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{S.mvis=b.dataset.mv;save();sheet.querySelectorAll('[data-mv]').forEach(x=>x.classList.toggle('on',x===b));toast(MVIS[S.mvis].d)});
  sheet.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{const i=b.dataset.mi==='r'?Math.floor(Math.random()*MUS.length):+b.dataset.mi;closeSheet();musicPlay(i)})}
-function musicPlay(i){const m=MUS[i];musicStop(true);let el=$('#mus');if(!el){el=document.createElement('div');el.id='mus';el.innerHTML='<canvas></canvas><div class="mt"></div><button class="mx">✕ Salir</button>';document.body.appendChild(el);el.querySelector('.mx').onclick=()=>musicStop()}
+function musicPlay(i){const m=MUS[i];musicStop(true);let el=$('#mus');if(!el){el=document.createElement('div');el.id='mus';el.innerHTML='<canvas></canvas><div class="mt"></div><button class="mx">✕ Salir</button><button class="backB mb2">↩️ Música</button>';document.body.appendChild(el);el.querySelector('.mx').onclick=()=>musicStop();el.querySelector('.mb2').onclick=()=>{musicStop();musicSheet()}}
  el.querySelector('.mt').textContent=m.e+' '+m.t;el.querySelector('.mt').style.opacity=1;setTimeout(()=>{if(mu)el.querySelector('.mt').style.opacity=.35},9000);
  const a=new Audio('media/m/'+m.k+'.mp3');a.volume=0;mu={m,a,t0:performance.now(),dead:false,lvl:0};
  if(amb)fadeTo(amb,0,2500);a.play().then(()=>fadeTo(a,S.snd===false?0:.9,3000)).catch(()=>{});
@@ -1995,12 +2008,12 @@ const PIDEAS=['un pulpo tocando el saxo en un club de jazz','una vaca astronauta
 function pLoad(){try{return JSON.parse(localStorage.getItem(PK)||'[]')}catch(e){return[]}}
 function pSave(a){for(let n=a.length;n>0;n--){try{localStorage.setItem(PK,JSON.stringify(a.slice(-n)));return}catch(e){}}}
 const PEDIT=/^\s*(y\s+)?(ponle|ponles|pon|añádele|añade|añádeles|quítale|quita|quítales|cambia|cámbiale|cambiale|haz que|hazlo|hazle|hazla|que (sea|tenga|esté|lleve|salga)|ahora|más|mas|menos|dale|en vez de|mejor|píntale|pintale|agrégale|agrega|vístelo|vístela|súbele|bájale)\b/i;
-function paintOpen(){closeSheet();let el=$('#pnt');if(!el){el=document.createElement('div');el.id='pnt';el.innerHTML=`<div class="pt-top"><b>🎨 Pinta con la voz</b><button class="pt-x" data-p="close">✕</button></div>
+function paintOpen(){closeSheet();let el=$('#pnt');if(!el){el=document.createElement('div');el.id='pnt';el.innerHTML=`<div class="pt-top"><button class="backB pt-b" data-p="back" style="position:static">↩️ Actividades</button><b>🎨 Pinta con la voz</b><button class="pt-x" data-p="close">✕</button></div>
  <div class="pt-stage"><div class="pt-frame"><div class="pt-canvas"><div class="pt-empty"><span>🖌️</span><p>Decid en voz alta qué queréis que pinte.<br><small>Cuanto más absurdo, mejor.</small></p></div></div></div><div class="pt-plaque"></div></div>
  <div class="pt-bar"><button class="pt-mic" data-p="mic">🎙️ Dime qué pinto</button><button data-p="idea">🎲 Idea</button><button data-p="again" hidden>🔁 Otra versión</button><button data-p="gal">🖼️ Galería</button></div>
  <div class="pt-gal"><div class="pt-gtop"><b>🖼️ Galería</b><button data-p="galx">✕</button></div><div class="pt-grid"></div></div>`;document.body.appendChild(el);
  el.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p;
-  if(a==='close')paintClose();else if(a==='mic')paintMic();else if(a==='idea'){paintDo(pick(PIDEAS),true)}else if(a==='again'&&pt.cur)paintDo(pt.cur.text,false,true);
+  if(a==='close')paintClose();else if(a==='back'){paintClose();openActs()}else if(a==='mic')paintMic();else if(a==='idea'){paintDo(pick(PIDEAS),true)}else if(a==='again'&&pt.cur)paintDo(pt.cur.text,false,true);
   else if(a==='gal')paintGal();else if(a==='galx')el.classList.remove('gal');else if(a==='pick'){const p=pLoad().find(x=>x.id===b.dataset.id);if(p){el.classList.remove('gal');paintShow(p)}}})}
  pt.open=true;el.classList.add('on');clearInterval(pt.hintT);pt.hintT=setInterval(paintHint,400);paintHint();narrate('p_hola')}
 function paintHint(){const b=$('#pnt .pt-mic');if(!b)return;const sec=pt.t0?Math.round((Date.now()-pt.t0)/1000):0;
@@ -2183,7 +2196,7 @@ const TRIPS={v_nieve:{t:'❄️ La cabaña en la nieve',d:'Pisadas en nieve nuev
  d_faro:{t:'🗼 El faro',d:'Una cama grande en lo alto de un faro. La luz pasa… y se va.'},
  d_barberia:{t:'💈 La barbería de medianoche (ASMR)',d:'Mejor con cascos. Un barbero os corta el pelo en susurros: tijeras junto a la oreja, agua tibia, maquinilla que da la vuelta a la cabeza…'}};
 let tr=null;
-function tripPlay(k){const T=TRIPS[k];if(!T)return;tripStop(true);let el=$('#trip');if(!el){el=document.createElement('div');el.id='trip';el.innerHTML='<div class="tglow"></div><div class="ttxt"></div><button class="tx">✕</button>';document.body.appendChild(el);el.querySelector('.tx').onclick=e=>{e.stopPropagation();tripStop()};el.addEventListener('click',()=>{if(el.classList.contains('slept'))tripWake()})}
+function tripPlay(k){const T=TRIPS[k];if(!T)return;tripStop(true);let el=$('#trip');if(!el){el=document.createElement('div');el.id='trip';el.innerHTML='<div class="tglow"></div><div class="ttxt"></div><button class="tx">✕</button><button class="backB tb2">↩️ Historias</button>';document.body.appendChild(el);el.querySelector('.tx').onclick=e=>{e.stopPropagation();tripStop()};el.querySelector('.tb2').onclick=e=>{e.stopPropagation();tripStop();storySheet()};el.addEventListener('click',()=>{if(el.classList.contains('slept'))tripWake()})}
  const sleep=k[0]==='d';el.className='on'+(sleep?' sleep':'');el.querySelector('.ttxt').textContent=sleep?'🌙 '+T.t.replace(/^\S+\s/,''):'Cerrad los ojos…';
  const a=new Audio('media/v/'+k+'.mp3');a.volume=S.snd===false?0:1;tr={k,a,sleep};if(amb)fadeTo(amb,0,3000);try{vid.pause()}catch(e){}
  a.play().catch(()=>{});add({type:'trip',k});a.onended=()=>tripEnd()}
@@ -2967,7 +2980,7 @@ window.CLIPW_V='fde2b83c44b953';
 /* ---------- calma ---------- */
 function calm(on){$('#calm').classList.toggle('on',on);if(on)narrate('calma');if(room)try{room.emit('calm',{on})}catch(e){}}
 $('#calmBtn').addEventListener('click',()=>{closeSheet();calm(true)});
-$('#calmX').addEventListener('click',()=>calm(false));
+$('#calmX').addEventListener('click',()=>calm(false));$('#calmB').addEventListener('click',()=>{calm(false);const m=$('#bMenu');if(m)m.click()});
 
 /* ---------- modo tele ---------- */
 let idleT;
