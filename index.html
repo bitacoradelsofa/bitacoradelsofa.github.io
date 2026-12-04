@@ -1011,7 +1011,7 @@ function betStart(k){const B=BETS[k];if(!B)return;if(B.box)return boxStart(k);if
    scene(t);const w=P.findIndex(p=>p.x>=xf);if(w>=0&&!done){done=true;say2('🏁 ¡'+P[w].n+'!');if(B.radio){rdT=0;radio('¡Y gana '+P[w].n+'!')}const bb=$('#arBot');if(bb)bb.innerHTML='';if(st.crowd)fadeTo(st.crowd,0,2500);setTimeout(()=>{if(!st.dead){if(B.ronda)rondaResult(k,B,P,w,st);else betResult(k,B.r,w,st.sel)}},1200);return}
    requestAnimationFrame(step)};requestAnimationFrame(step)};
  clip('b_hagan');
- pickBets(B.r,sel=>{st.sel=sel;let c=3;const cd=()=>{if(st.dead)return;if(c>0){say2(c+'…');sfx('bell1',.25);c--;setTimeout(cd,800)}else{say2('¡Ya!');clip('b_salen');if(B.radio)setTimeout(()=>radio('¡Y salen! '+B.r.slice(0,3).join(', ')+'…'),1500);st.crowd=sfx(B.crowd||'stadium',.35);if(st.crowd)st.crowd.loop=true;if(B.ronda)rondaSabotage(st,P,B);loop(performance.now())}};cd()},B.ronda?'¿Por quién apostáis?<small class="odd">Si gana el vuestro, el otro fuma según la cuota: hasta ×3 → 1 💨 · de ×3 a ×6 → 2 💨 · ×6 o más → 3 💨. Si fallan los dos, las caladas del ganador para cada uno.</small>':undefined,B.ronda?rondaLabels(B):undefined)}
+ pickBets(B.r,sel=>{st.sel=sel;let c=3;const cd=()=>{if(st.dead)return;if(c>0){say2(c+'…');sfx('bell1',.25);c--;setTimeout(cd,800)}else{say2('¡Ya!');clip('b_salen');if(B.radio)setTimeout(()=>radio('¡Y salen! '+B.r.slice(0,3).join(', ')+'…'),1500);st.crowd=sfx(B.crowd||'stadium',.35);if(st.crowd)st.crowd.loop=true;if(B.ronda)rondaSabotage(st,P,B);loop(performance.now())}};cd()},B.ronda?'¿Por quién apostáis?<small class="odd">Es un cara a cara: gana el que tenga su corredor <b>más adelante</b>, aunque no gane la carrera. Cada uno puede sabotear una vez al del otro 💣. El que pierde fuma según la cuota del que le ha ganado: hasta ×3 → 1 💨 · de ×3 a ×6 → 2 💨 · ×6 o más → 3 💨. Si vais con el mismo: si gana, nadie fuma; si no, los dos.</small>':undefined,B.ronda?rondaLabels(B):undefined)}
 
 function boxStart(k){const B=BETS[k];const g=arenaOpen(),W=innerWidth,H=innerHeight;const st={dead:false};ar=st;if(amb)fadeTo(amb,.12,800);
  const F=[{n:B.r[0],c:'#e0403a',hp:100,x:W*.44,hit:0,punch:0,dodge:0},{n:B.r[1],c:'#3a7be0',hp:100,x:W*.56,hit:0,punch:0,dodge:0}];
@@ -1131,24 +1131,28 @@ function rondaStart(){const K=Object.keys(RONDA).filter(k=>k!==rondaLast);const 
   if(x<1){requestAnimationFrame(roll);return}
   m.querySelector('.rSlot').classList.add('landed');{const r=m.querySelector('.reel');if(r)r.outerHTML='<h3 class="rLand">'+esc(RONDA[k].t)+'</h3>'}m.querySelector('.rDesc').textContent=RONDA[k].d;sfx('bell1',.6);radio(RONDA[k].intro);setTimeout(()=>{if(!st.dead)betStart('r_'+k)},2800)};
  requestAnimationFrame(roll)}
-function rondaSabotage(st,P,B){const bot=$('#arBot');if(!bot)return;st.sab=[false,false];
- const draw=()=>{bot.innerHTML=`<div class="arSwap">${[0,1].map(p=>st.sab[p]?`<span class="fine">💣 ${esc(nm(p))} ya ha saboteado</span>`:`<button data-p="${p}" data-sab="${p}">💣 ${esc(nm(p))}: ¡sabotaje!</button>`).join('')}</div>`;
+function rondaSabotage(st,P,B){const bot=$('#arBot');if(!bot)return;st.sab=[false,false];if(st.sel[0]===st.sel[1]){bot.innerHTML='<div class="arSwap"><span class="fine">Vais con el mismo: aquí no hay sabotaje, solo rezar 🙏</span></div>';return}
+ const draw=()=>{bot.innerHTML=`<div class="arSwap">${[0,1].map(p=>st.sab[p]?`<span class="fine">💣 ${esc(nm(p))} ya ha saboteado</span>`:`<button data-p="${p}" data-sab="${p}">💣 ${esc(nm(p))}: ¡sabotea a ${esc(P[st.sel[1-p]].n)}!</button>`).join('')}</div>`;
   bot.querySelectorAll('[data-sab]').forEach(b=>b.onclick=()=>{const p=+b.dataset.sab;if(st.sab[p]||st.done)return;const mine=st.sel[p];let t=st.sel[1-p];
    if(t===mine){const o=P.map((q,i)=>i).filter(i=>i!==mine).sort((a,b)=>P[b].x-P[a].x);t=o[0]}
    st.sab[p]=true;P[t].stop=1900;P[t].boost=0;P[t].x=Math.max(P[t].x0,P[t].x-(P[t].xf-P[t].x0)*.05);const line=pick(B.sab).replace('{p}',nm(p)).replace('{n}',P[t].n);say2('💣 '+line);rdT=0;radio(line);sfx(pick(['punch1','punch2','punch3']),.8);draw()})};draw()}
-function rondaResult(k,B,P,w,st){st.done=true;const sel=st.sel,losers=[0,1].filter(p=>sel[p]!==w),odd=B.odds[w],nc=calTier(odd),dbl=nc>1;
+/* la ronda es un cara a cara: no hace falta ganar la carrera, solo que tu corredor llegue por delante del suyo (por eso el sabotaje sirve) */
+function rondaResult(k,B,P,w,st){st.done=true;const sel=st.sel,same=sel[0]===sel[1];
+ const ahead=same?-1:(P[sel[0]].x>=P[sel[1]].x?0:1),bw=same?(sel[0]===w?w:w):sel[ahead];
+ const losers=same?(sel[0]===w?[]:[0,1]):[1-ahead],odd=B.odds[bw],nc=calTier(odd),dbl=nc>1;
+ const h2h=same?(sel[0]===w?`Los dos ibais con ${esc(B.r[w])} y ha ganado 😇`:`Los dos ibais con ${esc(B.r[sel[0]])}… y no ha ganado`):`🥊 <b>${esc(B.r[sel[ahead]])}</b> (de ${esc(nm(ahead))}) llegó por delante de <b>${esc(B.r[sel[1-ahead]])}</b> (de ${esc(nm(1-ahead))})`;
  const order=P.map((p,i)=>i).sort((a,b)=>P[a].x-P[b].x),lastI=order[0];
  S.betLeg=S.betLeg||{};B.r.forEach((n,i)=>{const kk=legKey(B.ronda,n),l=S.betLeg[kk]||{w:0,r:0};l.r++;if(i===w)l.w++;S.betLeg[kk]=l});save();
  const lw=S.betLeg[legKey(B.ronda,B.r[w])];
  add({type:'bet',g:k,win:B.r[w],sel:sel.map(i=>B.r[i]),losers,dbl:dbl||undefined,n:nc>1?nc:undefined});
  sfx('tadaa',.7);clip('b_gana',()=>{if(losers.length)clip('b_calada')});
  const cal=nc===1?'calada':nc===2?'doble calada':'triple calada';
- const txt=losers.length===0?'Los dos ibais con el ganador. Hoy no fuma nadie… de momento 😇':losers.length===2?`Ninguno acertó: ¡${cal} para los dos! 💨💨`:`${'💨'.repeat(nc)} ${dbl?'<b>¡'+(nc===2?'DOBLE':'TRIPLE')+'!</b> ':''}${cal[0].toUpperCase()+cal.slice(1)} para <b>${esc(nm(losers[0]))}</b>`;
+ const txt=losers.length===0?'Hoy no fuma nadie… de momento 😇':losers.length===2?`¡${cal} para los dos! 💨💨`:`${'💨'.repeat(nc)} ${dbl?'<b>¡'+(nc===2?'DOBLE':'TRIPLE')+'!</b> ':''}${cal[0].toUpperCase()+cal.slice(1)} para <b>${esc(nm(losers[0]))}</b>`;
  const ep=pick(B.ep).replace('{n}',B.r[lastI]);
  const baby=B.baby&&losers.length===1?`<p class="fine">👶 Dentro de 20 años, ${esc(B.r[w])} se llamará <b>${esc(nm(losers[0]))}</b>. Ahí lo dejo.</p>`:'';
  const leg=lw&&lw.w>1?`<p class="fine">🏆 ${esc(B.r[w])} ya lleva ${lw.w} victorias. Una leyenda.</p>`:'';
  setTimeout(()=>{rdT=0;radio(ep)},1800);
- $('#arMid').innerHTML=`<div class="arCard"><h3>🏆 ${esc(B.r[w])}</h3><p class="fine">Pagaba ×${odd} → ${nc} ${nc>1?'caladas':'calada'}${nc===3?' · ¡era el paquete!':''}</p>${leg}<p style="font-size:22px;margin:12px 0">${txt}</p>${baby}<p class="rEp">🪦 ${esc(ep)}</p><div class="two"><button class="big" id="arAgain">🎰 Otra ronda</button><button class="big ghost" id="arOut">↩️ Minijuegos</button></div></div>`;
+ $('#arMid').innerHTML=`<div class="arCard"><h3>🏆 ${esc(B.r[w])}</h3><p class="fine">ganó la carrera</p>${leg}<p style="font-size:18px;margin:10px 0 4px">${h2h}</p><p class="fine">${losers.length?'Pagaba ×'+odd+' → '+nc+' '+(nc>1?'caladas':'calada')+(nc===3?' · ¡era el paquete!':''):''}</p><p style="font-size:22px;margin:8px 0 12px">${txt}</p>${baby}<p class="rEp">🪦 ${esc(ep)}</p><div class="two"><button class="big" id="arAgain">🎰 Otra ronda</button><button class="big ghost" id="arOut">↩️ Minijuegos</button></div></div>`;
  $('#arAgain').onclick=()=>rondaStart();$('#arOut').onclick=()=>{arenaClose();juegosSheet()}}
 
 let rdT=0;function radio(t){if(!tts||S.vz===false)return;const n=Date.now();if(n-rdT<2600)return;rdT=n;tts.speak(t).catch(()=>{})}
