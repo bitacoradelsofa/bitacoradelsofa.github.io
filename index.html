@@ -129,7 +129,8 @@ textarea{min-height:100px}
 #spiral canvas{position:absolute;inset:0;width:100%;height:100%}
 #spiral p{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:24px;color:#1a0d05;font-weight:700;margin:0;padding:0 20px;text-shadow:0 0 12px #fff}
 #spiral #spX{position:absolute;top:14px;right:14px;background:#1a0d05;color:#fff;width:48px}
-#spiral #fotoUI button,#spiral #fotoPick{position:static;width:auto;min-width:150px;padding:0 18px;margin:0}#spiral #fotoPick{position:absolute;left:50%;top:60%;transform:translateX(-50%)}
+#spiral .fotoUI{position:absolute;left:0;right:0;top:50%;transform:translateY(-10%);display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 14px;z-index:3}
+#spiral .fotoUI button,#spiral #fotoPick{position:static;width:auto;min-width:170px;padding:8px 18px;margin:0;height:auto;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center}#spiral .fotoUI button small{font-size:12px;font-weight:500;opacity:.75}#spiral #fotoPick{position:absolute;left:50%;top:60%;transform:translateX(-50%)}
 .scene{position:fixed;left:28px;bottom:24px;font-size:20px;color:#ffffff88;display:none;pointer-events:none}
 body.tele .bot .pill{display:none}
 body.tele .bot{background:none}
@@ -159,6 +160,7 @@ body.tele .hint{display:none}
  .rSlot .rLand{color:#ffd76a;font-size:clamp(20px,3vw,32px);margin:12px 0;animation:land .5s}.rDesc{min-height:1.3em}@keyframes land{50%{transform:scale(1.08)}}
  .backB{position:absolute;top:14px;left:14px;z-index:6;background:#0d0a0fcc;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:8px 14px;font-size:15px;min-height:40px}
  #gm .backB.gb{position:fixed}
+ .nowTag{font-size:12px;background:#ff8a3d33;color:#ffb27a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
  details.oldBets{margin-top:14px}details.oldBets summary{cursor:pointer;padding:10px 4px;font-weight:700;opacity:.8}
  .rCard{border:1px solid #f5c542aa!important;background:linear-gradient(135deg,#3a240c,#1c1208)!important}.rCard h3{color:#f5c542}.rSlot h3{font-size:26px;margin:10px 0;filter:blur(1px)}.rSlot h3.land{filter:none;font-size:30px;animation:pop .5s}.rEp{font-style:italic;opacity:.85;margin:6px 0 12px;font-size:15px}
  .arCard{background:#140d0acc;backdrop-filter:blur(6px);border-radius:20px;padding:18px 18px 10px;text-align:center}
@@ -658,28 +660,33 @@ const LAB=[
   {k:'fuegonieve',t:'🔥❄️ Fuego contra nieve',d:'Un rato con la hoguera y otro con la nevada. Decid qué temperatura notáis en cada una.',b:'Poner hoguera',b2:'Poner nevada'}]},
  {g:'📬 Para mañana',it:[
   {k:'capsula',t:'📬 Mensaje a vuestro yo de mañana',d:'Dejad un mensaje dicho en voz alta. Se queda sellado y no se puede leer hasta mañana a partir de las 10.',b:'Grabar mensaje'}]},
- {g:'🎯 Retos',it:[
+ {g:'🔋 Retos para arrancar',sub:'Para el principio de la noche, cuando aún hay energía',ph:'alta',it:[
   {k:'toques',t:'👆 Dedos de fuego',d:'30 segundos dándole al botón lo más rápido posible. Primero uno y luego el otro.',b:'Empezar'},
   {k:'reto',t:'📸 Reto de foto o vídeo',d:'Sale un reto para grabar (teletienda, portada de disco de jazz, documental de animales…). Grabadlo con el móvil y se guarda en la noche.',b:'Sacar reto',b2:'📸🎥 Grabarlo'},
   {k:'imita',t:'🎭 Imitación al azar',d:'Sale a quién (o a qué) tenéis que imitar. El otro puntúa del 1 al 10: menos de 5, calada.',b:'Sacar imitación',pool:'IMITA'},
-  {k:'traba',t:'👅 Trabalenguas',d:'Tres veces seguidas y rápido. Si te trabas, calada. Con la lengua de sofá cuesta más de lo que parece.',b:'Sacar trabalenguas',pool:'TRABA'},
-  {k:'prohib',t:'🚫 La palabra prohibida',d:'Sale una palabra que no podéis decir durante 15 minutos. El primero que la suelte, calada.',b:'Sacar palabra',pool:'PROHIB'},
-  {k:'habla',t:'🗣️ Habla como…',d:'Los próximos 5 minutos habláis con un estilo. El que se salga del personaje, calada.',b:'Sacar estilo',pool:'HABLA'},
-  {k:'risa',t:'😐 Aguanta la risa',d:'Un reto para hacer reír al otro. El primero que se ría, calada.',b:'Sacar reto',pool:'RISA'}]}
+  {k:'traba',t:'👅 Trabalenguas',d:'Tres veces seguidas y rápido. Si te trabas, calada. Ahora que la lengua todavía responde.',b:'Sacar trabalenguas',pool:'TRABA'}]},
+ {g:'🛋️ Retos de sofá',sub:'Para cuando ya estáis tirados: sin levantarse, sin pensar mucho',ph:'baja',it:[
+  {k:'prohib',t:'🚫 La palabra prohibida',d:'Sale una palabra que no podéis decir durante 15 minutos. No hay que hacer nada… solo no cagarla. El primero que la suelte, calada.',b:'Sacar palabra',pool:'PROHIB'},
+  {k:'tararea',t:'🎵 Tararea y adivina',d:'Uno tararea (sin letra) algo del tipo que salga. Si el otro no lo adivina en 3 intentos, calada para el que tarareaba.',b:'Sacar tipo',pool:'TARA'},
+  {k:'debate',t:'🧠 Debate de sofá',d:'Sale una pregunta absurda. Cada uno defiende una respuesta desde el sofá; el primero que se quede sin argumentos, calada.',b:'Sacar pregunta',pool:'DEBATE'},
+  {k:'habla',t:'🤫 Habla como…',d:'Los próximos 5 minutos habláis con un estilo (nada de moverse). El que se salga del personaje, calada.',b:'Sacar estilo',pool:'HABLA'},
+  {k:'risa',t:'😐 Aguanta la risa',d:'Retos tranquilos para hacer reír al otro sin moverse del sitio. El primero que se ría, calada.',b:'Sacar reto',pool:'RISA'}]}
 ];
 const MIS=LAB.flatMap(g=>g.it);
 const POOLS={IMITA:['a un hombre del tiempo anunciando el fin del mundo con una sonrisa','a tu madre cuando encuentra a la primera lo que tú llevabas una hora buscando','a un GPS que se ha perdido y no lo quiere admitir','a un comentarista de golf narrando cómo tu colega abre una bolsa de patatas','a un influencer abriendo un paquete de calcetines','a un camarero con prisa a las 3 de la tarde un domingo','a un abuelo descubriendo TikTok','a una gallina que acaba de poner un huevo y está muy orgullosa','a un robot intentando ligar','a un sumiller catando agua del grifo','a un pirata pidiendo en el autoservicio de un McDonald\'s','a un locutor de radio de madrugada que se está quedando dormido','a un villano de película explicando su plan… para hacerse un bocadillo','a un perro que oye la palabra «paseo»','a un vendedor de teletienda vendiendo el mando de la tele','a un entrenador en el descanso de una final que va 0-5','a un guía de museo describiendo el sofá como una obra de arte','a un youtuber reaccionando a su propia sombra'],
 TRABA:['Tres tristes tigres tragaban trigo en un trigal','El perro de San Roque no tiene rabo porque Ramón Rodríguez se lo ha cortado','Pablito clavó un clavito. ¿Qué clavito clavó Pablito?','Como poco coco como, poco coco compro','Pepe Pecas pica papas con un pico','Erre con erre cigarro, erre con erre barril, rápido ruedan los carros cargados de azúcar del ferrocarril','Si Sansón no sazona su salsa con sal, le sale sosa','Parra tenía una perra, Guerra tenía una parra; la perra de Parra subió a la parra de Guerra','Me han dicho que has dicho un dicho que han dicho que he dicho yo','Cuando cuentes cuentos, cuenta cuántos cuentos cuentas','El cielo está enladrillado, ¿quién lo desenladrillará? El desenladrillador que lo desenladrille buen desenladrillador será','Comí chirimoyas y chirimoyas comí'],
 PROHIB:['tío','bua','biende','en plan','literal','o sea','nah','vale','locurilla','colega','me renta','qué','sí','no','jajaja (reírse en alto también cuenta)','el nombre del otro'],
-HABLA:['como narradores de documental de animales, en voz baja','como en una telenovela: todo es un drama','como piratas','susurrando, como en una biblioteca','como si fuerais vuestros abuelos','en tercera persona («Chaves tiene sed»)','rimando cada frase','como locutores de radio deportiva: todo es un golazo','como villanos de película','como si todo fuera un secreto de Estado','como presentadores de las noticias de las 3'],
-RISA:['Uno pone su peor cara y la mantiene 20 segundos a un palmo del otro','Contad el chiste más malo que sepáis con cara de funeral','Leed en voz alta, muy serios, los ingredientes del snack más cercano como si fuera un discurso de boda','Imitad la risa del otro durante 15 segundos sin reíros vosotros','Decid «patata» con diez emociones distintas: miedo, amor, rabia, tristeza…','Uno le describe al otro, muy serio, cómo se come un plátano «correctamente»','Mirada fija y el primero que parpadee cuenta un recuerdo vergonzoso','Cantad el himno de un país inventado con cara solemne']};
+HABLA:['como narradores de documental de animales, en voz baja y muy despacio','susurrando, como en una biblioteca','como si fuerais dos abuelos en un banco del parque','en tercera persona («Chaves tiene sed»)','como locutores de radio de madrugada, con voz grave','como si todo fuera un secreto de Estado','como si estuvierais en una telenovela, pero sin levantar la voz','sin usar la letra «a»… o al menos intentándolo','como presentadores de las noticias de las 3, muy serios','con frases de tres palabras máximo'],
+TARA:['una canción de dibujos animados','la sintonía de un programa de la tele','un anuncio de la tele de toda la vida','una del verano de hace años','una de reguetón','un himno de fútbol','una de una película','una que suene en las bodas','una de Mario Kart, FIFA o cualquier videojuego','una de jazz o de saxo (difícil)','una de los 80','la música de un móvil o un timbre famoso'],
+DEBATE:['¿Cuántos pollos haría falta para ganar a un caballo?','¿Una pizza es un sándwich abierto?','¿Qué es peor: no volver a comer queso o no volver a escuchar música?','Si los animales hablaran, ¿cuál sería el más borde?','¿Qué superpoder es el más inútil de todos?','¿Un perrito caliente es un bocadillo?','¿Quién ganaría: 100 hombres o un gorila?','¿Qué invento sobra en el mundo?','¿El agua moja?','¿Qué haríais con 3 millones mañana, sin poder contarlo?','Si tuvieras que vivir dentro de un videojuego, ¿cuál y por qué?','¿Cuál es la peor fruta y por qué?'],
+RISA:['Uno pone su peor cara y la mantiene 20 segundos mirando al otro','Contad el chiste más malo que sepáis con cara de funeral','Leed en voz alta, muy serios, los ingredientes del snack más cercano como si fuera un discurso de boda','Imitad la risa del otro durante 15 segundos sin reíros vosotros','Decid «patata» con diez emociones distintas: miedo, amor, rabia, tristeza…','Uno le explica al otro, muy serio, cómo se come un plátano «correctamente»','Mirada fija: el primero que se ría o parpadee pierde','Describid el techo como si fuera un cuadro del Prado, con voz de guía de museo']};
 function misSheet(){
  const done=new Set(S.entries.filter(e=>e.type==='mission'&&tonight(e)).map(e=>e.k));
  openSheet('mis',`<h2>🧪 Laboratorio</h2><p class="sub">Ilusiones, minijuegos y retos. Todo opcional, cuando os apetezca.</p>
- ${LAB.map(g=>`<h3 style="margin:18px 0 4px">${g.g}</h3>`+g.it.map(m=>`<div class="card mis ${done.has(m.k)?'done':''}"><h3>${m.t}${done.has(m.k)?' ✓':''}</h3><p>${m.d}</p><div class="acts">${m.b?`<button class="go" data-a="go" data-k="${m.k}" data-n="1">${m.b}</button>`:''}${m.b2?`<button class="go" data-a="go" data-k="${m.k}" data-n="2">${m.b2}</button>`:''}<button data-a="did" data-k="${m.k}">Hecho ✓</button></div>${m.k==='reloj'?'<p id="clkRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.k==='duelo'?'<p id="dueRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.pool?'<p class="quote" data-out="'+m.k+'" style="font-size:19px;margin-top:8px"></p>':''}${m.k==='reto'?'<p id="retoTxt" class="quote" style="font-size:19px;margin-top:8px"></p>':''}</div>`).join('')).join('')}
- <input type="file" id="fotoIn" accept="image/*" capture="user" hidden><input type="file" id="retoIn" accept="image/*,video/*" hidden>`);
+ ${(()=>{const n=nightOf(S.cur),h=n&&n.t0?(Date.now()-n.t0)/36e5:0,ph=h>=1.5?'baja':'alta',L=LAB.slice(),a=L.findIndex(g=>g.ph==='alta'),b=L.findIndex(g=>g.ph==='baja');if(ph==='baja'&&a>=0&&b>a){const [x]=L.splice(b,1);L.splice(a,0,x)}return L.map(g=>[g,g.ph===ph])})().map(([g,now])=>`<h3 style="margin:18px 0 4px">${g.g}${now?' <small class="nowTag">👉 os pega ahora</small>':''}</h3>${g.sub?`<p class="sub" style="margin:0 0 6px">${g.sub}</p>`:''}`+g.it.map(m=>`<div class="card mis ${done.has(m.k)?'done':''}"><h3>${m.t}${done.has(m.k)?' ✓':''}</h3><p>${m.d}</p><div class="acts">${m.b?`<button class="go" data-a="go" data-k="${m.k}" data-n="1">${m.b}</button>`:''}${m.b2?`<button class="go" data-a="go" data-k="${m.k}" data-n="2">${m.b2}</button>`:''}<button data-a="did" data-k="${m.k}">Hecho ✓</button></div>${m.k==='reloj'?'<p id="clkRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.k==='duelo'?'<p id="dueRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.pool?'<p class="quote" data-out="'+m.k+'" style="font-size:19px;margin-top:8px"></p>':''}${m.k==='reto'?'<p id="retoTxt" class="quote" style="font-size:19px;margin-top:8px"></p>':''}</div>`).join('')).join('')}
+ <input type="file" id="retoIn" accept="image/*,video/*" hidden>`);
  act.did=b=>{add({type:'mission',who:S.who,k:b.dataset.k});closeSheet();ctxQ='¿Qué tal «'+MIS.find(m=>m.k===b.dataset.k).t+'»?';showSay('¿Qué tal ha ido? Toca la brasa y cuéntamelo 🔥')};
- act.go=b=>{const k=b.dataset.k,n=b.dataset.n;const it=MIS.find(x=>x.k===k);if(it&&it.pool){const o=sheet.querySelector('[data-out="'+k+'"]');const t=pick(POOLS[it.pool]);if(o)o.textContent=it.pool==='PROHIB'?'🚫 Prohibido decir: «'+t+'» durante 15 minutos':it.pool==='HABLA'?'🗣️ Hablad '+t:it.pool==='IMITA'?'🎭 Imita '+t:'“'+t+'”';sfx('bell1',.3);return}
+ act.go=b=>{const k=b.dataset.k,n=b.dataset.n;const it=MIS.find(x=>x.k===k);if(it&&it.pool){const o=sheet.querySelector('[data-out="'+k+'"]');const t=pick(POOLS[it.pool]);if(o)o.textContent=it.pool==='PROHIB'?'🚫 Prohibido decir: «'+t+'» durante 15 minutos':it.pool==='HABLA'?'🤫 Hablad '+t:it.pool==='IMITA'?'🎭 Imita '+t:it.pool==='TARA'?'🎵 Tararea '+t:'“'+t+'”';sfx('bell1',.3);return}
   if(k==='teo')teoOpen();else if(k==='tel')telOpen();else if(k==='lento')lentoOpen();
   else if(k==='espiral'){closeSheet();spiral()}
   else if(k==='foto'){closeSheet();fotoCam()}
@@ -749,21 +756,37 @@ function spiral(){const g=stage('#f3ece2');spEnd=performance.now()+30000;
   else{g.fillStyle='#f3ece2';g.fillRect(0,0,W,H);stageTxt('¡Ahora mira la cara de tu colega! 👀');endStage('¿Qué le ha pasado a la cara de tu colega?','¿Qué le ha pasado a su cara? Toca la brasa 😂')}};
  requestAnimationFrame(loop)}
 /* foto con la cámara del propio aparato (si no hay cámara o no da permiso: elegir una foto) */
-async function fotoCam(){const el=$('#spiral');stage('#000');stageTxt('Abriendo la cámara… 📷','#fff');let ms=null;
- const pickFile=()=>{closeSpiral();const i=$('#fotoIn')||Object.assign(document.createElement('input'),{type:'file',accept:'image/*',id:'fotoIn',hidden:true});if(!i.isConnected)document.body.appendChild(i);i.value='';i.onchange=()=>{const f=i.files&&i.files[0];if(f)fotoColor(f)};i.click()};
+function fotoCam(){stage('#000');const el=$('#spiral');
+ const ph=typeof phones!=='undefined'&&phones.some(Boolean);
+ const ui=document.createElement('div');ui.id='fotoUI';ui.className='fotoUI';
+ ui.innerHTML=`${ph?'<button class="big" data-f="movil">📱 Con el móvil<small>cámara o galería del móvil</small></button>':''}<button class="big ${ph?'ghost':''}" data-f="cam">💻 Cámara del ordenador</button><button class="big ghost" data-f="gal">🖼️ Galería del ordenador</button>`;
+ el.appendChild(ui);stageTxt('¿De dónde sacamos la foto? 📸','#fff');
+ ui.querySelector('[data-f=cam]').onclick=()=>{ui.remove();fotoCamPC()};
+ ui.querySelector('[data-f=gal]').onclick=()=>{ui.remove();fotoPick()};
+ const m=ui.querySelector('[data-f=movil]');if(m)m.onclick=()=>{ui.remove();fotoMovil()}}
+function fotoPick(){closeSpiral();let i=document.getElementById('fotoGal');if(!i){i=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',id:'fotoGal',hidden:true});document.body.appendChild(i)}i.value='';i.onchange=()=>{const f=i.files&&i.files[0];if(f)fotoColor(f)};i.click()}
+/* la foto la hace el móvil (su cámara es mucho mejor) y llega en trocitos por la sala */
+let fotoRx=null;
+function fotoMovil(){const id=Math.random().toString(36).slice(2,8);const parts=[];let n=0,last=Date.now();
+ stageTxt('📱 Mirad el móvil: haced la foto o elegidla de la galería','#fff');rEmit('fotoReq',{id});
+ const cancel=document.createElement('button');cancel.className='big ghost';cancel.id='fotoPick';cancel.textContent='Cancelar';cancel.onclick=()=>{rEmit('fotoReq',{id,cancel:true});fotoRx=null;closeSpiral()};$('#spiral').appendChild(cancel);
+ const wd=setInterval(()=>{if(!spOn||fotoRx!==rx){clearInterval(wd);if(fotoRx===rx){fotoRx=null;rEmit('fotoReq',{id,cancel:true})}return}if(n&&parts.filter(Boolean).length<n&&Date.now()-last>15000){clearInterval(wd);fotoRx=null;stageTxt('La foto no ha llegado entera 😕 Probad otra vez','#fff')}},1000);
+ const rx=d=>{if(!d||d.id!==id||!spOn)return;last=Date.now();if(d.st==='elige'){stageTxt('📱 Eligiendo la foto en el móvil…','#fff');return}n=d.n;parts[d.i]=d.c;const got=parts.filter(Boolean).length;stageTxt('📲 Llegando la foto… '+Math.round(got/n*100)+'%','#fff');
+  if(got===n){clearInterval(wd);fotoRx=null;const b=$('#fotoPick');if(b)b.remove();const im=new Image();im.onload=()=>fotoColor2(im);im.onerror=()=>stageTxt('No he podido abrir esa foto 😕','#fff');im.src=parts.join('')}};
+ fotoRx=rx}
+async function fotoCamPC(){const el=$('#spiral');stageTxt('Abriendo la cámara… 📷','#fff');let ms=null;
  try{ms=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e){ms=null}
  if(!spOn){if(ms)ms.getTracks().forEach(t=>t.stop());return}
- if(!ms){stageTxt('No puedo abrir la cámara 😅 Elegid una foto','#fff');const b=document.createElement('button');b.className='big';b.id='fotoPick';b.textContent='📁 Elegir una foto';b.style.cssText='position:absolute;left:50%;top:60%;transform:translateX(-50%)';b.onclick=pickFile;el.appendChild(b);return}
+ if(!ms){stageTxt('No puedo abrir la cámara 😅 Elegid una foto','#fff');const b=document.createElement('button');b.className='big';b.id='fotoPick';b.textContent='🖼️ Elegir de la galería';b.onclick=fotoPick;el.appendChild(b);return}
  const v=document.createElement('video');v.id='spv';v.muted=true;v.playsInline=true;v.srcObject=ms;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)';el.insertBefore(v,el.firstChild);try{await v.play()}catch(e){}
  const stop=()=>{try{ms.getTracks().forEach(t=>t.stop())}catch(e){}};
- const ui=document.createElement('div');ui.id='fotoUI';ui.style.cssText='position:absolute;left:0;right:0;bottom:22%;display:flex;flex-wrap:wrap;padding:0 12px;gap:12px;justify-content:center;z-index:3';
- ui.innerHTML='<button class="big" id="fotoShot">📸 Hacer la foto</button><button class="big ghost" id="fotoFile">📁 Elegir una</button>';el.appendChild(ui);
+ const ui=document.createElement('div');ui.id='fotoUI';ui.className='fotoUI';
+ ui.innerHTML='<button class="big" id="fotoShot">📸 Hacer la foto</button>';el.appendChild(ui);
  stageTxt('Poneos los dos en la foto 😁','#fff');
- const shoot=()=>{let c=3;ui.style.display='none';const cd=()=>{if(!spOn){stop();return}if(c>0){stageTxt(String(c),'#fff');sfx('bell1',.25);c--;setTimeout(cd,800)}else{
+ $('#fotoShot').onclick=()=>{let c=3;ui.style.display='none';const cd=()=>{if(!spOn){stop();return}if(c>0){stageTxt(String(c),'#fff');sfx('bell1',.25);c--;setTimeout(cd,800)}else{
    const cv=document.createElement('canvas');cv.width=v.videoWidth||1280;cv.height=v.videoHeight||720;const x=cv.getContext('2d');x.translate(cv.width,0);x.scale(-1,1);x.drawImage(v,0,0,cv.width,cv.height);
    stop();v.remove();ui.remove();sfx('carta',.7);fotoColor(cv)}};cd()};
- $('#fotoShot').onclick=shoot;$('#fotoFile').onclick=()=>{stop();pickFile()};
- const watch=setInterval(()=>{if(!spOn){clearInterval(watch);stop();const u=$('#fotoUI');if(u)u.remove()}},500)}
+ const watch=setInterval(()=>{if(!spOn){clearInterval(watch);stop()}},500)}
 function fotoColor(file){if(file instanceof HTMLCanvasElement){const im=new Image();im.onload=()=>fotoColor2(im);im.src=file.toDataURL('image/jpeg',.9);return}fotoColor2(null,file)}
 function fotoColor2(pre,file){const img=pre||new Image();const go=()=>{const g=stage('#808080');const W=innerWidth,H=innerHeight,s=Math.min(W/img.width,H*.8/img.height),w=img.width*s,h=img.height*s,x=(W-w)/2,y=(H-h)/2-H*.04;
   const draw=f=>{g.fillStyle='#808080';g.fillRect(0,0,W,H);g.filter=f;g.drawImage(img,x,y,w,h);g.filter='none';g.fillStyle=f.includes('invert')?'#ff8a3d':'#000';g.beginPath();g.arc(W/2,y+h/2,6,0,7);g.fill()};
@@ -784,7 +807,7 @@ function borrado(){const g=stage('#a9a9a9');const t0=performance.now(),cols=['#e
   if(left>0){stageTxt('Mira el punto negro sin mover los ojos… '+left);requestAnimationFrame(loop)}else{stageTxt('¿Cuántas manchas veías al final? 🫥');endStage('¿Cuántas manchas veías al final?','¿Cuántas manchas quedaban? Contádselo a la brasa 🫥')}};requestAnimationFrame(loop)}
 function nubes(){const el=$('#spiral');stage('#000');const v=document.createElement('video');v.id='spv';v.src='media/nubes.mp4';v.muted=true;v.loop=true;v.playsInline=true;v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';el.insertBefore(v,el.firstChild);const slow=()=>{try{v.defaultPlaybackRate=.4;v.playbackRate=.4}catch(e){}};slow();v.addEventListener('loadedmetadata',slow);v.addEventListener('play',slow);v.play().catch(()=>{});
  narrate('nubes_1');const t0=Date.now();const tick=()=>{if(!spOn)return;const left=40-Math.floor((Date.now()-t0)/1000);if(left>0){stageTxt('Elegid una forma en silencio… '+left,'#fff');setTimeout(tick,500)}else{stageTxt('¿Qué habéis visto? ☁️','#fff');narrate('nubes_2',()=>{if(spOn){closeSpiral();voiceSheet('answer','☁️ ¿Qué has visto?','Por turnos: elige quién habla y contad la forma que habéis visto.','¿Qué habéis visto en las nubes?')}})}};tick()}
-function closeSpiral(){spOn=false;$('#spiral').classList.remove('on');const v=$('#spv');if(v){v.pause();try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}v.remove()}['#fotoUI','#fotoPick'].forEach(q=>{const e=$(q);if(e)e.remove()})}
+function closeSpiral(){spOn=false;$('#spiral').classList.remove('on');const v=$('#spv');if(v){v.pause();try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}v.remove()}fotoRx=null;['#fotoUI','#fotoPick'].forEach(q=>{const e=$(q);if(e)e.remove()})}
 $('#spX').addEventListener('click',closeSpiral);$('#spB').addEventListener('click',()=>{closeSpiral();try{stopAudio()}catch(e){}misSheet()});
 
 /* ---------- historias inmersivas ---------- */
@@ -885,7 +908,7 @@ const BETS={
 let ar=null;
 function betSheet(){
  openSheet('bet',`<h2>🎰 Apuestas</h2><p class="sub">No jugáis vosotros: elegid a quién apostáis, mirad y el que pierda… calada.</p>
- <div class="card mis" style="border:1px solid #ff8a3d66"><h3>🤜🤛 Duelos</h3><p>Minijuegos de uno contra uno para jugaros una calada: duelo del oeste, tira y afloja, pasa la bomba, los chinos, piedra-papel-tijera, la gallina, carta más alta y penaltis.</p><div class="acts"><button class="go" data-a="mano">Elegir duelo</button></div></div>
+ <div class="card mis" style="border:1px solid #ff8a3d66"><h3>🤜🤛 Duelos</h3><p>Minijuegos de uno contra uno para jugaros una calada: duelo del oeste, tira y afloja, pasa la bomba, los chinos, piedra-papel-tijera, al borde del precipicio, carta más alta y penaltis.</p><div class="acts"><button class="go" data-a="mano">Elegir duelo</button></div></div>
  <div class="card mis rCard"><h3>🎰 ¡Ronda de apuestas!</h3><p>Sale un enfrentamiento absurdo al azar (pavos el 23 de diciembre, abuelas a por el último cartón del bingo, ataúdes cuesta abajo…), con comentarista, cuotas, un sabotaje por cabeza y epitafio para el último.</p><div class="acts"><button class="go" data-a="ronda">🎰 ¡Que empiece la ronda!</button></div></div>
  
  <div class="card mis"><h3>🧠 Cultura general a calada</h3><p>Preguntas nuevas cada vez. Cada uno dice su respuesta; el que falla, calada. Si fallan los dos… calada doble.</p><div class="acts"><button class="go" data-a="quiz">Empezar</button></div></div>
@@ -1178,7 +1201,7 @@ const MANO=[
  {k:'bomba',t:'💣 Pasa la bomba',d:'Para pasarla hay que mantener pulsado. Si te explota en las manos, calada.',f:()=>bombaStart()},
  {k:'chinos',t:'🪙 Los chinos',d:'El juego de bar de toda la vida: monedas escondidas y adivinar el total.',f:()=>chinosStart()},
  {k:'ppt',t:'✊ Piedra, papel o tijera',d:'Elegís a escondidas, al mejor de tres.',f:()=>pptStart()},
- {k:'gallina',t:'🚗 La gallina',d:'Dos coches de frente. El que suelta antes es un gallina… pero si nadie suelta, chocáis los dos.',f:()=>gallinaStart()},
+ {k:'gallina',t:'🚗 Al borde del precipicio',d:'Dos coches hacia un precipicio escondido en la niebla. Soltar = frenar. Gana el que pare más cerca del borde… y el que se cae, doble calada.',f:()=>gallinaStart()},
  {k:'carta',t:'🃏 Carta más alta',d:'Cada uno saca una carta de la baraja española. La más alta gana. Rápido y sin piedad.',f:()=>cartaAltaStart()}];
 function manoSheet(){openSheet('mano',`<h2>🤜🤛 Duelos</h2><p class="sub">Minijuegos de uno contra uno para jugaros una calada. En el móvil, cada uno usa su mitad de la pantalla. En el ordenador: <b>A</b> para ${esc(nm(0))} y <b>L</b> para ${esc(nm(1))}.</p><div class="mlist">${MANO.map(m=>`<button data-mk="${m.k}"><b>${m.t.split(' ')[0]}</b><span>${m.t.slice(m.t.indexOf(' ')+1)}<small>${m.d}</small></span></button>`).join('')}</div>`);
  sheet.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{closeSheet();arBack=manoSheet;MANO.find(m=>m.k===b.dataset.mk).f()})}
@@ -1236,16 +1259,28 @@ function chinosStart(){const st=manoInit();manoBG('#3a2a14','#120c06');say2('�
    const d0=Math.abs(+ga-tot),d1=Math.abs(+gb-tot);const loser=d0===d1?null:(d0<d1?1:0);$('#arMid').innerHTML=`<div class="arCard"><h3>Había ${tot} 🪙</h3><p>${esc(nm(0))} escondía ${a} y dijo ${ga} · ${esc(nm(1))} escondía ${b} y dijo ${gb}</p><button class="big" id="arNext">Ver quién paga</button></div>`;
    $('#arNext').onclick=()=>manoFin('chinos',loser,(+ga===tot||+gb===tot)?'¡Clavado!':'Gana el que más se acercó',chinosStart)})})}))}
 
-function gallinaStart(){const st=manoInit();const g=manoBG('#101820','#05080c');say2('🚗 La gallina');const W=innerWidth,H=innerHeight;let x=0,go=false,end=false;const held=[false,false],rel=[null,null];
- const draw=()=>{g.fillStyle='#0b0f14';g.fillRect(0,0,W,H);g.fillStyle='#22282f';g.fillRect(0,H*.32,W,H*.2);g.fillStyle='#ffd23f';for(let i=0;i<W;i+=60)g.fillRect(i,H*.42-2,30,4);
-  g.font=`${Math.min(W,H)*.1}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textBaseline='middle';g.textAlign='center';const a=W*.08+x*(W*.42),b=W*.92-x*(W*.42);
-  g.save();g.translate(a,H*.42);g.scale(-1,1);g.globalAlpha=rel[0]!=null?.35:1;g.fillText('🚗',0,0);g.restore();g.globalAlpha=rel[1]!=null?.35:1;g.fillText('🚙',b,H*.42);g.globalAlpha=1;
-  g.font='700 18px system-ui';g.fillStyle='#fff';g.fillText(nm(0),a,H*.28);g.fillText(nm(1),b,H*.28)};draw();
- $('#arMid').innerHTML='<div class="arCard"><h3>Mantened pulsado</h3><p>Los dos a la vez. Cuando arranquen, el primero que suelte es un gallina 🐔 y fuma <b>1 calada</b>.<br>Si nadie suelta… <b>¡CRASH!</b> y fumáis <b>2 caladas cada uno</b>. Nadie sabe cuándo chocan.</p></div>';
- halves(p=>{held[p]=true;if(!go&&held[0]&&held[1]&&!end){go=true;$('#arMid').innerHTML='';const t0=performance.now(),T=3500+Math.random()*2500;sfx('galope',.0);
-   const step=now=>{if(st.dead||end)return;x=Math.min(1,(now-t0)/T);draw();if(x>=1){end=true;const both=rel[0]==null&&rel[1]==null;if(both){sfx('punch3',1);say2('💥 ¡CRASH! Los dos sois unos cabezotas');setTimeout(()=>manoFin('gallina',[0,1],'Nadie soltó: el choque se paga doble',gallinaStart,2),1200)}return}requestAnimationFrame(step)};requestAnimationFrame(step)}},
-  p=>{held[p]=false;if(!go||end)return;if(rel[p]==null){rel[p]=x;end=true;sfx('wrong',.7);say2('🐔 ¡'+nm(p)+' es un gallina!');setTimeout(()=>manoFin('gallina',p,'Soltó al '+Math.round(x*100)+'%',gallinaStart),1000)}})}
-
+function gallinaStart(){const st=manoInit();const g=manoBG('#101820','#05080c');say2('🚗 Al borde del precipicio');const W=innerWidth,H=innerHeight;
+ /* los dos coches van hacia un precipicio escondido en la niebla: soltar = frenar (y aún derrapa un poco). Gana el que se quede más cerca del borde sin caerse */
+ const E=.74+Math.random()*.18,FOG=.52,X0=W*.06,X1=W*.94,L=X1-X0,ly=[H*.185,H*.29];
+ const pos=[0,0],vel=[0,0],brk=[false,false],stop=[false,false],fall=[false,false],held=[false,false];let go=false,end=false,reveal=false,t0=0,last=0;
+ const draw=()=>{g.fillStyle='#0b0f14';g.fillRect(0,0,W,H);const ex=X0+E*L;
+  g.fillStyle='#22282f';g.fillRect(X0-20,H*.12,(reveal?ex:X1)-X0+20,H*.21);g.fillStyle='#ffd23f';for(let x=X0;x<(reveal?ex:X1);x+=60)g.fillRect(x,H*.235-2,30,4);
+  if(reveal){g.fillStyle='#000';g.fillStyle='#000';g.fillRect(ex,H*.12,W-ex,H*.21);g.fillStyle='#ff5a3d';g.fillRect(ex-3,H*.12,6,H*.21)}
+  g.font=`${Math.min(W,H)*.06}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;g.textBaseline='middle';g.textAlign='center';
+  [0,1].forEach(p=>{const x=X0+pos[p]*L,y=ly[p]+(fall[p]&&reveal?H*.05:0);g.save();g.translate(x,y);g.scale(-1,1);g.globalAlpha=fall[p]&&reveal?.5:1;g.fillText(p?'🚙':'🚗',0,0);g.restore();g.globalAlpha=1;g.font='700 16px system-ui';g.fillStyle='#fff';g.fillText(nm(p)+(brk[p]?' 🛑':''),x,ly[p]-H*.045);g.font=`${Math.min(W,H)*.06}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`});
+  if(!reveal){const fx=X0+FOG*L,gr=g.createLinearGradient(fx,0,fx+W*.12,0);gr.addColorStop(0,'#b8c4d000');gr.addColorStop(1,'#b8c4d0f2');g.fillStyle=gr;g.fillRect(fx,H*.08,W-fx,H*.27);g.fillStyle='#38424dcc';g.font='700 18px system-ui';g.fillText('🌫️ niebla… el precipicio está ahí, en algún sitio',X0+(FOG+.24)*L,H*.095)}};draw();
+ $('#arMid').innerHTML='<div class="arCard"><h3>Al borde del precipicio</h3><p>Mantened pulsado los dos para arrancar. <b>Soltar = frenar</b> (y el coche aún derrapa un poco).<br>El precipicio está escondido en la niebla. Gana el que pare <b>más cerca del borde</b>: el otro, 1 calada.<br>El que se cae: <b>2 caladas</b>.</p></div>';
+ const finish=()=>{if(end)return;end=true;reveal=true;draw();const m=p=>Math.round((E-pos[p])*100);
+  setTimeout(()=>{let losers,n=1,txt;
+   if(fall[0]&&fall[1]){losers=[0,1];n=2;txt='Los dos al vacío 🪂'}
+   else if(fall[0]||fall[1]){const f=fall[0]?0:1;losers=[f];n=2;txt=nm(f)+' se ha caído por el precipicio 🪂 · '+nm(1-f)+' paró a '+m(1-f)+' m del borde'}
+   else{const d=[m(0),m(1)];if(d[0]===d[1]){losers=[];txt='¡Empate! Los dos a '+d[0]+' m del borde'}else{const w=d[0]<d[1]?0:1;losers=[1-w];txt=nm(w)+' a '+d[w]+' m del borde · '+nm(1-w)+' a '+d[1-w]+' m 🐔'}}
+   manoFin('gallina',losers,txt,gallinaStart,n)},1300)};
+ const step=now=>{if(st.dead||end)return;const dt=Math.min(.05,(now-last)/1000);last=now;const sp=.1+.05*((now-t0)/1000);
+  for(const p of [0,1]){if(stop[p])continue;if(!brk[p])vel[p]=sp;else{vel[p]=Math.max(0,vel[p]-1.1*dt);if(vel[p]===0)stop[p]=true}pos[p]+=vel[p]*dt*1.0;if(pos[p]>=E){pos[p]=E+.02;fall[p]=true;stop[p]=true;sfx('wrong',.8)}}
+  draw();if(stop[0]&&stop[1]){finish();return}requestAnimationFrame(step)};
+ halves(p=>{held[p]=true;if(!go&&held[0]&&held[1]&&!end){go=true;$('#arMid').innerHTML='';t0=last=performance.now();sfx('galope',.0);requestAnimationFrame(step)}},
+  p=>{held[p]=false;if(!go||end||brk[p])return;brk[p]=true;sfx('carta',.5)})}
 function cartaAltaStart(){const st=manoInit();manoBG('#5a1220','#1c0509');say2('🃏 Carta más alta');const deck=[];Object.keys(PALO).forEach(p=>[1,2,3,4,5,6,7,10,11,12].forEach(v=>deck.push({v,p})));deck.sort(()=>Math.random()-.5);
  const card=k=>`<div class="carta" style="--c:${PALO[k.p][1]}"><b>${FIG[k.v]||k.v}</b><span>${PALO[k.p][0]}</span><small>de ${k.p}</small></div>`;const rk=k=>k.v===1?13:k.v;
  $('#arMid').innerHTML=`<div class="arCard"><h3>Cada uno saca una</h3><p class="fine">El As es la más alta.</p><button class="big" id="arGo">🃏 Sacar cartas</button></div>`;
@@ -2187,6 +2222,7 @@ function hostHooks(){if(MANDO||!room)return;
  room.on('press',d=>{if(!d||!(d.p===0||d.p===1))return;const h=remoteKeys.cb;if(h)h(d.p,!!d.down,d)});
  room.on('pick',d=>{if(d&&remoteKeys.pick&&d.id===remoteKeys.pick.id&&d.p===remoteKeys.pick.p)remoteKeys.pick.cb(String(d.v))});
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
+ room.on('foto',d=>{if(typeof fotoRx==='function'&&fotoRx)fotoRx(d)});
  room.on('hello',()=>{rEmit('ui',rUI);mSig='';mScan();stSig='';hostSt();rEmit('names',{names:S.names});if(window.BS&&(BS.gkey()||BS.qkey()))rEmit('gk',{k:BS.gkey(),q:BS.qkey()})});
  room.on('cmd',d=>{if(!d)return;try{wake()}catch(e){}
   if(typeof d.open==='string'){const o=d.open;if(o==='mano')manoSheet();else if(o==='clip'){if(typeof recClip==='function')recClip(2)}else if(o==='rec'){if(typeof recSheet==='function')recSheet()}else if(o==='dicho'){const b=$('#dicho');if(b)b.click()}else if(o==='gala'){const k=galaTarget();if(k){closeSheet();openGala(k)}else toast('Aún no hay ninguna noche para la gala')}else if(Object.prototype.hasOwnProperty.call(opens,o))opens[o]()}
@@ -2268,6 +2304,20 @@ var mRoomOn=false;
 function mandoRoom(){if(mRoomOn||!room||!document.getElementById('mando'))return;mRoomOn=true;const el=$('#mando'),$m=q=>el.querySelector(q);
  room.presence({mando:MP,oye:false});let oyeP=false;setInterval(()=>{const o=!!(LM.on&&listening);if(o!==oyeP){oyeP=o;room.presence({mando:MP,oye:o})}},1200);
  room.on('ui',d=>{if(d)mandoUI(d)});
+ /* el ordenador pide una foto: el móvil la hace (o la coge de la galería), la achica y la manda en trocitos */
+ room.on('fotoReq',d=>{if(!d||typeof d.id!=='string')return;let ov=document.getElementById('mfoto');if(d.cancel){if(ov)ov.remove();return}
+  if(!ov){ov=document.createElement('div');ov.id='mfoto';document.body.appendChild(ov)}
+  ov.style.cssText='position:fixed;inset:0;z-index:99;background:#0d0a0ff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#f3e4cf';
+  ov.innerHTML='<p style="font-size:22px;font-weight:800;margin:0">📸 Foto para la ilusión</p><p style="opacity:.8;margin:0">Haced una foto de los dos (o elegid una de la galería). Se verá en la tele.</p><label style="background:#ff8a3d;color:#1a0d05;font-weight:800;font-size:19px;border-radius:18px;padding:18px 26px">📷 Hacer foto o elegir<input type="file" accept="image/*" hidden></label><button style="background:none;border:1px solid #ffffff44;color:#f3e4cf;border-radius:999px;padding:10px 20px;font-size:16px">Cancelar</button><p class="mfst" style="min-height:1.4em;margin:0"></p>';
+  const inp=ov.querySelector('input'),st=ov.querySelector('.mfst');
+  ov.querySelector('button').onclick=()=>ov.remove();
+  ov.querySelector('label').onclick=()=>rEmit('foto',{id:d.id,st:'elige'});
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;st.textContent='Preparando…';const u=URL.createObjectURL(f),im=new Image();
+   im.onerror=()=>{st.textContent='No he podido abrir esa foto 😕 Prueba con otra'};
+   im.onload=async()=>{const k=Math.min(1,1100/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    const data=c.toDataURL('image/jpeg',.78),CH=24000,n=Math.ceil(data.length/CH);
+    for(let i=0;i<n;i++){rEmit('foto',{id:d.id,i,n,c:data.slice(i*CH,(i+1)*CH)});st.textContent='Enviando… '+Math.round((i+1)/n*100)+'%';await new Promise(r=>setTimeout(r,90))}
+    st.textContent='✅ ¡Enviada! Mirad la tele';setTimeout(()=>ov.remove(),1500)};im.src=u}});
  room.on('gk',d=>{if(!d)return;let ch=false;if(typeof d.k==='string'&&d.k.length>=20&&d.k.length<200&&d.k!==BS.gkey()){BS.setGkey(d.k);ch=true}if(typeof d.q==='string'&&/^gsk_/.test(d.q)&&d.q.length<200&&d.q!==BS.qkey()){BS.setQkey(d.q);ch=true}if(ch)toast('🔑 Claves activadas desde el ordenador')});
  room.on('names',d=>{if(d&&Array.isArray(d.names)&&d.names.length===2){S.names=d.names.map(x=>String(x).slice(0,20));save();if(window.__mSetName)__mSetName()}});
  room.on('menu',m=>{const box=$m('.mscr');if(!m||!m.open){box.hidden=true;$m('.mscrb').innerHTML='';el.classList.remove('scr');return}
