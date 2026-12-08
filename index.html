@@ -678,7 +678,8 @@ const LAB=[
   {k:'foto',t:'📸 Tu foto en color… que es en blanco y negro',d:'Haceos una foto. Mirad el punto naranja 25 segundos y, cuando la foto pase a blanco y negro, la veréis en color.',b:'Hacer foto'},
   {k:'fantasma',t:'🟣 El fantasma verde',d:'Mira la cruz del centro sin moverte. Al rato verás un punto verde que gira… y el verde no existe.',b:'Empezar'},
   {k:'nubes',t:'☁️ ¿Qué veis en las nubes?',d:'Nubes de verdad pasando a pantalla completa. Cada uno elige una forma en silencio y al final la contáis por turnos.',b:'Mirar las nubes'},
-  {k:'borrado',t:'🫥 El borrado mental',d:'Mira el punto del centro sin mover los ojos. Las manchas de alrededor irán desapareciendo solas.',b:'Empezar'}]},
+  {k:'borrado',t:'🫥 El borrado mental',d:'Mira el punto del centro sin mover los ojos. Las manchas de alrededor irán desapareciendo solas.',b:'Empezar'},
+  {k:'fuegonieve',t:'🔥❄️ Fuego contra nieve',d:'Un rato con la hoguera y otro con la nevada. Decid qué temperatura notáis en cada una.',b:'Poner hoguera',b2:'Poner nevada'}]},
  {g:'👂 Ilusiones de sonido',it:[
   {k:'escalera',t:'🎵 La escalera infinita',d:'Un tono que parece subir para siempre y nunca llega arriba. ¿Al cielo o al sótano?',b:'Sonar'},
   {k:'canto',t:'🗣️➡️🎶 Hablar que se vuelve cantar',d:'Una frase hablada que se repite… y en algún momento empezaréis a oírla cantada. Una vez la oyes cantada, ya no hay vuelta atrás.',b:'Sonar'},
@@ -687,12 +688,10 @@ const LAB=[
  {g:'⏱️ Minijuegos',hide:1,it:[
   {k:'reloj',t:'⏱️ Reloj interno',d:'Pulsa, no mires nada, y vuelve a pulsar cuando creas que han pasado 30 segundos.',b:'Empezar'},
   {k:'duelo',t:'🤠 Duelo de los 10 segundos',d:'Por turnos: cada uno para el reloj a ciegas cuando crea que han pasado 10 segundos. Gana el que más se acerque.',b:'Empezar duelo'},
-  {k:'mirada',t:'👀 Duelo de miradas',d:'Mirada fija a los ojos. El primero que se ríe pierde. Contádselo a la brasa.'},
-  {k:'fuegonieve',t:'🔥❄️ Fuego contra nieve',d:'Un rato con la hoguera y otro con la nevada. Decid qué temperatura notáis en cada una.',b:'Poner hoguera',b2:'Poner nevada'}]},
+  {k:'mirada',t:'👀 Duelo de miradas',d:'Mirada fija a los ojos. El primero que se ríe pierde. Contádselo a la brasa.'}]},
  {g:'📬 Para mañana',it:[
   {k:'capsula',t:'📬 Mensaje a vuestro yo de mañana',d:'Dejad un mensaje dicho en voz alta. Se queda sellado y no se puede leer hasta mañana a partir de las 10.',b:'Grabar mensaje'}]},
  {g:'🔋 Retos para arrancar',sub:'Para el principio de la noche, cuando aún hay energía',ph:'alta',it:[
-  {k:'toques',t:'👆 Dedos de fuego',d:'30 segundos dándole al botón lo más rápido posible. Primero uno y luego el otro.',b:'Empezar'},
   {k:'reto',t:'📸 Reto de foto o vídeo',d:'Sale un reto para grabar (teletienda, portada de disco de jazz, documental de animales…). Grabadlo con el móvil y se guarda en la noche.',b:'Sacar reto',b2:'📸🎥 Grabarlo'},
   {k:'imita',t:'🎭 Imitación al azar',d:'Sale a quién (o a qué) tenéis que imitar. El otro puntúa del 1 al 10: menos de 5, calada.',b:'Sacar imitación',pool:'IMITA'},
   {k:'traba',t:'👅 Trabalenguas',d:'Tres veces seguidas y rápido. Si te trabas, calada. Ahora que la lengua todavía responde.',b:'Sacar trabalenguas',pool:'TRABA'}]},
@@ -710,10 +709,10 @@ PROHIB:['acabe saliendo en las noticias por algo absurdo','se quede dormido prim
 HABLA:['como narradores de documental de animales, en voz baja y muy despacio','susurrando, como en una biblioteca','como si fuerais dos abuelos en un banco del parque','en tercera persona («Chaves tiene sed»)','como locutores de radio de madrugada, con voz grave','como si todo fuera un secreto de Estado','como si estuvierais en una telenovela, pero sin levantar la voz','sin usar la letra «a»… o al menos intentándolo','como presentadores de las noticias de las 3, muy serios','con frases de tres palabras máximo'],
 TARA:['tu infancia','algo que hayas comido','el instituto o la uni','tu familia','un viaje','algo que te dé miedo','tu primer trabajo','una noche de fiesta','algo que hayas roto','un ridículo que hayas hecho','alguien famoso','tus manías','algo que te hayan regalado','una lesión o una cicatriz','algo que hayas hecho en un videojuego'],
 DEBATE:['¿Cuántos pollos haría falta para ganar a un caballo?','¿Una pizza es un sándwich abierto?','¿Qué es peor: no volver a comer queso o no volver a escuchar música?','Si los animales hablaran, ¿cuál sería el más borde?','¿Qué superpoder es el más inútil de todos?','¿Un perrito caliente es un bocadillo?','¿Quién ganaría: 100 hombres o un gorila?','¿Qué invento sobra en el mundo?','¿El agua moja?','¿Qué haríais con 3 millones mañana, sin poder contarlo?','Si tuvieras que vivir dentro de un videojuego, ¿cuál y por qué?','¿Cuál es la peor fruta y por qué?'],
-RISA:['Uno pone su peor cara y la mantiene 20 segundos mirando al otro','Contad el chiste más malo que sepáis con cara de funeral','Leed en voz alta, muy serios, los ingredientes del snack más cercano como si fuera un discurso de boda','Imitad la risa del otro durante 15 segundos sin reíros vosotros','Decid «patata» con diez emociones distintas: miedo, amor, rabia, tristeza…','Uno le explica al otro, muy serio, cómo se come un plátano «correctamente»','Mirada fija: el primero que se ría o parpadee pierde','Describid el techo como si fuera un cuadro del Prado, con voz de guía de museo']};
+RISA:['Duelo de miradas: mirada fija a los ojos, el primero que se ría o aparte la vista pierde','Uno pone su peor cara y la mantiene 20 segundos mirando al otro','Contad el chiste más malo que sepáis con cara de funeral','Leed en voz alta, muy serios, los ingredientes del snack más cercano como si fuera un discurso de boda','Imitad la risa del otro durante 15 segundos sin reíros vosotros','Decid «patata» con diez emociones distintas: miedo, amor, rabia, tristeza…','Uno le explica al otro, muy serio, cómo se come un plátano «correctamente»','Mirada fija: el primero que se ría o parpadee pierde','Describid el techo como si fuera un cuadro del Prado, con voz de guía de museo']};
 function misSheet(){
  const done=new Set(S.entries.filter(e=>e.type==='mission'&&tonight(e)).map(e=>e.k));
- openSheet('mis',`<h2>🧪 Laboratorio y retos</h2><p class="sub">Ilusiones para el ojo y el oído, retos y el mensaje para mañana. Los juegos están en 🎮 Minijuegos.</p>
+ openSheet('mis',`<h2>🧪 Laboratorio y retos</h2><p class="sub">Ilusiones para el ojo y el oído, retos y el mensaje para mañana.<br><b>Los retos los hacéis vosotros:</b> la pantalla solo saca la idea y vosotros decidís quién pierde. Lo que tiene marcador está en 🎮 Minijuegos.</p>
  ${(()=>{const n=nightOf(S.cur),h=n&&n.t0?(Date.now()-n.t0)/36e5:0,ph=h>=1.5?'baja':'alta',L=LAB.slice(),a=L.findIndex(g=>g.ph==='alta'),b=L.findIndex(g=>g.ph==='baja');if(ph==='baja'&&a>=0&&b>a){const [x]=L.splice(b,1);L.splice(a,0,x)}return L.filter(g=>!g.hide).map(g=>[g,g.ph===ph])})().map(([g,now])=>`<h3 style="margin:18px 0 4px">${g.g}${now?' <small class="nowTag">👉 os pega ahora</small>':''}</h3>${g.sub?`<p class="sub" style="margin:0 0 6px">${g.sub}</p>`:''}`+g.it.map(m=>`<div class="card mis ${done.has(m.k)?'done':''}"><h3>${m.t}${done.has(m.k)?' ✓':''}</h3><p>${m.d}</p><div class="acts">${m.b?`<button class="go" data-a="go" data-k="${m.k}" data-n="1">${m.b}</button>`:''}${m.b2?`<button class="go" data-a="go" data-k="${m.k}" data-n="2">${m.b2}</button>`:''}<button data-a="did" data-k="${m.k}">Hecho ✓</button></div>${m.k==='reloj'?'<p id="clkRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.k==='duelo'?'<p id="dueRes" class="quote" style="font-size:18px;margin-top:8px"></p>':''}${m.pool?'<p class="quote" data-out="'+m.k+'" style="font-size:19px;margin-top:8px"></p>':''}${m.k==='reto'?'<p id="retoTxt" class="quote" style="font-size:19px;margin-top:8px"></p>':''}</div>`).join('')).join('')}
  <input type="file" id="retoIn" accept="image/*,video/*" hidden>`);
  act.did=b=>{add({type:'mission',who:S.who,k:b.dataset.k});closeSheet();ctxQ='¿Qué tal «'+MIS.find(m=>m.k===b.dataset.k).t+'»?';showSay('¿Qué tal ha ido? Toca la brasa y cuéntamelo 🔥')};
@@ -997,9 +996,9 @@ const BETS={
 let ar=null;
 function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' class="hot"':''}><b>${ic}</b><span>${t}<small>${d}</small></span></button>`;
  const predOn=S.pred&&S.pred.nid===S.cur;
- openSheet('juegos',`<h2>🎮 Minijuegos</h2><p class="sub">El que pierde, calada. En el móvil cada uno usa su mitad de la pantalla; en el ordenador, <b>A</b> es ${esc(nm(0))} y <b>L</b> es ${esc(nm(1))}.</p><div id="jRes" class="quote" style="font-size:18px;margin:8px 0 0"></div>
+ openSheet('juegos',`<h2>🎮 Minijuegos</h2><p class="sub"><b>Aquí juega la pantalla:</b> ella lleva el juego, cuenta y dice quién gana. El que pierde, calada. En el móvil cada uno usa su mitad de la pantalla; en el ordenador, <b>A</b> es ${esc(nm(0))} y <b>L</b> es ${esc(nm(1))}.</p><div id="jRes" class="quote" style="font-size:18px;margin:8px 0 0"></div>
  <h3 class="jg">🤜🤛 Duelos <small>uno contra uno, a reflejos o a suerte</small></h3><div class="mlist">${MANO.map(m=>row('m_'+m.k,m.t.split(' ')[0],m.t.slice(m.t.indexOf(' ')+1),m.d)).join('')}
-  ${row('x_due10','⏱️','Duelo de los 10 segundos','Cada uno para el reloj a ciegas cuando crea que han pasado 10 s. Gana el que más se acerque.')}${row('x_mirada','👀','Duelo de miradas','Sin pantalla: mirada fija, el primero que se ríe pierde.')}</div>
+  ${row('x_toques','👆','Dedos de fuego','30 segundos dándole lo más rápido posible. Primero uno y luego el otro.')}${row('x_due10','⏱️','Duelo de los 10 segundos','Cada uno para el reloj a ciegas cuando crea que han pasado 10 s. Gana el que más se acerque.')}</div>
  <h3 class="jg">🎰 Apuestas <small>no jugáis vosotros: apostáis y miráis</small></h3><div class="mlist">
   ${row('b_ronda','🎰','¡Ronda de apuestas!','Un enfrentamiento absurdo al azar, con comentarista, cuotas y un sabotaje por cabeza.',1)}
   ${row('b_pred','🔮','La predicción de la noche',predOn?'Tenéis predicciones selladas: mirad cómo van o cerradlas.':'Se apuesta al principio (¿cuántas veces diréis «tío»?…) y se paga al final.')}</div>
@@ -1024,7 +1023,7 @@ function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' c
   else if(k==='q_dados'){closeSheet();arBack=back;dadosStart()}
   else if(k==='q_cartas'){closeSheet();arBack=back;cartasStart()}
   else if(k==='v_teo')teoOpen();else if(k==='v_tel')telOpen();else if(k==='v_lento')lentoOpen();
-  else if(k==='x_mirada'){$('#jRes').textContent='👀 Mirada fija a los ojos… el primero que se ría, calada. ¡Ya!';sfx('bell1',.3)}
+  else if(k==='x_toques'){closeSheet();arBack=back;tapsStart()}else if(k==='x_mirada'){$('#jRes').textContent='👀 Mirada fija a los ojos… el primero que se ría, calada. ¡Ya!';sfx('bell1',.3)}
   else if(k==='q_reloj'||k==='x_due10'){const r=$('#jRes');r.id=k==='q_reloj'?'clkRes':'dueRes';const sp=b.querySelector('span');const fake={set textContent(v){sp.firstChild.textContent=v}};(k==='q_reloj'?clock:duelo)(fake);r.id='jRes';
    if(k==='q_reloj')r.textContent=(clk?'⏱️ Contando en silencio… volved a tocar cuando creáis que han pasado 30 s 🤫':r.textContent);}
  })}
