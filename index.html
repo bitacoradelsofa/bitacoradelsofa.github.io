@@ -152,7 +152,8 @@ body.tele .hint{display:none}
  #arBot{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));padding:0 12px}#arMid{max-height:92vh;overflow:auto}
  .arOpts small.odd,.arCard h3 small.odd{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:2px}
  #arTop{padding-left:52px;padding-right:52px;box-sizing:border-box;width:min(100vw,900px)!important}
- #bg.jazz{filter:sepia(.7) saturate(1.8) hue-rotate(-32deg) brightness(.4) contrast(1.15)}
+ #bg.jazz{filter:sepia(.7) saturate(1.8) hue-rotate(-32deg) brightness(.4) contrast(1.15);transition:opacity 1.6s,transform 9s ease-in-out,filter 4s}
+ #bg.jazz.blur{filter:sepia(.7) saturate(1.8) hue-rotate(-32deg) brightness(.45) contrast(1.15) blur(8px)}
  .rSlot{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#1a0f08f0!important;min-width:min(86vw,520px)}
  .reel{height:1.5em;overflow:hidden;position:relative;font-size:clamp(20px,3vw,32px);font-weight:800;margin:12px 0;contain:strict;width:100%}
  .reel .strip{will-change:transform}.reel .strip div{height:1.5em;line-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -912,8 +913,8 @@ const STORIES={
   a_romper:{x:'El hielo cruje… y se abre. La luz sube por vuestros brazos, como agua templada, hasta el pecho. De repente, ya no tenéis frío. Nunca más.'},
   a_escuchar:{x:'Os quedáis quietos. Bajo vuestros pies, el hielo canta: una nota grave, larguísima… Es la Tierra, que lleva millones de años cantando. Y por fin, alguien la escucha.'},
   a_fuego:{x:'Os quedáis junto al fuego. La voz se va alejando… y en su lugar llega un silencio enorme y tranquilo. Dormís como no habéis dormido nunca.'}}},
- club:{t:'🎷 El club secreto',d:'Unas escaleras estrechas, olor a whisky… y un piano que suena solo.',sc:'club',nv:1,v:'media/s/c_start.mp4',snd:'media/club.mp3',start:'c_start',n:{
-  c_start:{x:'Bajáis unas escaleras estrechas. Huele a madera vieja y a whisky. Al fondo, un piano suena solo… sin nadie que lo toque.',ch:[['Acercarse al piano','c_piano'],['Sentarse en la barra','c_barra']]},
+ club:{t:'🎷 El club secreto',d:'Unas escaleras estrechas, olor a whisky… y un piano que suena solo.',sc:'club',nv:1,v:'media/club.mp4',snd:'media/club.mp3',start:'c_start',n:{
+  c_start:{v:'media/club.mp4',blur:1,x:'Bajáis unas escaleras estrechas. Huele a madera vieja y a whisky. Al fondo, un piano suena solo… sin nadie que lo toque.',ch:[['Acercarse al piano','c_piano'],['Sentarse en la barra','c_barra']]},
   c_piano:{x:'Las teclas se mueven solas… y la melodía es la que tarareabais de pequeños. Nadie más en el club parece oírla.',ch:[['Sentarse a tocar','c_tocar'],['Preguntar al barman','c_barra']]},
   c_barra:{x:'El barman os sirve dos vasos sin que pidáis nada. «Os estaba esperando», dice. «Esta noche, tocáis vosotros.»',ch:[['Subir al escenario','c_tocar'],['Brindar y mirar','c_mirar']]},
   c_tocar:{x:'Os sentáis frente al piano… y vuestras manos saben qué hacer. El club entero se queda en silencio. Y luego… un aplauso que dura una eternidad.'},
@@ -974,14 +975,14 @@ function hud(on,h,item){let el=$('#hud');if(!el){el=document.createElement('div'
  el.innerHTML=`<div class="pos">${h[0]}º<small>/8</small></div><div class="lap">${h[1]?'VUELTA '+h[1]+'/3':'🏁 META'}</div>${item?`<div class="item">${item}</div>`:''}<div class="spd" id="spd">0</div>`;
  const sp=$('#spd');let v=0;clearInterval(hud._t);hud._t=setInterval(()=>{if(!$('#hud.on')){clearInterval(hud._t);return}v+=((h[1]?78:20)+Math.random()*14-v)*.15;sp.textContent=Math.round(v)+' km/h'},120)}
 function storyNode(id){if(!story)return;const s=STORIES[story.k],nd=s.n[id];if(!nd)return;story.path.push(id);const tk=story;$('#choices').classList.remove('on');
- if(s.v)storyMedia(nd.v||(s.nv?'media/s/'+id+'.mp4':null),nd.snd||null);if(s.cv)asmrShow(nd.cv);if(s.hud)hud(true,nd.h,nd.item);vid.classList.toggle('shake',!!nd.shake);
+ if(s.v)storyMedia(nd.v||(s.nv?'media/s/'+id+'.mp4':null),nd.snd||null);if(s.cv)asmrShow(nd.cv);if(s.hud)hud(true,nd.h,nd.item);vid.classList.toggle('shake',!!nd.shake);vid.classList.toggle('blur',!!nd.blur);
  if(voiced())hideSay();else showSay(nd.x,'',true);
  playClip('media/h/'+id+'.mp3',()=>{if(!story||story!==tk)return;
   if(nd.ch){const c=$('#choices');c.innerHTML=nd.ch.map(([l,to])=>`<button class="big" data-to="${to}">${esc(l)}</button>`).join('')+'<button class="big ghost" data-to="">Salir de la historia</button>';c.classList.add('on')}
   else if(nd.fin){hideSay();asmrDim(14);setTimeout(()=>{if(story===tk)endStory(true,true)},15000)}
   else{if(!voiced())showSay('Y ahora… contadme. ¿Qué habéis sentido?','',true);playClip('media/h/fin.mp3',()=>{if(story===tk)endStory(true)})}})}
 function endStory(done,quiet){if(!story)return;if(done)add({type:'story',k:story.k,path:story.path.slice()});
- document.body.classList.remove('story');const t=STORIES[story.k].t,sv=STORIES[story.k].v;if(STORIES[story.k].cv){asmrOff();if(amb)fadeTo(amb,ambLevel(),2500);try{vid.play()}catch(e){}}story=null;hud(false);vid.classList.remove('shake','jazz');ambPend=false;if(sv)setMedia(S.amb);$('#scene').textContent=SCENE[S.amb]||'';$('#choices').classList.remove('on');$('#ui').classList.remove('hide');$('#vig').classList.remove('deep');
+ document.body.classList.remove('story');const t=STORIES[story.k].t,sv=STORIES[story.k].v;if(STORIES[story.k].cv){asmrOff();if(amb)fadeTo(amb,ambLevel(),2500);try{vid.play()}catch(e){}}story=null;hud(false);vid.classList.remove('shake','jazz','blur');ambPend=false;if(sv)setMedia(S.amb);$('#scene').textContent=SCENE[S.amb]||'';$('#choices').classList.remove('on');$('#ui').classList.remove('hide');$('#vig').classList.remove('deep');
  if(done&&!quiet){ctxQ='Después de la historia «'+t+'», ¿qué habéis sentido?';showSay('Toca la brasa y contadme qué habéis sentido 🔥')}else if(quiet&&done)showSay('Buenas noches 🌙','',true);else hideSay()}
 $('#storyX').addEventListener('click',()=>{if(narA)try{narA.pause()}catch(err){}narrating=false;if(amb)fadeTo(amb,ambLevel(),800);endStory(false)});
 $('#storyB').addEventListener('click',()=>{if(narA)try{narA.pause()}catch(err){}narrating=false;if(amb)fadeTo(amb,ambLevel(),800);endStory(false);storySheet()});
