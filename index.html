@@ -1008,10 +1008,10 @@ function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' c
   ${row('q_dados','🎲','Dados de la verdad','Más o menos de 7. El que falla responde una pregunta.')}
   ${row('q_cartas','🃏','Cartas a ciegas','Baraja española: ¿la siguiente será mayor o menor?')}
   ${row('q_reloj','⏱️','Reloj interno','Uno solo: para el reloj cuando creas que han pasado 30 segundos.')}</div>
- <h3 class="jg">🗣️ De hablar <small>con la voz, sin tocar nada</small></h3><div class="mlist">
-  ${row('v_teo','🗣️','Teléfono roto con la IA','Decid una frase y la IA la va destrozando.')}
-  ${row('v_tel','📞','Teléfono escacharrado','Adivinad el refrán original a partir de lo que queda.')}
-  ${row('v_lento','🐢','Habla lento','Retos de hablar a cámara lenta.')}</div>
+ <h3 class="jg">🗣️ Con la voz y el cuerpo <small>sin tocar la pantalla</small></h3><div class="mlist">
+  ${row('v_teo','🌌','Teorías de madrugada','Una pregunta que rompe la cabeza. Soltad vuestra teoría y el Tribunal Supremo del Sofá la puntúa. Las mejores, al museo.')}
+  ${row('v_tel','📞','Teléfono escacharrado','Frases que pasan por oídos horribles: adivinad la original… o escuchad cómo se destroza la vuestra.')}
+  ${row('v_lento','🐢','A cámara lenta','Retos a superlenta los dos a la vez durante un minuto. Gana el más lento y elegante.')}</div>
 `);
  const back=()=>juegosSheet();
  sheet.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const k=b.dataset.j,[t,id]=[k.slice(0,1),k.slice(2)];
