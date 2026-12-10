@@ -2675,7 +2675,7 @@ async function avShift(blob,ms){const M=await edMB();const inp=new M.Input({sour
   if(tv<=ta){await vs.add(vn.value,fv?{decoderConfig:vcfg}:undefined);fv=false;vn=await vi.next()}
   else{if(ta>=0&&ta<=dur){await as.add(an.value.clone({timestamp:ta}),fa?{decoderConfig:acfg}:undefined);fa=false}an=await ai.next()}}
  await out.finalize();return out.target.buffer}
-async function clipShiftSave(k,i,ms){const c=(S.clips[k]||[])[i];if(!c||c.comp)return false;const buf=await avShift(await clipFile(c.f),ms);if(!buf)return false;
+async function clipShiftSave(k,i,ms){const c=(S.clips[k]||[])[i];if(!c||c.comp)return false;if(await clipFixTracks(k,i))await new Promise(r=>setTimeout(r,50));const buf=await avShift(await clipFile(c.f),ms);if(!buf)return false;
  const name=c.f.replace(/(_s\d+)?\.mp4$/,'')+'_s'+Date.now().toString(36).slice(-4).replace(/\D/g,'1')+'.mp4';const r0=await navigator.storage.getDirectory();const dir=await r0.getDirectoryHandle('clips',{create:true});
  const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();try{await dir.removeEntry(c.f)}catch(e){}
  c.f=name;c.bytes=buf.byteLength;c.avs=(c.avs||0)+ms;save();return true}
@@ -2706,12 +2706,12 @@ function clipSyncUI(fig,k,i,redraw){const c=(S.clips[k]||[])[i];const v=fig.quer
  paint()}
 async function clipTrim(k,i,A,B){const c=(S.clips[k]||[])[i];if(!c)return;const d=c.dur;if(A<0.05&&B>d-0.05)return;const M=await edMB();
  const o=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
- const cv=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(await clipFile(c.f)),formats:M.ALL_FORMATS}),output:o,trim:{start:A,end:B}});await cv.execute();
+ const cf=await clipFile(c.f);let mixed=null;if((await edAudioTracks(M,cf)).length>1)mixed=await edCutMixed(M,cf,A,B);else{const cv=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(cf),formats:M.ALL_FORMATS}),output:o,trim:{start:A,end:B}});await cv.execute()}const obuf=mixed||o.target.buffer;
  const name=c.f.replace(/(_t\d+)?\.mp4$/,'')+'_t'+Date.now().toString(36).slice(-4).replace(/\D/g,'1')+'.mp4';const r0=await navigator.storage.getDirectory();const dir=await r0.getDirectoryHandle('clips',{create:true});
- const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(o.target.buffer);await w.close();try{await dir.removeEntry(c.f)}catch(e){}
+ const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(obuf);await w.close();try{await dir.removeEntry(c.f)}catch(e){}
  /* aprende cómo los recortáis respecto al corte de la IA */
  if(c.ai){S.clipTrims=(S.clipTrims||[]).concat([{da:+(c.ai[0]-A).toFixed(1),db:+(B-c.ai[1]).toFixed(1)}]).slice(-40);c.ai=[Math.max(0,c.ai[0]-A),Math.max(0,Math.min(B-A,c.ai[1]-A))]}
- c.f=name;c.a=(c.a||0)+A*1000;c.dur=B-A;c.b=c.a+c.dur*1000;c.bytes=o.target.buffer.byteLength;c.trim=1;save()}
+ c.f=name;c.a=(c.a||0)+A*1000;c.dur=B-A;c.b=c.a+c.dur*1000;c.bytes=obuf.byteLength;c.trim=1;save()}
 
 /* ---------- la hoja de grabar ---------- */
 function recSheetStats(){const el=$('#sheet .recst');if(!el)return;const s=REC.stats;const n=REC.cand.filter(c=>c.score>=35||c.manual).length;
@@ -2780,8 +2780,8 @@ setTimeout(()=>{if(S.rec&&S.rec.active&&!REC.on){S.rec.active=false;save()}recRe
 window.addEventListener('beforeunload',e=>{if(REC.on){recSave();e.preventDefault();e.returnValue=''}});
 
 function clipsAllSheet(){const K=Object.keys(S.clips||{}).filter(k=>(S.clips[k]||[]).length).sort((a,b)=>((nightOf(b)||{}).n||0)-((nightOf(a)||{}).n||0));
- openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b>. Para tenerlos siempre o pasarlos a otro navegador: <b>💾 Guardar todos</b> (en una carpeta, o en un solo .zip si este navegador no deja elegir carpeta), y en el otro, <b>📂 Abrir una carpeta</b> o <b>📦 Abrir un .zip</b>.</p><button class="big ghost" data-a="clipdir">📂 Abrir una carpeta de clips</button><button class="big ghost" data-a="clipzip">📦 Abrir un .zip de clips</button>${Object.entries(S.clipPend||{}).filter(([k,p])=>p&&p.files&&p.files.length).map(([k,p])=>{const n=nightOf(k);return `<div class="card mis" style="border:1px solid #f5c542aa"><h3>🧠 ${plN(p.files.length,'tramo','tramos')} de la ${n?'noche #'+n.n:'noche'} sin revisar por la IA</h3><p class="sub">Esa noche Gemini no pudo con ellos (saturado o sin cupo). Mientras, los cubrieron los detectores automáticos. Dale y la IA los repasa ahora y añade sus clips a esa noche.</p><button class="big gold" data-a="clippend" data-k="${esc(k)}">🧠 Revisarlos ahora con la IA</button></div>`}).join('')}${K.length?'<button class="big ghost" data-a="clipvotes">📋 Copiar mis votos (para pasárselos a Claude)</button>':''}${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.dir?'📂 '+esc(n.name):n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
- K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)});act.clipdir=()=>clipsFromFolder();act.clippend=b=>clipsPendRun(b.dataset.k);act.clipzip=()=>clipsFromZip();act.clipvotes=()=>clipVotesCopy()}
+ openSheet('clipsall',`<h2>🎬 Todos vuestros clips</h2><p class="sub">Se guardan en <b>este navegador</b>. Para tenerlos siempre o pasarlos a otro navegador: <b>💾 Guardar todos</b> (en una carpeta, o en un solo .zip si este navegador no deja elegir carpeta), y en el otro, <b>📂 Abrir una carpeta</b> o <b>📦 Abrir un .zip</b>.</p><button class="big ghost" data-a="clipdir">📂 Abrir una carpeta de clips</button><button class="big ghost" data-a="clipzip">📦 Abrir un .zip de clips</button>${Object.entries(S.clipPend||{}).filter(([k,p])=>p&&p.files&&p.files.length).map(([k,p])=>{const n=nightOf(k);return `<div class="card mis" style="border:1px solid #f5c542aa"><h3>🧠 ${plN(p.files.length,'tramo','tramos')} de la ${n?'noche #'+n.n:'noche'} sin revisar por la IA</h3><p class="sub">Esa noche Gemini no pudo con ellos (saturado o sin cupo). Mientras, los cubrieron los detectores automáticos. Dale y la IA los repasa ahora y añade sus clips a esa noche.</p><button class="big gold" data-a="clippend" data-k="${esc(k)}">🧠 Revisarlos ahora con la IA</button></div>`}).join('')}${K.length?'<button class="big ghost" data-a="clipvotes">📋 Copiar mis votos (para pasárselos a Claude)</button>':''}${K.length?K.map(k=>{const n=nightOf(k);return `<h3>${n?(n.dir?'📂 '+esc(n.name):n.imp?'🎞️ '+esc(n.name||'Vídeo'):'Noche #'+n.n):'Noche'} · ${plN(S.clips[k].length,'clip','clips')}</h3><div class="card mis mixfix" data-mixk="${esc(k)}" hidden style="border:1px solid #f5c542aa"></div><div data-ck="${esc(k)}">${clipsHTML(k)}</div>`}).join(''):'<p class="sub">Todavía no hay clips. Graba una noche o saca clips de un vídeo que ya tengáis.</p>'}`);
+ K.forEach(k=>{const b=document.querySelector('#sheet [data-ck="'+CSS.escape(k)+'"]');if(b)clipsWire(b,k,clipsAllSheet)});clipsScanTracks($('#sheet'),K,clipsAllSheet);act.clipdir=()=>clipsFromFolder();act.clippend=b=>clipsPendRun(b.dataset.k);act.clipzip=()=>clipsFromZip();act.clipvotes=()=>clipVotesCopy()}
 /* repasa con la IA los tramos de una noche en directo que Gemini no pudo ver (mismo proceso que sacar clips de un vídeo) */
 async function clipsPendRun(k){const P=S.clipPend&&S.clipPend[k];if(!P||!P.files.length)return;const F=[];
  for(const x of P.files){try{const f=await clipFile(x.f);F.push(new File([f],x.f,{type:'video/mp4',lastModified:x.w0}))}catch(e){}}
@@ -2919,6 +2919,14 @@ async function camCalib(){let cam=null,mic=null,ac=null,stop=false;const clean=(
   <p class="fine">🎥 <b>Si grabáis con OBS:</b> en el mezclador de audio, ⚙️ de vuestro micro → «Propiedades avanzadas de audio» → en la columna de <b>sincronización (ms)</b> poned <b>${d}</b>. (Solo en el micro, no en el audio del escritorio.)</p><button class="big gold" data-a="close">Listo</button>`};
  act['cd-']=()=>{d=Math.max(0,d-20);S.camDelay=d;save();show()};act['cd+']=()=>{d=Math.min(800,d+20);S.camDelay=d;save();show()};show()}
 
+/* ---------- 🔊 clips con las voces en una pista aparte (grabaciones de OBS con varias pistas): se juntan en una ---------- */
+async function clipFixTracks(k,i){const c=(S.clips[k]||[])[i];if(!c)return false;const M=await edMB();const f=await clipFile(c.f);if((await edAudioTracks(M,f)).length<2)return false;
+ const D=await new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS}).computeDuration();const buf=await edCutMixed(M,f,0,D);const name=c.f.replace(/(_m\d+)?\.mp4$/,'')+'_m'+Date.now().toString(36).slice(-4).replace(/\D/g,'1')+'.mp4';const r0=await navigator.storage.getDirectory();const dir=await r0.getDirectoryHandle('clips',{create:true});
+ const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();try{await dir.removeEntry(c.f)}catch(e){}c.f=name;c.bytes=buf.byteLength;c.mix=1;save();return true}
+async function clipsScanTracks(box,K,redraw){try{const M=await edMB();for(const k of K){const L=S.clips[k]||[];const bad=[];for(let i=0;i<L.length;i++){if(L[i].mix)continue;try{if((await edAudioTracks(M,await clipFile(L[i].f))).length>1)bad.push(i)}catch(e){}}
+  if(!bad.length)continue;const el=box.querySelector(`[data-mixk="${k}"]`);if(!el)continue;el.hidden=false;el.innerHTML=`<p>🔇 En <b>${plN(bad.length,'clip','clips')}</b> de esta noche vuestras voces van en una pista de audio aparte (cosas de OBS) y en muchos reproductores no se oyen.</p><button class="big gold">🔊 Juntar el sonido y arreglarlos</button>`;
+  el.querySelector('button').onclick=async e=>{const b=e.target;b.disabled=true;let n=0;let ok=0;for(const i of bad){b.textContent=`🔊 Arreglando ${++n} de ${bad.length}…`;try{if(await clipFixTracks(k,i))ok++}catch(x){console.warn(x)}}n=ok;toast(ok?`🔊 ${plN(n,'clip arreglado','clips arreglados')}: ya se oyen vuestras voces. Guardadlos otra vez con 💾`:'⚠️ No he podido juntar el sonido de esos clips');redraw&&redraw()}}}catch(e){}}
+
 /* ================= 🧠 EDITOR IA DE CLIPS =================
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
    por tramos de 10 min, y devuelve los momentos con inicio y fin exactos. Aprende de vuestros 👍/👎. */
@@ -3042,8 +3050,36 @@ async function edRank(M,maxN,strict){if(M.length<=1)return M;
 function edPick(M,maxN,maxMin){let tot=0;const F=[];for(const m of M.slice().sort((x,y)=>y.g-x.g)){const d=m.b-m.a;if(F.length>=maxN)break;if(tot+d>maxMin*60&&F.length)continue;tot+=d;F.push(m)}return F}
 function edDedupe(M){M.sort((x,y)=>x.abs-y.abs);const out=[];for(const m of M){const o=out.find(z=>z.src===m.src&&Math.min(z.b,m.b)-Math.max(z.a,m.a)>0.6*Math.min(z.b-z.a,m.b-m.a));if(o){if(m.g>o.g){Object.assign(o,{t:m.t,e:m.e,g:m.g,p:m.p,a:m.a,b:m.b})}if(m.serie&&!o.serie)o.serie=m.serie}else out.push(m)}return out}
 /* --- recopilatorio de un chiste recurrente: une los trozos sin recodificar --- */
+/* ---------- 🔊 varias pistas de audio (OBS suele poner el micro en una pista aparte): se juntan en una ---------- */
+async function edAudioTracks(M,blob){try{const inp=new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS});return await inp.getAudioTracks()}catch(e){return[]}}
+async function edMixPCM(M,blob,s,e,sr,ch){const inp=new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS});const tr=await inp.getAudioTracks();if(!tr.length)return null;
+ const len=Math.max(1,Math.ceil((e-s)*sr)),out=Array.from({length:ch},()=>new Float32Array(len));
+ for(const t of tr){let sink;try{sink=new M.AudioSampleSink(t)}catch(x){continue}
+  for await(const smp of sink.samples(s,e)){try{const n=smp.numberOfFrames,rate=smp.sampleRate,nc=smp.numberOfChannels,st=(smp.timestamp-s)*sr,k=sr/rate;
+    const pl=[];for(let c=0;c<nc;c++){const p=new Float32Array(n);smp.copyTo(p,{planeIndex:c,format:'f32-planar'});pl.push(p)}
+    for(let c=0;c<ch;c++){const o=out[c];const src=ch===1?null:pl[Math.min(c,nc-1)];
+     const m=Math.floor(n*k);for(let j=0;j<m;j++){const d=Math.round(st+j);if(d<0||d>=len)continue;const i=Math.min(n-1,Math.floor(j/k));o[d]+=src?src[i]:pl.reduce((a,p)=>a+p[i],0)/nc}}}finally{smp.close()}}}
+ let pk=0;for(const o of out)for(let i=0;i<o.length;i++){const v=Math.abs(o[i]);if(v>pk)pk=v}if(pk>.97){const g=.97/pk;for(const o of out)for(let i=0;i<o.length;i++)o[i]*=g}
+ return out}
+async function edEncodePCM(M,out,src,planes,sr,t0){const ch=planes.length,len=planes[0].length,B=sr;for(let i=0;i<len;i+=B){const n=Math.min(B,len-i),d=new Float32Array(n*ch);for(let c=0;c<ch;c++)d.set(planes[c].subarray(i,i+n),c*n);
+  const a=new M.AudioSample({data:d,format:'f32-planar',numberOfChannels:ch,sampleRate:sr,timestamp:(t0||0)+i/sr});await src.add(a);a.close()}}
+/* audio de un tramo para la IA, con todas las pistas juntas */
+async function edMixAudioBlob(M,blob,s,e,fmt){const sr=fmt==='ogg'?16000:8000;const pcm=await edMixPCM(M,blob,s,e,sr,1);if(!pcm)return null;
+ const o=new M.Output({format:fmt==='ogg'?new M.OggOutputFormat():new M.WavOutputFormat(),target:new M.BufferTarget()});const src=new M.AudioSampleSource(fmt==='ogg'?{codec:'opus',bitrate:16000}:{codec:'pcm-s16'});o.addAudioTrack(src);await o.start();
+ await edEncodePCM(M,o,src,pcm,sr,0);await o.finalize();return new Blob([o.target.buffer],{type:fmt==='ogg'?'audio/ogg':'audio/wav'})}
+/* clip con todas las pistas de audio juntas en una sola (la que suena en cualquier reproductor) */
+async function edCutMixed(M,blob,a,b){{const D=await new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS}).computeDuration();b=Math.min(b,D);a=Math.max(0,Math.min(a,b-.05))}const o1=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
+ const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS}),output:o1,trim:{start:a,end:b},audio:{discard:true}});await c.execute();
+ const pcm=await edMixPCM(M,blob,a,b,48000,2);const vin=new M.Input({source:new M.BlobSource(new Blob([o1.target.buffer])),formats:M.ALL_FORMATS});const vt=await vin.getPrimaryVideoTrack();
+ const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});const vs=new M.EncodedVideoPacketSource(vt.codec);out.addVideoTrack(vs,{rotation:vt.rotation});
+ let as=null;if(pcm){const aac=await AudioEncoder.isConfigSupported({codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:128000}).then(r=>r.supported).catch(()=>false);as=new M.AudioSampleSource({codec:aac?'aac':'opus',bitrate:128000});out.addAudioTrack(as)}await out.start();
+ const vcfg=await vt.getDecoderConfig();let first=true,next=0;const B=48000,len=pcm?pcm[0].length:0;
+ const pushA=async upto=>{while(as&&next<len&&next/48000<=upto){const n=Math.min(B,len-next),d=new Float32Array(n*2);d.set(pcm[0].subarray(next,next+n),0);d.set(pcm[1].subarray(next,next+n),n);const s=new M.AudioSample({data:d,format:'f32-planar',numberOfChannels:2,sampleRate:48000,timestamp:next/48000});await as.add(s);s.close();next+=n}};
+ for await(const p of new M.EncodedPacketSink(vt).packets()){await pushA(p.timestamp+1);await vs.add(p,first?{decoderConfig:vcfg}:undefined);first=false}
+ await pushA(Infinity);await out.finalize();return out.target.buffer}
+
 async function edCompile(M,segs){const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});let vs=null,as=null,acc=0,vFirst=true,aFirst=true;
- for(const g of segs){const inp=new M.Input({source:new M.BlobSource(g.file),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack(),at=await inp.getPrimaryAudioTrack();
+ for(let g of segs){if((await edAudioTracks(M,g.file)).length>1){try{g={file:new Blob([await edCutMixed(M,g.file,g.a,g.b)]),a:0,b:1e9}}catch(x){}}const inp=new M.Input({source:new M.BlobSource(g.file),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack(),at=await inp.getPrimaryAudioTrack();
   if(!vs){vs=new M.EncodedVideoPacketSource(vt.codec);out.addVideoTrack(vs);if(at){as=new M.EncodedAudioPacketSource(at.codec);out.addAudioTrack(as)}await out.start()}
   const vk=new M.EncodedPacketSink(vt);const k0=await vk.getKeyPacket(g.a)||await vk.getFirstPacket();if(!k0)continue;const t0=k0.timestamp;let last=0;
   const vcfg=await vt.getDecoderConfig();for await(const p of vk.packets(k0)){if(p.timestamp>=g.b)break;const ts=acc+(p.timestamp-t0);last=Math.max(last,ts+Math.max(p.duration||0,1/30));await vs.add(p.clone({timestamp:Math.max(0,ts)}),vFirst?{decoderConfig:vcfg}:undefined);vFirst=false}
@@ -3072,7 +3108,8 @@ async function impRun(files,maxN,maxMin,opt){opt=opt||{};if(IMP.busy)return;IMP.
   for(const {f,dur} of meta){if(IMP.stop)break;const inp=new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack();
    for(let s=0;s<dur&&!IMP.stop;s+=540){const e=Math.min(dur,s+600);if(e-s<20)break;done++;const wk=f.name+'@'+s;if(P.dn[wk])continue;impSay(`🎧 ${f.name} · tramo ${done} de ${totW} (${fmS(s)}–${fmS(e)}) · ${all.length} momentos`);
     /* audio ligero del tramo */
-    let ab=null;for(const fmt of (ED.audioMime==='audio/wav'?['wav']:['ogg','wav'])){try{const o=new M.Output({format:fmt==='ogg'?new M.OggOutputFormat():new M.WavOutputFormat(),target:new M.BufferTarget()});
+    if(f.__nat==null)f.__nat=(await edAudioTracks(M,f)).length;
+    let ab=null;for(const fmt of (ED.audioMime==='audio/wav'?['wav']:['ogg','wav'])){try{if(f.__nat>1){ab=await edMixAudioBlob(M,f,s,e,fmt);if(ab){ED.audioMime=ab.type;break}}const o=new M.Output({format:fmt==='ogg'?new M.OggOutputFormat():new M.WavOutputFormat(),target:new M.BufferTarget()});
       const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(f),formats:M.ALL_FORMATS}),output:o,trim:{start:s,end:e},video:{discard:true},audio:fmt==='ogg'?{numberOfChannels:1,sampleRate:16000,codec:'opus',bitrate:16000}:{numberOfChannels:1,sampleRate:8000}});
       await c.execute();ab=new Blob([o.target.buffer],{type:fmt==='ogg'?'audio/ogg':'audio/wav'});ED.audioMime=ab.type;break}catch(x){}}
     if(!ab)throw new Error('no he podido sacar el audio de '+f.name);
@@ -3093,8 +3130,8 @@ async function impRun(files,maxN,maxMin,opt){opt=opt||{};if(IMP.busy)return;IMP.
   R.sort((x,y)=>x.abs-y.abs);S.clips=S.clips||{};S.clips[nid]=P.append?(S.clips[nid]||[]):[];
   for(let i=0;i<R.length;i++){const m=R[i];impSay(`✂️ Cortando clip ${i+1} de ${R.length}: ${m.e} ${m.t}`);
    try{const o=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
-    const fd=(meta.find(z=>z.f===m.file)||{}).dur||m.b+PAD_B,ca=Math.max(0,m.a-PAD_A),cb=Math.min(fd,m.b+PAD_B);const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(m.file),formats:M.ALL_FORMATS}),output:o,trim:{start:ca,end:cb}});await c.execute();
-    const name=`${nid}_${i+1}_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});let buf=o.target.buffer,avs=0;const so=S.avOffSrc&&S.avOffSrc[m.src];if(so){try{const b2=await avShift(new Blob([buf]),so);if(b2){buf=b2;avs=so}}catch(x){}}
+    const fd=(meta.find(z=>z.f===m.file)||{}).dur||m.b+PAD_B,ca=Math.max(0,m.a-PAD_A),cb=Math.min(fd,m.b+PAD_B);let mixed=null;if(m.file.__nat==null)m.file.__nat=(await edAudioTracks(M,m.file)).length;if(m.file.__nat>1)mixed=await edCutMixed(M,m.file,ca,cb);else{const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(m.file),formats:M.ALL_FORMATS}),output:o,trim:{start:ca,end:cb}});await c.execute()}
+    const name=`${nid}_${i+1}_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});let buf=mixed||o.target.buffer,avs=0;const so=S.avOffSrc&&S.avOffSrc[m.src];if(so){try{const b2=await avShift(new Blob([buf]),so);if(b2){buf=b2;avs=so}}catch(x){}}
     const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();
     S.clips[nid].push({avs:avs||undefined,f:name,t:m.t,e:m.e,a:(files[0].lastModified||Date.now())+(m.abs-(m.a-ca))*1000,b:(files[0].lastModified||Date.now())+(m.abs-(m.a-ca)+cb-ca)*1000,dur:cb-ca,ai:[m.a-ca,m.b-ca],bytes:buf.byteLength,why:[m.p],g:m.g,src:m.src,at:m.a,serie:m.serie||''});save()}catch(x){IMP.log.push('corte '+m.t+': '+x.message)}}
   /* recopilatorios de los chistes recurrentes */
