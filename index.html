@@ -2625,7 +2625,7 @@ async function clipSaveAll(k){const L=S.clips[k]||[];if(!L.length)return;
 async function clipDel(k,i){const L=S.clips[k]||[];const c=L[i];if(!c)return;try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}L.splice(i,1);save()}
 async function clipsWipeNight(k){const L=(S.clips&&S.clips[k])||[];for(const c of L){try{const r=await navigator.storage.getDirectory();const d=await r.getDirectoryHandle('clips');await d.removeEntry(c.f)}catch(e){}}if(S.clips)delete S.clips[k]}
 function clipsHTML(k){const L=(S.clips&&S.clips[k])||[];if(!L.length)return '<p class="gtx" style="text-align:center">Esta noche no se grabaron clips. La próxima: menú → 🎬 Grabar clips.</p>';
- return `<div class="clips">${L.map((c,i)=>`<figure class="clip"><video data-cf="${esc(c.f)}" controls preload="none" playsinline></video><figcaption><b>${esc(c.e||'🎬')} ${esc(c.t||'Clip')}</b><small>${hm(c.a)} · ${Math.max(1,Math.round(c.dur/60))===1&&c.dur<90?Math.round(c.dur)+' s':Math.round(c.dur/60)+' min'} · ${Math.round(c.bytes/1e6)} MB</small>${c.why&&c.why[0]?`<small class="cwhy">${esc(c.why[0])}</small>`:''}<span><button data-cy="${i}" class="${c.vote===1?'on':''}" title="Me gusta">👍</button><button data-cn="${i}" class="${c.vote===-1?'on':''}" title="No me gusta">👎</button>${c.comp?'':`<button data-ct="${i}" title="Recortar">✂️</button>`}<button data-cs="${i}" title="Guardar en el ordenador">💾</button><button data-cd="${i}" class="ghost">🗑️</button></span><div class="cno" hidden><input placeholder="¿Qué no te ha gustado? (opcional)"><button data-cnk="${i}">Vale</button></div><div class="ctrim" hidden></div></figcaption></figure>`).join('')}</div><button class="big gold" data-csa="1">${window.showDirectoryPicker?'💾 Guardar todos en una carpeta':'📦 Descargar todos (un solo .zip)'}</button>`}
+ return `<div class="clips">${L.map((c,i)=>`<figure class="clip"><video data-cf="${esc(c.f)}" controls preload="none" playsinline></video><figcaption><b>${esc(c.e||'🎬')} ${esc(c.t||'Clip')}</b><small>${hm(c.a)} · ${Math.max(1,Math.round(c.dur/60))===1&&c.dur<90?Math.round(c.dur)+' s':Math.round(c.dur/60)+' min'} · ${Math.round(c.bytes/1e6)} MB</small>${c.why&&c.why[0]?`<small class="cwhy">${esc(c.why[0])}</small>`:''}<span><button data-cy="${i}" class="${c.vote===1?'on':''}" title="Me gusta">👍</button><button data-cn="${i}" class="${c.vote===-1?'on':''}" title="No me gusta">👎</button>${c.comp?'':`<button data-ct="${i}" title="Recortar">✂️</button><button data-cv="${i}" title="Ajustar sincronía voz-imagen">⏱️</button>`}<button data-cs="${i}" title="Guardar en el ordenador">💾</button><button data-cd="${i}" class="ghost">🗑️</button></span><div class="cno" hidden><input placeholder="¿Qué no te ha gustado? (opcional)"><button data-cnk="${i}">Vale</button></div><div class="ctrim" hidden></div><div class="ctrim csync" hidden></div></figcaption></figure>`).join('')}</div><button class="big gold" data-csa="1">${window.showDirectoryPicker?'💾 Guardar todos en una carpeta':'📦 Descargar todos (un solo .zip)'}</button>`}
 function clipsWire(box,k,redraw){box.querySelectorAll('video[data-cf]').forEach(v=>clipURL(v.dataset.cf).then(u=>{v.src=u;v.preload='metadata'}).catch(()=>{v.replaceWith(Object.assign(document.createElement('p'),{className:'fine',textContent:'⚠️ Este clip no está en este ordenador'}))}));
  box.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>clipSave(k,+b.dataset.cs));
  box.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{if(typeof clipVote==='function')clipVote(k,+b.dataset.cy,true);toast('👍 Apuntado: más clips así');redraw&&redraw()});
@@ -2633,6 +2633,7 @@ function clipsWire(box,k,redraw){box.querySelectorAll('video[data-cf]').forEach(
  box.querySelectorAll('[data-cnk]').forEach(b=>b.onclick=()=>{const v=b.parentElement.querySelector('input').value.trim();if(typeof clipVote==='function')clipVote(k,+b.dataset.cnk,false,v);toast('👎 Apuntado: la IA lo tendrá en cuenta');redraw&&redraw()});
  box.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok){await clipDel(k,+b.dataset.cd);redraw&&redraw()}else{b.dataset.ok=1;b.textContent='¿Seguro? 🗑️'}});
  box.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>clipTrimUI(b.closest('figure'),k,+b.dataset.ct,redraw));
+ box.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>clipSyncUI(b.closest('figure'),k,+b.dataset.cv,redraw));
  const a=box.querySelector('[data-csa]');if(a)a.onclick=()=>clipSaveAll(k)}
 
 /* ---------- ✂️ recortar un clip en un toque: el clip viene con holgura, aquí se ajusta ---------- */
@@ -2658,6 +2659,48 @@ function clipTrimUI(fig,k,i,redraw){const c=(S.clips[k]||[])[i];const v=fig.quer
   if(t==='no'){P.hidden=true;return}
   if(t==='ok'){x.disabled=true;x.textContent='✂️ Recortando…';try{await clipTrim(k,i,A,B);toast('✂️ Recortado');redraw&&redraw()}catch(err){x.disabled=false;x.textContent='✅ Guardar recorte';toast('⚠️ No he podido recortarlo: '+err.message)}return}
   paint()};
+ paint()}
+/* ---------- ⏱️ sincronía voz-imagen: la cámara de OBS (y la de Discord) suele llegar más tarde que el micro ----------
+   off>0 = retrasar la voz (suena antes que la boca); off<0 = adelantarla. Se reempaqueta sin recodificar: no pierde calidad. */
+async function avShift(blob,ms){const M=await edMB();const inp=new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS});
+ const vt=await inp.getPrimaryVideoTrack(),at=await inp.getPrimaryAudioTrack();if(!vt||!at||!ms)return null;
+ const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
+ const vs=new M.EncodedVideoPacketSource(vt.codec),as=new M.EncodedAudioPacketSource(at.codec);out.addVideoTrack(vs,{rotation:vt.rotation});out.addAudioTrack(as);await out.start();
+ const vcfg=await vt.getDecoderConfig(),acfg=await at.getDecoderConfig(),dur=await vt.computeDuration(),off=ms/1000;
+ const vi=new M.EncodedPacketSink(vt).packets()[Symbol.asyncIterator](),ai=new M.EncodedPacketSink(at).packets()[Symbol.asyncIterator]();
+ let vn=await vi.next(),an=await ai.next(),fv=true,fa=true;
+ while(!vn.done||!an.done){const ta=an.done?Infinity:an.value.timestamp+off,tv=vn.done?Infinity:vn.value.timestamp;
+  if(tv<=ta){await vs.add(vn.value,fv?{decoderConfig:vcfg}:undefined);fv=false;vn=await vi.next()}
+  else{if(ta>=0&&ta<=dur){await as.add(an.value.clone({timestamp:ta}),fa?{decoderConfig:acfg}:undefined);fa=false}an=await ai.next()}}
+ await out.finalize();return out.target.buffer}
+async function clipShiftSave(k,i,ms){const c=(S.clips[k]||[])[i];if(!c||c.comp)return false;const buf=await avShift(await clipFile(c.f),ms);if(!buf)return false;
+ const name=c.f.replace(/(_s\d+)?\.mp4$/,'')+'_s'+Date.now().toString(36).slice(-4).replace(/\D/g,'1')+'.mp4';const r0=await navigator.storage.getDirectory();const dir=await r0.getDirectoryHandle('clips',{create:true});
+ const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();try{await dir.removeEntry(c.f)}catch(e){}
+ c.f=name;c.bytes=buf.byteLength;c.avs=(c.avs||0)+ms;save();return true}
+function clipSyncUI(fig,k,i,redraw){const c=(S.clips[k]||[])[i];const v=fig.querySelector('video'),P=fig.querySelector('.csync');if(!c||!v||!P)return;
+ if(!P.hidden){P.hidden=true;stopA();return}P.hidden=false;const tr=fig.querySelector('.ctrim:not(.csync)');if(tr)tr.hidden=true;
+ S.avOffSrc=S.avOffSrc||{};let off=(c.src&&S.avOffSrc[c.src]&&!c.avs)?S.avOffSrc[c.src]:0;
+ const au=new Audio();au.preload='auto';au.src=v.currentSrc||v.src;let tm=null;
+ function stopA(){clearInterval(tm);tm=null;try{au.pause()}catch(e){}v.muted=false}
+ const sync=()=>{const want=v.currentTime-off/1000;if(want<0){if(!au.paused)au.pause();return}if(au.paused&&!v.paused)au.play().catch(()=>{});if(Math.abs(au.currentTime-want)>.04)au.currentTime=want};
+ const txt=()=>off===0?'Sin mover (como estaba)':off>0?`Voz <b>retrasada ${off} ms</b>`:`Voz <b>adelantada ${-off} ms</b>`;
+ P.innerHTML=`<p class="fine">Poned un trozo donde alguien hable <b>a cámara</b> y mirad la boca. Si oís la palabra <b>antes</b> de que mueva los labios → <b>retrasad la voz</b>. Si la oís <b>después</b> → <b>adelantadla</b>. Se nota en tiempo real.</p>
+  <p class="csv" style="text-align:center;margin:2px 0;font-size:17px"></p><span class="ctnum"><button data-x="-100">⏪ −100</button><button data-x="-20">−20</button><button data-x="20">+20</button><button data-x="100">+100 ⏩</button></span>
+  <p class="fine" style="margin:0;text-align:center">⏪ adelantar voz · retrasar voz ⏩ (en milisegundos)</p>
+  <span><button data-x="try">▶️ Probar</button><button data-x="one" class="gold">✅ Arreglar este clip</button></span>
+  <span><button data-x="all" class="gold">✅ Arreglar todos los clips de este vídeo</button><button data-x="no" class="ghost">Cancelar</button></span>`;
+ const paint=()=>{P.querySelector('.csv').innerHTML=txt()};
+ const start=()=>{v.muted=true;clearInterval(tm);tm=setInterval(sync,250);sync()};
+ v.addEventListener('play',()=>{if(!P.hidden)start()});v.addEventListener('pause',()=>{try{au.pause()}catch(e){}});v.addEventListener('seeked',()=>{if(!P.hidden&&tm)sync()});
+ P.onclick=async e=>{const x=e.target.closest('[data-x]');if(!x)return;const t=x.dataset.x;
+  if(/^-?\d+$/.test(t)){off=Math.max(-1500,Math.min(1500,off+(+t)));paint();if(tm)sync();return}
+  if(t==='try'){v.currentTime=Math.max(0,(v.currentTime||0)-2);start();v.play();return}
+  if(t==='no'){P.hidden=true;stopA();return}
+  if(t==='one'||t==='all'){if(!off){toast('Primero mueve la voz con los botones');return}stopA();x.disabled=true;
+   const L=S.clips[k]||[];const idx=t==='one'?[i]:L.map((z,j)=>j).filter(j=>!L[j].comp&&(!c.src||L[j].src===c.src));let n=0;
+   for(const j of idx){x.textContent=`⏱️ Arreglando ${++n} de ${idx.length}…`;try{await clipShiftSave(k,j,off)}catch(err){toast('⚠️ '+err.message)}}
+   if(c.src&&c.avs)S.avOffSrc[c.src]=c.avs;S.avOffLast=off;save();
+   toast(`⏱️ ${plN(n,'clip arreglado','clips arreglados')}. Los próximos clips de este vídeo saldrán ya ajustados`);redraw&&redraw();return}};
  paint()}
 async function clipTrim(k,i,A,B){const c=(S.clips[k]||[])[i];if(!c)return;const d=c.dur;if(A<0.05&&B>d-0.05)return;const M=await edMB();
  const o=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
@@ -3021,8 +3064,9 @@ async function impRun(files,maxN,maxMin,opt){opt=opt||{};if(IMP.busy)return;IMP.
   for(let i=0;i<R.length;i++){const m=R[i];impSay(`✂️ Cortando clip ${i+1} de ${R.length}: ${m.e} ${m.t}`);
    try{const o=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
     const fd=(meta.find(z=>z.f===m.file)||{}).dur||m.b+PAD_B,ca=Math.max(0,m.a-PAD_A),cb=Math.min(fd,m.b+PAD_B);const c=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(m.file),formats:M.ALL_FORMATS}),output:o,trim:{start:ca,end:cb}});await c.execute();
-    const name=`${nid}_${i+1}_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(o.target.buffer);await w.close();
-    S.clips[nid].push({f:name,t:m.t,e:m.e,a:(files[0].lastModified||Date.now())+(m.abs-(m.a-ca))*1000,b:(files[0].lastModified||Date.now())+(m.abs-(m.a-ca)+cb-ca)*1000,dur:cb-ca,ai:[m.a-ca,m.b-ca],bytes:o.target.buffer.byteLength,why:[m.p],g:m.g,src:m.src,at:m.a,serie:m.serie||''});save()}catch(x){IMP.log.push('corte '+m.t+': '+x.message)}}
+    const name=`${nid}_${i+1}_${Date.now().toString(36)}.mp4`;const r0=await navigator.storage.getDirectory();const d=await r0.getDirectoryHandle('clips',{create:true});let buf=o.target.buffer,avs=0;const so=S.avOffSrc&&S.avOffSrc[m.src];if(so){try{const b2=await avShift(new Blob([buf]),so);if(b2){buf=b2;avs=so}}catch(x){}}
+    const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();
+    S.clips[nid].push({avs:avs||undefined,f:name,t:m.t,e:m.e,a:(files[0].lastModified||Date.now())+(m.abs-(m.a-ca))*1000,b:(files[0].lastModified||Date.now())+(m.abs-(m.a-ca)+cb-ca)*1000,dur:cb-ca,ai:[m.a-ca,m.b-ca],bytes:buf.byteLength,why:[m.p],g:m.g,src:m.src,at:m.a,serie:m.serie||''});save()}catch(x){IMP.log.push('corte '+m.t+': '+x.message)}}
   /* recopilatorios de los chistes recurrentes */
   const SG={};R.forEach(m=>{if(m.serie){const k=m.serie.toLowerCase();(SG[k]=SG[k]||{n:m.serie,L:[]}).L.push(m)}});
   for(const g of Object.values(SG)){if(g.L.length<2)continue;impSay(`🧵 Montando el hilo «${g.n}» (${g.L.length} momentos)…`);
