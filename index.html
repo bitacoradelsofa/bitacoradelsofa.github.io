@@ -2488,7 +2488,9 @@ async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast(
   /* 🎚️ mezcla tipo radio: vuestras voces comprimidas y un poco más altas; el sonido del ordenador más bajo y,
      cuando habláis, baja solo (se procesa en el hilo de audio, así funciona aunque la web esté en segundo plano) */
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-30;comp.knee.value=18;comp.ratio.value=3.5;comp.attack.value=.005;comp.release.value=.25;
-  const mg=ac.createGain();mg.gain.value=1.5;ms.connect(comp);comp.connect(mg);mg.connect(dst);mg.connect(dstM);
+  const mg=ac.createGain();mg.gain.value=1.5;ms.connect(comp);comp.connect(mg);
+  /* ⏱️ la cámara llega más tarde que el micro: retrasamos vuestras voces lo mismo (medido con la prueba de la palmada) */
+  const dl=ac.createDelay(1.5);dl.delayTime.value=cam?Math.max(0,Math.min(1200,camDelayMs()))/1000:0;mg.connect(dl);dl.connect(dst);dl.connect(dstM);
   const anM=ac.createAnalyser();anM.fftSize=2048;ms.connect(anM);let anG=null,gg=null,duck=null;
   if(scr&&scr.getAudioTracks().length){const gs=ac.createMediaStreamSource(new MediaStream(scr.getAudioTracks()));gg=ac.createGain();gg.gain.value=recGameGain();
    try{const dw="class D extends AudioWorkletProcessor{constructor(){super();this.env=0;this.fl=0.003;this.g=1;this.on=true;this.depth=.3;this.port.onmessage=e=>{const d=e.data||{};if('on' in d)this.on=!!d.on;if('depth' in d)this.depth=d.depth}}process(I,O){const gi=I[0],mi=I[1],out=O[0];let s=0,n=0;if(mi&&mi.length){for(const c of mi){for(let k=0;k<c.length;k++){s+=c[k]*c[k]}n+=c.length}}const r=n?Math.sqrt(s/n):0;this.env+=(r>this.env?.25:.02)*(r-this.env);if(this.env<this.fl)this.fl+=(this.env-this.fl)*.05;else this.fl+=(this.env-this.fl)*.0004;const talk=this.on&&this.env>Math.max(.004,this.fl*2.4);const tg=talk?this.depth:1;this.g+=(tg-this.g)*(tg<this.g?.08:.012);for(let c=0;c<out.length;c++){const src=gi&&gi.length?gi[Math.min(c,gi.length-1)]:null;const o=out[c];for(let k=0;k<o.length;k++)o[k]=src?src[k]*this.g:0}return true}}registerProcessor('duck',D)";
@@ -2718,11 +2720,11 @@ function recSheet(check){const ok=recOK();
  openSheet('rec',`<h2>🎬 Clips de la noche</h2>${REC.on?recPvHTML(check):''}<p class="sub">Grabo toda la noche pero <b>solo me quedo con los mejores momentos</b>: risas y gritos, vuestras frases («bua», «qué locura»…), «¡Lo ha dicho!», los juegos… y lo que me pidáis diciendo <b>«clipéalo»</b> (o «clipea los últimos 5 minutos») o con el botón 🎬 del mando. También las sensaciones raras («me siento como si…») y las teorías locas, aunque nadie se ría. Al acabar, la IA elige los mejores y les pone título.</p>
  <div class="recst fine"></div>
  ${!ok?'<p class="fine">⚠️ Para grabar hace falta Chrome o Edge en el ordenador.</p>':REC.on?`<button class="big gold" data-a="recclip">🎬 ¡Clip! (los últimos 2 min)</button><button class="big ghost" data-a="recclip5">🎬 Clip largo (los últimos 5 min)</button><button class="big" data-a="recstop">⏹️ Parar y crear los clips</button>`:REC.prog?'':`<div class="recm"><button class="card" data-a="recpantalla"><b>🖥️ Pantalla</b><small>La web o lo que elijáis, con su sonido y vuestras voces</small></button><button class="card" data-a="reccamara"><b>📷 Cámara</b><small>Que se os vea a vosotros</small></button><button class="card" data-a="recambos"><b>🎬 Los dos</b><small>La pantalla con vuestra cara en una esquina</small></button></div>
- ${recMixHTML()}<button class="big ghost" data-a="recimp">🎞️ Sacar clips de un vídeo que ya tengo</button><button class="big ghost" data-a="recall">🎬 Ver todos mis clips</button>
+ ${camSyncHTML()}${recMixHTML()}<button class="big ghost" data-a="recimp">🎞️ Sacar clips de un vídeo que ya tengo</button><button class="big ghost" data-a="recall">🎬 Ver todos mis clips</button>
  <p class="fine">🔒 Todo se queda en este ordenador: no se sube a ningún sitio. Mientras graba verás <b>● REC</b> arriba y una ventanita con lo que se graba. Si cierras la web sin parar, al volver te ofrezco crear los clips igualmente.</p>`}`);
  recSheetStats();if(REC.on)recPvWire($('#sheet .recpv'));recMixWire($('#sheet'));
  act.recpvok=()=>closeSheet();act.recmonshow=()=>{S.recMonHide=false;save();recMon();recSheet()};
- act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
+ act.camsync=()=>camCalib();act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
  act.recimp=()=>{if(typeof impSheet==='function')impSheet()};act.recall=()=>clipsAllSheet();
  act.recclip=()=>{recClip(2);recSheetStats()};act.recclip5=()=>{recClip(5);recSheetStats()};act.recstop=()=>{recStop();recSheet()}}
 
@@ -2888,6 +2890,34 @@ async function clipsLoad(dname,F,meta){if(!F.length){toast('Ahí no hay vídeos'
    S.clips[k].push({f,t,e:m.e||'🎬',a:file.lastModified,b:file.lastModified+dur*1000,dur,bytes:file.size,why:m.why||[],vote:m.vote||0,g:m.g||null,ai:m.ai||null,serie:m.serie||'',comp:m.comp||false});
    if(m.vote){S.clipTaste=(S.clipTaste||[]).filter(x=>x.t!==t);S.clipTaste.push({ok:m.vote>0?1:0,t,p:(m.why||[])[0]||'',why:m.vote<0?'no gustó':''})}}catch(e){}}
  save();toast(`🎞️ ${plN(S.clips[k].length,'clip cargado','clips cargados')} de «${d.name}»`);clipsAllSheet()}
+
+/* ---------- 👏 prueba de la palmada: mide cuánto llega tarde la cámara respecto al micro ---------- */
+function camDelayMs(){return S.camDelay==null?0:+S.camDelay}
+function camSyncHTML(){const d=S.camDelay;return `<div class="recmix camsync"><p class="fine"><b>⏱️ Voz e imagen a la par</b> · ${d==null?'⚠️ Aún sin medir: la cámara suele ir un poco tarde y se nota al hablar. Medidlo una vez (10 s).':`✅ Medido: la cámara va <b>${d} ms</b> tarde y lo compenso al grabar.`}</p><button class="big ghost" data-a="camsync">👏 ${d==null?'Medir con una palmada':'Volver a medir'}</button></div>`}
+async function camCalib(){let cam=null,mic=null,ac=null,stop=false;const clean=()=>{stop=true;try{cam&&cam.getTracks().forEach(t=>t.stop())}catch(e){}try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}};
+ openSheet('camsync',`<h2>👏 Voz e imagen a la par</h2><p class="sub">Poneos delante de la cámara y, cuando empiece la cuenta, <b>dad 3 palmadas fuertes</b> con las manos bien a la vista, una cada segundo. Así mido cuánto tarda la cámara respecto al micro.</p>
+  <video class="csv-pv" muted playsinline autoplay style="width:100%;border-radius:14px;background:#000;transform:scaleX(-1)"></video><p class="csstat" style="font-size:22px;text-align:center;margin:10px 0">Abriendo cámara y micro…</p><div class="csres"></div>`);
+ act.close=()=>{clean();closeSheet()};const wd=setInterval(()=>{if(stop){clearInterval(wd);return}if(!sheet.classList.contains('open')||kind!=='camsync'){clearInterval(wd);clean()}},500);const st=$('#sheet .csstat'),res=$('#sheet .csres');
+ try{cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}})}
+ catch(e){st.textContent='⚠️ No puedo abrir la cámara o el micro';clean();return}
+ $('#sheet .csv-pv').srcObject=cam;
+ ac=new AudioContext({sampleRate:48000});const src=ac.createMediaStreamSource(mic),dst=ac.createMediaStreamDestination();src.connect(dst);
+ const V=[],A=[];const oc=new OffscreenCanvas(48,27),ox=oc.getContext('2d',{willReadFrequently:true});let prev=null;
+ (async()=>{const rd=new MediaStreamTrackProcessor({track:cam.getVideoTracks()[0]}).readable.getReader();while(!stop){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const t=performance.now(),f=r.value;
+   try{ox.drawImage(f,0,0,48,27);const d=ox.getImageData(0,0,48,27).data;let m=0;if(prev){for(let i=0;i<d.length;i+=4)m+=Math.abs(d[i]+d[i+1]+d[i+2]-prev[i]-prev[i+1]-prev[i+2])}prev=d.slice();V.push([t,m])}catch(e){}f.close()}})();
+ (async()=>{const rd=new MediaStreamTrackProcessor({track:dst.stream.getAudioTracks()[0]}).readable.getReader();while(!stop){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const t=performance.now(),a=r.value,n=a.numberOfFrames,sr=a.sampleRate;
+   const pl=new Float32Array(n);try{a.copyTo(pl,{planeIndex:0,format:'f32-planar'})}catch(e){}a.close();for(let i=0;i<n;i+=48){let mx=0;for(let k=i;k<Math.min(n,i+48);k++)mx=Math.max(mx,Math.abs(pl[k]));A.push([t-(n-i)/sr*1000,mx])}}})();
+ await new Promise(r=>setTimeout(r,1200));for(let c=3;c>0;c--){st.textContent=String(c);sfx('bell1',.25);await new Promise(r=>setTimeout(r,800))}
+ st.textContent='👏 ¡Palmadas! (3)';const t0=performance.now();await new Promise(r=>setTimeout(r,5000));st.textContent='Calculando…';await new Promise(r=>setTimeout(r,400));clean();
+ const Aw=A.filter(x=>x[0]>=t0-200),Vw=V.filter(x=>x[0]>=t0-400);const mx=Math.max(0,...Aw.map(x=>x[1])),med=(Aw.map(x=>x[1]).sort((a,b)=>a-b)[Aw.length>>1])||0;
+ const thr=Math.max(mx*.35,med*8,.05),claps=[];for(let i=1;i<Aw.length-1;i++){const [t,v]=Aw[i];if(v>=thr&&v>=Aw[i-1][1]&&v>=Aw[i+1][1]&&(!claps.length||t-claps[claps.length-1]>400))claps.push(t)}
+ const ds=[];for(const ta of claps.slice(0,6)){const w=Vw.filter(x=>x[0]>=ta-120&&x[0]<=ta+600);if(w.length<3)continue;const best=w.reduce((a,b)=>b[1]>a[1]?b:a);const base=w.map(x=>x[1]).sort((a,b)=>a-b)[w.length>>1]||1;if(best[1]<base*1.8)continue;ds.push(best[0]-ta)}
+ if(ds.length<2){st.textContent='😕 No he pillado bien las palmadas';res.innerHTML='<p class="fine">Que sean fuertes, con las manos dentro de la imagen y sin más ruido alrededor.</p><button class="big" data-a="again">👏 Probar otra vez</button>';act.again=()=>camCalib();return}
+ ds.sort((a,b)=>a-b);let d=Math.round(ds[ds.length>>1]/10)*10;d=Math.max(0,Math.min(800,d));S.camDelay=d;save();
+ const show=()=>{st.innerHTML=d<=30?'✅ ¡Van a la par!':`📷 La cámara va <b>${d} ms</b> tarde`;res.innerHTML=`<p class="fine">${d<=30?'No hace falta compensar nada.':'A partir de ahora, al grabar desde la web retraso vuestras voces '+d+' ms y la boca cuadra con lo que se oye.'} (${ds.length} palmadas medidas)</p>
+  <span class="ctnum" style="display:flex;gap:8px;justify-content:center"><button data-a="cd-">−20 ms</button><button data-a="cd+">+20 ms</button></span>
+  <p class="fine">🎥 <b>Si grabáis con OBS:</b> en el mezclador de audio, ⚙️ de vuestro micro → «Propiedades avanzadas de audio» → en la columna de <b>sincronización (ms)</b> poned <b>${d}</b>. (Solo en el micro, no en el audio del escritorio.)</p><button class="big gold" data-a="close">Listo</button>`};
+ act['cd-']=()=>{d=Math.max(0,d-20);S.camDelay=d;save();show()};act['cd+']=()=>{d=Math.min(800,d+20);S.camDelay=d;save();show()};show()}
 
 /* ================= 🧠 EDITOR IA DE CLIPS =================
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
@@ -3078,6 +3108,13 @@ async function impRun(files,maxN,maxMin,opt){opt=opt||{};if(IMP.busy)return;IMP.
   else impSay('❌ '+x.message)}finally{IMP.busy=false;ED.noLite=false;try{ac.close()}catch(e){}if(kind==='import')impSheet()}}
 function impSheet(){const k=IMP.nid;
  openSheet('import',`<h2>🎞️ Sacar clips de un vídeo</h2><p class="sub">Elige una grabación que ya tengáis (de OBS, del móvil…; si son varias partes, elígelas todas). La IA <b>escucha el audio, mira la pantalla</b> y se queda con los mejores momentos. Todo se procesa en este ordenador; a Gemini solo le llega el audio ligero y fotos pequeñas.</p>
+ <details class="oldBets"><summary>🎥 Cómo grabar bien con OBS (para que voz e imagen vayan a la par)</summary><div class="fine" style="line-height:1.55">
+ <p><b>1. Mide cuánto llega tarde tu cámara.</b> En 🎬 Grabar clips → «👏 Medir con una palmada» (10 s). Te dice un número, por ejemplo 150 ms${S.camDelay!=null?` (el tuyo ahora: <b>${S.camDelay} ms</b>)`:''}. Es la misma cámara que usa OBS, así que vale para los dos.</p>
+ <p><b>2. Pon ese número en OBS.</b> En el <b>Mezclador de audio</b>, pulsa ⚙️ (o los tres puntos) de tu <b>micrófono</b> → <b>Propiedades avanzadas de audio</b> → en la columna de <b>sincronización (ms)</b> de tu micro escribe el número (en positivo: retrasa la voz). Deja a 0 el «Audio del escritorio».</p>
+ <p><b>3. Comprueba antes de la noche.</b> Graba 10 segundos dando palmadas a cámara y míralo: el sonido tiene que coincidir con el golpe. Si la palmada suena antes de que se junten las manos, sube 20–40 ms; si suena después, bájalo.</p>
+ <p><b>4. Formato.</b> Graba en <b>MKV</b> (si OBS se cierra de golpe no pierdes la grabación) y a 30 fps. Esta web lee los MKV tal cual; no hace falta convertirlos.</p>
+ <p><b>Ojo con Discord:</b> la cámara de tu colega por Discord tiene su propio retraso, que cambia con su conexión. Eso no se arregla desde OBS; si en un clip se nota, usa ⏱️ en ese clip.</p>
+ <p>¿Ya tenéis grabaciones desfasadas? Saca los clips igualmente y arréglalos con el botón <b>⏱️</b> de cada clip: con uno basta, luego «Arreglar todos los clips de este vídeo».</p></div></details>
  ${IMP.busy?`<p class="impst">${esc(IMP.msg||'…')}</p><button class="big ghost" data-a="impstop">⏹️ Parar</button>`:`<label class="big gold impf">📂 Elegir vídeo(s)<input type="file" accept="video/*,.mkv,.mp4,.mov,.webm" multiple hidden></label>
  <div class="recm"><button class="card ${IMP.mode!=='best'?'on':''}" data-a="impmas"><b>🎬 Todo lo que valga</b><small>Sin límite: todo lo que tenga gracia; luego borráis los que sobren</small></button><button class="card ${IMP.mode==='best'?'on':''}" data-a="impbest"><b>🏆 Solo lo mejor</b><small>Hasta 12 clips</small></button></div>
  ${!IMP.msg&&impProg()?`<p class="impst">⏸️ Tienes un análisis a medias (${esc(impProg().names.join(' + '))}: ${Object.keys(impProg().dn).length} de ${impProg().tot||'?'} tramos). Elige los mismos vídeos y sigo donde lo dejé.</p><button class="big ghost" data-a="impfresh">🗑️ Olvidarlo y empezar de cero</button>`:''}${IMP.msg?`<p class="impst">${esc(IMP.msg)}</p>`:''}${k&&S.clips&&S.clips[k]&&S.clips[k].length?clipsHTML(k):''}`}`);
