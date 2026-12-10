@@ -144,6 +144,21 @@ BS.groq=async parts=>{const key=BS.qkey();if(!key||BS.qBusy>Date.now())return nu
   const t=(segs?segs.map(s=>s.text).join(' '):String(j.text||'')).replace(/\s+/g,' ').trim();
   return(!t||HALL.test(t)||qEcho(t))?'':t}catch(e){return null}finally{clearTimeout(tm)}};
 /* ---------- oído Gemini (graba + transcribe; funciona en iPhone) ---------- */
+
+/* 🎙️ elegir micro de verdad: al enchufar un mando (DualSense, DualShock, Xbox…) Windows a veces lo pone como micro por defecto
+   y el mando no tiene micro → silencio. Abrimos siempre un micro concreto (no «el predeterminado») y nunca el del mando. */
+const PADRX=/wireless controller|dualsense|dualshock|xbox|controller|gamepad|mando|ps4|ps5|joy-?con/i;
+async function bsMicList(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')}catch(e){return[]}}
+async function bsMicPick(){const L=await bsMicList();if(!L.length||!L.some(d=>d.label))return null;let saved='';try{saved=localStorage.getItem('bs_mic')||''}catch(e){}
+ const real=L.filter(d=>d.deviceId!=='default'&&d.deviceId!=='communications');
+ if(saved){const m=real.find(d=>d.label===saved);if(m)return m}
+ const def=L.find(d=>d.deviceId==='default');const defName=def?def.label.replace(/^[^-–]*[-–]\s*/,''):'';
+ const byDef=real.find(d=>defName&&d.label===defName);if(byDef&&!PADRX.test(byDef.label))return byDef;
+ return real.find(d=>!PADRX.test(d.label))||byDef||real[0]||null}
+async function bsGetMic(base){let s=await navigator.mediaDevices.getUserMedia({audio:base});try{const t=s.getAudioTracks()[0],cur=t.getSettings().deviceId,p=await bsMicPick();
+  if(p&&p.deviceId!==cur){const s2=await navigator.mediaDevices.getUserMedia({audio:Object.assign({},base,{deviceId:{exact:p.deviceId}})});s.getTracks().forEach(x=>x.stop());s=s2}}catch(e){}
+ return s}
+window.bsGetMic=bsGetMic;window.bsMicList=bsMicList;window.bsMicPick=bsMicPick;window.PADRX=PADRX;
 function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return null;
  let want=false,stream=null,ac=null,src=null,proc=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle';
  const setState=(s,reason)=>{if(state===s)return;state=s;cbS({state:s,reason})};
@@ -176,7 +191,7 @@ function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMe
  const stopAll=()=>{try{proc&&proc.disconnect()}catch(e){}try{src&&src.disconnect()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}proc=src=stream=ac=null;seg=null;ring=[];ringLen=0};
  return{engine:'gemini',onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,
   start:async()=>{if(want)return;if(!BS.gkey())throw{code:'unavailable',message:'Falta la clave de IA'};want=true;
-   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}catch(e){want=false;setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
+   try{stream=await bsGetMic({echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1})}catch(e){want=false;setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
    ac=new (window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch(e){}rate=ac.sampleRate;src=ac.createMediaStreamSource(stream);proc=ac.createScriptProcessor(4096,1,1);proc.onaudioprocess=onAudio;src.connect(proc);const z=ac.createGain();z.gain.value=0;proc.connect(z);z.connect(ac.destination);
    stream.getTracks()[0].onended=()=>{if(want){want=false;stopAll();setState('idle','error')}};setState('listening')},
   stop:async()=>{const had=!!seg;if(had)flush(true);want=false;stopAll();await queue.catch(()=>{});setState('idle','viewer_stopped')}}}
@@ -214,7 +229,7 @@ function makeVosk(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserM
    try{const t=await Promise.race([BS.gTr(parts),new Promise(r=>setTimeout(()=>r(null),9000))]);return t||null}catch(e){return null}},
   start:async()=>{if(want)return;want=true;chunks=[];if(markAt>=0)markAt=total;
    ac=new (window.AudioContext||window.webkitAudioContext)();try{ac.resume()}catch(e){}rate=ac.sampleRate;setState('loading');
-   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1}})}catch(e){want=false;stopAll();setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
+   try{stream=await bsGetMic({echoCancellation:true,noiseSuppression:true,autoGainControl:false,channelCount:1})}catch(e){want=false;stopAll();setState('idle','not_granted');throw{code:'not_granted',message:String(e)}}
    let model;try{model=await loadModel()}catch(e){want=false;stopAll();setState('idle','error');throw{code:'unavailable',message:'No se ha podido cargar el oído local'}}
    if(!want){stopAll();return}
    rec=new model.KaldiRecognizer(rate);

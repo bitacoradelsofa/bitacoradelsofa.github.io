@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=9ad2dbd0"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=0771ba22"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -167,6 +167,7 @@ body.tele .hint{display:none}
  #storyBar .sbB{background:#0007;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:8px 14px;margin-right:8px}
  .arOpts button.on[data-p="0"]{background:#ff8a3d;color:#160b03}.arOpts button.on[data-p="1"]{background:#4fc3ff;color:#06121a}
  #asmrCv{position:fixed;inset:0;width:100%;height:100%;z-index:3;opacity:0;transition:opacity 2.5s;pointer-events:none}#asmrCv.on{opacity:1}
+ .linkb{background:none;border:0;padding:0;color:#ffb27a;text-decoration:underline;font:inherit;cursor:pointer;min-height:0;width:auto}
  details.sec{border:1px solid #ffffff1a;border-radius:16px;background:#ffffff08;margin:10px 0;overflow:hidden}
  details.sec>summary{list-style:none;cursor:pointer;padding:15px 16px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
  details.sec>summary::-webkit-details-marker{display:none}
@@ -2482,7 +2483,7 @@ async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast(
   let scr=null,cam=null;
   if(mode!=='camara'){scr=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30,width:{ideal:1920},height:{ideal:1080}},audio:true,preferCurrentTab:false,selfBrowserSurface:'include',systemAudio:'include',windowAudio:'window',surfaceSwitching:'include'});got.push(scr)}
   if(mode!=='pantalla'){cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});got.push(cam)}
-  const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}});got.push(mic);
+  const mic=await bsGetMic({echoCancellation:true,noiseSuppression:false,autoGainControl:true});got.push(mic);
   const ac=new AudioContext({sampleRate:48000});const dst=ac.createMediaStreamDestination();const ms=ac.createMediaStreamSource(mic);
   const dstM=ac.createMediaStreamDestination();dstM.channelCount=1;
   /* 🎚️ mezcla tipo radio: vuestras voces comprimidas y un poco más altas; el sonido del ordenador más bajo y,
@@ -2508,7 +2509,8 @@ async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast(
   w.onmessage=e=>recMsg(e.data);w.onerror=e=>{toast('🎬 Error del grabador: '+(e.message||''));};
   w.postMessage({t:'start',mode,sid,vcodec:vc,acodec:aac?'aac':'opus',sr:48000,windowMin:REC_WIN,scr:vs,cam:cs,aud:as},[vs,cs,as].filter(Boolean));
   if(!S.cur||!nightOf(S.cur))newNight();
-  Object.assign(REC,{on:true,mode,w,sid,nid:S.cur,streams:got,ac,cand:[],t0:Date.now(),hype:[],eng:{base:null,buf:[],hi:0,cool:0},meta:{},frames:[],peaksL:[],aiOK:0,aiFail:0,wins:[],memo:[],an:{mic:anM,game:anG},mix:{gg,duck,mg},pv:{scr,cam},lv:{mic:-99,game:-99,micQuiet:0,gameQuiet:0}});
+  Object.assign(REC,{on:true,mode,w,sid,nid:S.cur,streams:got,ac,cand:[],t0:Date.now(),hype:[],eng:{base:null,buf:[],hi:0,cool:0},meta:{},frames:[],peaksL:[],aiOK:0,aiFail:0,wins:[],memo:[],an:{mic:anM,game:anG},mix:{gg,duck,mg},pv:{scr,cam},micSrc:ms,micComp:comp,micName:mic.getAudioTracks()[0].label||'Micro',lv:{mic:-99,game:-99,micQuiet:0,gameQuiet:0}});
+  {const mt=mic.getAudioTracks()[0];if(PADRX.test(mt.label||''))setTimeout(()=>toast('⚠️ El micro elegido parece el del mando: cámbialo en «Micro: cambiar»'),1500);mt.addEventListener('ended',()=>{if(REC.on){toast('🎙️ El micro se ha desconectado: elige otro en «Micro: cambiar»');REC.micName='⚠️ desconectado'}})}
   edLiveStart(dstM.stream);
   if(scr&&!scr.getAudioTracks().length)setTimeout(()=>toast('⚠️ No has marcado «Compartir audio»: grabo vuestras voces, pero no el sonido del juego. Para tenerlo, para y vuelve a empezar marcándolo'),2500);
   mic.getAudioTracks()[0].addEventListener('ended',()=>{if(REC.on)toast('🎙️ El micro se ha desconectado: sigo grabando la imagen y el sonido de la pantalla')});
@@ -2724,7 +2726,7 @@ function recSheet(check){const ok=recOK();
  <p class="fine">🔒 Todo se queda en este ordenador: no se sube a ningún sitio. Mientras graba verás <b>● REC</b> arriba y una ventanita con lo que se graba. Si cierras la web sin parar, al volver te ofrezco crear los clips igualmente.</p>`}`);
  recSheetStats();if(REC.on)recPvWire($('#sheet .recpv'));recMixWire($('#sheet'));
  act.recpvok=()=>closeSheet();act.recmonshow=()=>{S.recMonHide=false;save();recMon();recSheet()};
- act.camsync=()=>camCalib();act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
+ act.camsync=()=>camCalib();act.micpick=()=>micPickSheet();act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
  act.recimp=()=>{if(typeof impSheet==='function')impSheet()};act.recall=()=>clipsAllSheet();
  act.recclip=()=>{recClip(2);recSheetStats()};act.recclip5=()=>{recClip(5);recSheetStats()};act.recstop=()=>{recStop();recSheet()}}
 
@@ -2738,7 +2740,7 @@ const recDb=an=>{if(!an)return -99;const a=new Float32Array(an.fftSize);an.getFl
 const recPct=db=>Math.max(0,Math.min(100,(db+60)/50*100));
 function recPvHTML(check){const m=REC.mode;return `<div class="recpv">${check?'<p class="pvtit">👀 Comprobad que <b>se ve</b> y que <b>se oye</b>:</p>':''}
  <div class="pvv"><video class="pvs" muted autoplay playsinline></video>${m==='ambos'?'<video class="pvc" muted autoplay playsinline></video>':''}<span class="pvrec">● REC</span></div>
- <div class="pvm"><span>🎙️ Vuestras voces</span><i><b data-m="mic"></b></i></div>
+ <div class="pvm"><span>🎙️ Vuestras voces</span><i><b data-m="mic"></b></i></div><p class="fine pvmic" style="margin:2px 0 6px">🎙️ Micro: <b>${esc(REC.micName||"—")}</b> · <button class="linkb" data-a="micpick">cambiar</button></p>
  <div class="pvm ${REC.an&&REC.an.game?'':'off'}"><span>🎮 Sonido ${m==='camara'?'(solo micro)':'del juego'}</span><i><b data-m="game"></b></i></div>
  <p class="pvwarn"></p>${REC.an&&REC.an.game?recMixHTML():''}${check?'<button class="big gold" data-a="recpvok">✅ Se ve y se oye: ¡a lo vuestro!</button>':''}
  ${S.recMonHide?'<button class="big ghost" data-a="recmonshow">👁️ Volver a mostrar la ventanita de la grabación</button>':''}</div>`}
@@ -2893,12 +2895,12 @@ async function clipsLoad(dname,F,meta){if(!F.length){toast('Ahí no hay vídeos'
 
 /* ---------- 👏 prueba de la palmada: mide cuánto llega tarde la cámara respecto al micro ---------- */
 function camDelayMs(){return S.camDelay==null?0:+S.camDelay}
-function camSyncHTML(){const d=S.camDelay;return `<div class="recmix camsync"><p class="fine"><b>⏱️ Voz e imagen a la par</b> · ${d==null?'⚠️ Aún sin medir: la cámara suele ir un poco tarde y se nota al hablar. Medidlo una vez (10 s).':`✅ Medido: la cámara va <b>${d} ms</b> tarde y lo compenso al grabar.`}</p><button class="big ghost" data-a="camsync">👏 ${d==null?'Medir con una palmada':'Volver a medir'}</button></div>`}
+function camSyncHTML(){const d=S.camDelay;let mn='';try{mn=localStorage.getItem('bs_mic')||''}catch(e){}return `<p class="fine" style="margin:8px 0">🎙️ Micro: <b>${esc(mn||'el del ordenador (nunca el del mando)')}</b> · <button class="linkb" data-a="micpick">cambiar</button></p><div class="recmix camsync"><p class="fine"><b>⏱️ Voz e imagen a la par</b> · ${d==null?'⚠️ Aún sin medir: la cámara suele ir un poco tarde y se nota al hablar. Medidlo una vez (10 s).':`✅ Medido: la cámara va <b>${d} ms</b> tarde y lo compenso al grabar.`}</p><button class="big ghost" data-a="camsync">👏 ${d==null?'Medir con una palmada':'Volver a medir'}</button></div>`}
 async function camCalib(){let cam=null,mic=null,ac=null,stop=false;const clean=()=>{stop=true;try{cam&&cam.getTracks().forEach(t=>t.stop())}catch(e){}try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}};
  openSheet('camsync',`<h2>👏 Voz e imagen a la par</h2><p class="sub">Poneos delante de la cámara y, cuando empiece la cuenta, <b>dad 3 palmadas fuertes</b> con las manos bien a la vista, una cada segundo. Así mido cuánto tarda la cámara respecto al micro.</p>
   <video class="csv-pv" muted playsinline autoplay style="width:100%;border-radius:14px;background:#000;transform:scaleX(-1)"></video><p class="csstat" style="font-size:22px;text-align:center;margin:10px 0">Abriendo cámara y micro…</p><div class="csres"></div>`);
  act.close=()=>{clean();closeSheet()};const wd=setInterval(()=>{if(stop){clearInterval(wd);return}if(!sheet.classList.contains('open')||kind!=='camsync'){clearInterval(wd);clean()}},500);const st=$('#sheet .csstat'),res=$('#sheet .csres');
- try{cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}})}
+ try{cam=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});mic=await bsGetMic({echoCancellation:true,noiseSuppression:false,autoGainControl:true})}
  catch(e){st.textContent='⚠️ No puedo abrir la cámara o el micro';clean();return}
  $('#sheet .csv-pv').srcObject=cam;
  ac=new AudioContext({sampleRate:48000});const src=ac.createMediaStreamSource(mic),dst=ac.createMediaStreamDestination();src.connect(dst);
@@ -2926,6 +2928,17 @@ async function clipFixTracks(k,i){const c=(S.clips[k]||[])[i];if(!c)return false
 async function clipsScanTracks(box,K,redraw){try{const M=await edMB();for(const k of K){const L=S.clips[k]||[];const bad=[];for(let i=0;i<L.length;i++){if(L[i].mix)continue;try{if((await edAudioTracks(M,await clipFile(L[i].f))).length>1)bad.push(i)}catch(e){}}
   if(!bad.length)continue;const el=box.querySelector(`[data-mixk="${k}"]`);if(!el)continue;el.hidden=false;el.innerHTML=`<p>🔇 En <b>${plN(bad.length,'clip','clips')}</b> de esta noche vuestras voces van en una pista de audio aparte (cosas de OBS) y en muchos reproductores no se oyen.</p><button class="big gold">🔊 Juntar el sonido y arreglarlos</button>`;
   el.querySelector('button').onclick=async e=>{const b=e.target;b.disabled=true;let n=0;let ok=0;for(const i of bad){b.textContent=`🔊 Arreglando ${++n} de ${bad.length}…`;try{if(await clipFixTracks(k,i))ok++}catch(x){console.warn(x)}}n=ok;toast(ok?`🔊 ${plN(n,'clip arreglado','clips arreglados')}: ya se oyen vuestras voces. Guardadlos otra vez con 💾`:'⚠️ No he podido juntar el sonido de esos clips');redraw&&redraw()}}}catch(e){}}
+
+/* 🎙️ elegir micro (sirve también a mitad de grabación: se cambia en caliente) */
+async function micPickSheet(){const L=(await bsMicList()).filter(d=>d.deviceId!=='default'&&d.deviceId!=='communications');let saved='';try{saved=localStorage.getItem('bs_mic')||''}catch(e){}
+ const cur=REC.on?REC.micName:saved;
+ openSheet('micpick',`<h2>🎙️ ¿Con qué micro grabo?</h2><p class="sub">Si al conectar el mando dejáis de oíros, es que Windows ha puesto el <b>micro del mando</b> (que no tiene). Elegid aquí el micro del portátil o vuestros cascos: me acuerdo para las próximas noches.</p>
+  <div class="mlist">${L.map(d=>`<button data-mic="${esc(d.deviceId)}"${d.label===cur?' class="hot"':''}><b>${PADRX.test(d.label)?'🎮':'🎙️'}</b><span>${esc(d.label||'Micro')}<small>${PADRX.test(d.label)?'Es el mando: casi nunca tiene micro':d.label===cur?'El que uso ahora':''}</small></span></button>`).join('')||'<p class="sub">No veo ningún micro.</p>'}</div>`);
+ sheet.querySelectorAll('[data-mic]').forEach(b=>b.onclick=async()=>{const d=L.find(x=>x.deviceId===b.dataset.mic);if(!d)return;try{localStorage.setItem('bs_mic',d.label)}catch(e){}
+  if(REC.on&&REC.ac&&REC.micSrc){try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true,deviceId:{exact:d.deviceId}}});const src=REC.ac.createMediaStreamSource(s);try{REC.micSrc.disconnect()}catch(e){}src.connect(REC.micComp);
+    (REC.streams||[]).forEach(st=>{if(st.getAudioTracks().some(t=>t.label===REC.micName)&&!st.getVideoTracks().length)st.getTracks().forEach(t=>t.stop())});REC.streams.push(s);REC.micSrc=src;REC.micName=d.label;
+    if(REC.an&&REC.an.mic){try{src.connect(REC.an.mic)}catch(e){}}toast('🎙️ Ahora grabo con: '+d.label)}catch(e){toast('⚠️ No puedo abrir ese micro')}}
+  else toast('🎙️ Elegido: '+d.label);closeSheet()})}
 
 /* ================= 🧠 EDITOR IA DE CLIPS =================
    Gemini ESCUCHA el audio (voces, risas, tono), VE fotos de la pantalla y recibe los picos de volumen,
