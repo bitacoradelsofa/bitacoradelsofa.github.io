@@ -240,7 +240,7 @@ function makeVosk(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserM
   stop:async()=>{if(!want&&!stream)return;want=false;if(vOn&&segMs>300){blk.push(...seg);blkMs+=segMs}vOn=false;seg=[];segMs=0;flushBlk();try{wl&&wl.release()}catch(e){}wl=null;try{rec&&rec.retrieveFinalResult()}catch(e){}await new Promise(r=>setTimeout(r,450));stopAll();setState('idle','viewer_stopped')},
   preload:()=>loadModel().catch(()=>{})};
  return api}
-function pickDict(){const web=makeDict(),ear=makeEar(),vk=makeVosk(),m=BS.earMode(),phone=BS.role==='0'||BS.role==='1';
+function pickDict(){const web=makeDict(),ear=makeEar(),vk=makeVosk(),m=BS.earMode(),phone=BS.role==='0'||BS.role==='1'||BS.role==='2';
  if(m==='web'&&web)return web;if(m==='gemini'&&ear)return ear;if(m==='vosk'&&vk)return vk;
  /* auto: móviles e iPhone → oído local (Vosk) + Gemini para las órdenes; ordenador con Chrome → dictado del navegador */
  if(vk)return vk;if(!web&&ear)return ear;return web||ear}
