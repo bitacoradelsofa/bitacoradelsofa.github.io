@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
  e.respondWith(app(r))});
 async function app(r){const k=keyOf(r),c=await caches.open(APP);
  const net=fetch(r).then(res=>{if(res.ok&&res.status===200)c.put(k,res.clone());return res});
- const cached=await c.match(k)||(r.mode==='navigate'?await c.match(new URL('./',self.registration.scope).href)||await c.match(new URL('index.html',self.registration.scope).href):null);
+ const cached=await c.match(k)||(r.mode==='navigate'&&r.destination!=='iframe'?await c.match(new URL('./',self.registration.scope).href)||await c.match(new URL('index.html',self.registration.scope).href):null);
  if(!cached)return net;
  /* con datos lentos no esperamos: si la red tarda más de 3 s, tiramos de lo guardado */
  return Promise.race([net.catch(()=>cached),new Promise(res=>setTimeout(()=>res(cached),3000))])}

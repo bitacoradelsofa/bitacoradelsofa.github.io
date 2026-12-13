@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La escalera infinita · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:#05030a}
+.wrap{position:relative;z-index:1}
+.top{background:#0d0a0fcc;border-radius:16px;padding:6px 8px;width:max-content;max-width:100%}
+.panel{background:#0d0a0fcc;backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:18px;padding:14px;max-width:520px}
+body.run .panel{opacity:.08;transition:opacity 2s}body.run .panel:hover,body.run .panel:focus-within{opacity:1;transition:opacity .3s}
+</style></head><body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🌀 La escalera infinita</h2></div>
+<div class="panel">
+<p>Un sonido que <b>sube y sube sin llegar nunca arriba</b> (o baja sin tocar fondo). Es una ilusión de verdad: el tono de Shepard-Risset. Con cascos, a volumen medio, y mirando el túnel o con los ojos cerrados.</p>
+<div class="row"><button data-d="up" class="on">⬆️ Subir para siempre</button><button data-d="down">⬇️ Caer para siempre</button></div>
+<div class="row" style="margin-top:8px"><button data-s="16" class="on">🐢 Lento</button><button data-s="8">🐇 Rápido</button></div>
+<button class="big" id="go">▶️ Empezar</button>
+<p class="fine">Truco: a los 2 o 3 minutos, paradlo de golpe. Mucha gente nota que el silencio «baja» (o sube). Sin destellos: el túnel se mueve suave.</p>
+</div></div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB;let dir='up',T=16,src=null,gain=null,run=false,bufs={};
+/* un ciclo perfecto: cada parcial sube una octava en T s; las fases se encadenan para que el bucle no haga clic */
+function shepard(sr,T,down){const N=9,f0=27.5,len=Math.round(sr*T),out=new Float32Array(len),mid=Math.log2(f0)+N/2,sig=1.6;let ph=0;const P=[];
+ for(let i=0;i<N;i++){const fi=f0*2**i;P.push(ph);ph+=2*Math.PI*fi*T/Math.LN2}
+ for(let i=0;i<N;i++){const fi=f0*2**i,p0=P[i],k=fi*T/Math.LN2*2*Math.PI;for(let n=0;n<len;n++){const u=n/len,f=fi*2**u,lf=Math.log2(f),a=Math.exp(-((lf-mid)**2)/(2*sig*sig));if(a<1e-4)continue;out[n]+=a*Math.sin(p0+k*(2**u-1))}}
+ let m=0;for(let n=0;n<len;n++)m=Math.max(m,Math.abs(out[n]));for(let n=0;n<len;n++)out[n]*=.5/m;if(down)out.reverse();return out}
+window.__shepard=shepard;
+function getBuf(c){const k=dir+T;if(!bufs[k]){const d=shepard(c.sampleRate,T,dir==='down'),b=c.createBuffer(1,d.length,c.sampleRate);b.copyToChannel(d,0);bufs[k]=b}return bufs[k]}
+function start(){const c=L.ac();stop(true);gain=c.createGain();gain.gain.value=0;gain.connect(c.destination);src=c.createBufferSource();src.buffer=getBuf(c);src.loop=true;src.connect(gain);src.start();gain.gain.setTargetAtTime(.8,c.currentTime,.6);run=true;document.body.classList.add('run');go.textContent='⏹️ Parar de golpe'}
+function stop(q){if(src){try{src.stop()}catch(e){}src.disconnect();src=null}run=false;document.body.classList.remove('run');if(!q)go.textContent='▶️ Empezar'}
+const go=document.getElementById('go');go.onclick=()=>run?stop():start();
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dir=b.dataset.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('on',x===b));if(run)start()});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{T=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));if(run)start()});
+/* túnel: anillos que vienen hacia ti (o se alejan), al mismo ritmo que el sonido */
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let W=0,H=0,ph=0,last=performance.now();
+const rs=()=>{W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio};addEventListener('resize',rs);rs();
+const draw=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(run)ph+=(dir==='up'?1:-1)*dt/T*6;else ph+=dt*.05;g.fillStyle='#05030a';g.fillRect(0,0,W,H);
+ const cx=W/2+Math.sin(now/4000)*W*.03,cy=H/2+Math.cos(now/5000)*H*.03,R=Math.hypot(W,H)*.6;
+ for(let i=0;i<26;i++){const u=((i+ph)%26+26)%26/26,z=u**2.2,r=R*z;if(r<2)continue;const hue=(260+i*9+ph*20)%360;g.strokeStyle=`hsla(${hue},60%,${38+z*18}%,${Math.min(1,z*1.6)*.55})`;g.lineWidth=Math.max(1,z*7*devicePixelRatio);g.beginPath();
+  for(let k=0;k<=6;k++){const a=k/6*Math.PI*2+ph*.15+i*.05,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.82;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+ requestAnimationFrame(draw)};requestAnimationFrame(draw);
+}
+</script></body></html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Jam de luz · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+body{overflow:hidden;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:#07040c}
+.hud{position:fixed;left:0;right:0;top:0;padding:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud a,.hud button{background:#0d0a0fcc;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-decoration:none;font-size:15px;min-height:40px}
+.hint{position:fixed;left:0;right:0;top:42%;text-align:center;color:#fff9;font-size:20px;pointer-events:none;transition:opacity 1.5s;padding:0 20px}
+</style></head><body>
+<canvas id="cv" aria-label="Superficie para tocar música con los dedos"></canvas>
+<div class="hud"><a href="./">↩️</a><button id="dr">🎛️ Fondo: sí</button><button id="mo">🎹 Escala: menor</button><button id="rec">⏺️ Bucle</button></div>
+<div class="hint" id="hint">Tocad y arrastrad con todos los dedos que queráis (de varios a la vez).<br>Izquierda grave · derecha agudo · arriba más brillante.<br>Aquí no hay notas malas: todo suena bien.</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,cv=document.getElementById('cv'),g=cv.getContext('2d');let W,H,dpr=devicePixelRatio||1;const rs=()=>{W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr};addEventListener('resize',rs);rs();
+const SCALES={menor:[0,3,5,7,10],mayor:[0,2,4,7,9],oriental:[0,1,4,5,7,8,10]};let scale='menor',droneOn=true;
+let A=null;
+function audio(){if(A)return A;const c=L.ac(),master=c.createGain();master.gain.value=.8;const comp=c.createDynamicsCompressor();master.connect(comp).connect(c.destination);
+ /* reverb casera: ruido que se apaga */const len=c.sampleRate*3.2,ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+ const rev=c.createConvolver();rev.buffer=ir;const rg=c.createGain();rg.gain.value=.55;rev.connect(rg).connect(master);
+ const dl=c.createDelay(1);dl.delayTime.value=.375;const fb=c.createGain();fb.gain.value=.38;const dg=c.createGain();dg.gain.value=.3;dl.connect(fb).connect(dl);dl.connect(dg).connect(master);
+ const bus=c.createGain();bus.connect(master);bus.connect(rev);bus.connect(dl);
+ /* fondo: acordes lentos de la escala */const dr=c.createGain();dr.gain.value=0;dr.connect(rev);dr.connect(master);const dos=[0,1,2].map(()=>{const o=c.createOscillator();o.type='triangle';const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=600;o.connect(f).connect(dr);o.start();return o});
+ A={c,bus,dr,dos,voices:new Map()};return A}
+const CH=[[0,7,12],[-4,3,8],[-9,-2,3],[-7,0,5]];let chI=0;
+function droneStep(){if(!A)return;const t=A.c.currentTime;A.dr.gain.setTargetAtTime(droneOn?.09:0,t,1.5);const ch=CH[chI++%CH.length];A.dos.forEach((o,i)=>o.frequency.setTargetAtTime(110*2**(ch[i]/12),t,.8))}setInterval(droneStep,8000);
+const pitch=x=>{const s=SCALES[scale],n=s.length,steps=n*3,k=Math.max(0,Math.min(steps-1,Math.floor(x/W*steps)));return 220*2**((Math.floor(k/n)*12+s[k%n])/12)};
+const hue=i=>[25,195,135,300,55,0][i%6];
+function on(e){const a=audio();if(a.voices.size===0&&!started){started=true;droneStep();document.getElementById('hint').style.opacity=0}
+ const c=a.c,o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),gg=c.createGain();o.type='sawtooth';o2.type='sine';f.type='lowpass';f.Q.value=6;gg.gain.value=0;o.connect(f);o2.connect(f);f.connect(gg).connect(a.bus);o.start();o2.start();
+ const v={o,o2,f,gg,id:a.voices.size+e.pointerId,trail:[],h:hue(colorN++)};a.voices.set(e.pointerId,v);move(e);gg.gain.setTargetAtTime(.16,c.currentTime,.02)}
+function move(e){if(!A)return;const v=A.voices.get(e.pointerId);if(!v)return;const x=e.clientX*dpr,y=e.clientY*dpr,t=A.c.currentTime,f=pitch(x);v.o.frequency.setTargetAtTime(f,t,.03);v.o2.frequency.setTargetAtTime(f*2.003,t,.03);v.f.frequency.setTargetAtTime(300+(1-y/H)**2*6000,t,.05);v.trail.push({x,y,a:1});if(v.trail.length>60)v.trail.shift();if(loopRec)loopRec.ev.push([performance.now()-loopRec.t0,e.pointerId,'m',x/W,y/H])}
+function off(e){if(!A)return;const v=A.voices.get(e.pointerId);if(!v)return;const t=A.c.currentTime;v.gg.gain.setTargetAtTime(0,t,.25);setTimeout(()=>{try{v.o.stop();v.o2.stop()}catch(x){}},1500);A.voices.delete(e.pointerId);dead.push(v);if(loopRec)loopRec.ev.push([performance.now()-loopRec.t0,e.pointerId,'u'])}
+let started=false,colorN=0,dead=[],loopRec=null,loopPlay=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(loopRec)loopRec.ev.push([performance.now()-loopRec.t0,e.pointerId,'d',e.clientX*dpr/W,e.clientY*dpr/H]);on(e)});
+cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',off);cv.addEventListener('pointercancel',off);
+/* bucle: graba 8 s de lo que toquéis y lo repite debajo para tocar encima */
+const rb=document.getElementById('rec');rb.onclick=()=>{if(loopPlay){clearInterval(loopPlay.iv);loopPlay.stop();loopPlay=null;rb.textContent='⏺️ Bucle';return}
+ audio();loopRec={t0:performance.now(),ev:[]};rb.textContent='🔴 Grabando 8 s…';setTimeout(()=>{const ev=loopRec.ev;loopRec=null;if(!ev.length){rb.textContent='⏺️ Bucle';return}rb.textContent='🔁 Sonando · parar';
+  const fake=(id,x,y)=>({pointerId:'L'+id,clientX:x*W/dpr,clientY:y*H/dpr});const run=()=>ev.forEach(([t,id,k,x,y])=>setTimeout(()=>{if(!loopPlay)return;if(k==='d')on(fake(id,x,y));else if(k==='m')move(fake(id,x,y));else off(fake(id,0,0))},t));
+  loopPlay={iv:setInterval(run,8000),stop:()=>{[...A.voices.keys()].filter(k=>String(k).startsWith('L')).forEach(k=>off({pointerId:k}))}};run()},8000)};
+document.getElementById('dr').onclick=e=>{droneOn=!droneOn;e.target.textContent='🎛️ Fondo: '+(droneOn?'sí':'no');droneStep()};
+document.getElementById('mo').onclick=e=>{const K=Object.keys(SCALES);scale=K[(K.indexOf(scale)+1)%K.length];e.target.textContent='🎹 Escala: '+scale};
+const draw=()=>{g.fillStyle='rgba(7,4,12,.18)';g.fillRect(0,0,W,H);const s=SCALES[scale].length*3;g.strokeStyle='#ffffff0a';for(let i=1;i<s;i++){g.beginPath();g.moveTo(i/s*W,0);g.lineTo(i/s*W,H);g.stroke()}
+ const all=A?[...A.voices.values(),...dead]:[];all.forEach(v=>{const T=v.trail;for(let i=1;i<T.length;i++){const p=T[i],q=T[i-1],k=i/T.length;g.strokeStyle=`hsla(${v.h},95%,${55+k*15}%,${k*.9})`;g.lineWidth=(4+k*22)*dpr*.6;g.lineCap='round';g.beginPath();g.moveTo(q.x,q.y);g.lineTo(p.x,p.y);g.stroke()}
+  const p=T[T.length-1];if(p&&A.voices.has([...A.voices.entries()].find(([k,x])=>x===v)?.[0])){g.fillStyle=`hsl(${v.h},100%,75%)`;g.shadowColor=g.fillStyle;g.shadowBlur=30*dpr;g.beginPath();g.arc(p.x,p.y,14*dpr,0,7);g.fill();g.shadowBlur=0}});
+ dead=dead.filter(v=>{v.trail.shift();return v.trail.length>0});requestAnimationFrame(draw)};requestAnimationFrame(draw);
+}
+</script></body></html>

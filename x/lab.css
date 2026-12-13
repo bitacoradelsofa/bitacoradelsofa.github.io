@@ -1,0 +1,24 @@
+/* Laboratorio de ideas de la Bitácora del Sofá: prototipos aparte, sin tocar la web */
+:root{--bg:#0d0a0f;--ink:#f6efe7;--mut:#b9ab9c;--card:#1b151c;--line:#3a2f37;--fire:#ff8a3d;--cold:#4fc3ff;--lime:#7dff9b;--p0:#ff8a3d;--p1:#4fc3ff;--p2:#7dff9b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(28px,6vw,44px)}
+.wrap{max-width:900px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top a{color:var(--mut);text-decoration:none;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+button,.btn{font:inherit;color:var(--ink);background:#261d26;border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-height:46px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#5a4652}button:focus-visible{outline:3px solid var(--fire);outline-offset:2px}
+button.big{display:block;width:100%;font-size:19px;font-weight:700;background:var(--fire);color:#1a0d04;border:0;margin:10px 0}
+button.ghost{background:transparent}
+button.on{background:var(--fire);color:#1a0d04;border-color:var(--fire)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>button{flex:1 1 140px}
+.fine{color:var(--mut);font-size:14px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:14px}
+.big-n{font-size:clamp(40px,10vw,72px);font-weight:800;line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

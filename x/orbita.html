@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonido que te rodea · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.fig{position:relative;aspect-ratio:1;max-width:340px;margin:8px auto;border-radius:50%;background:radial-gradient(circle,#1d1420 0,#0d0a0f 70%);border:1px solid var(--line)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.list button{text-align:left;line-height:1.25}.list small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.list button.on small{color:#3a1d06}
+#cap{min-height:1.5em;text-align:center;color:var(--mut);font-size:15px}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🎧 Sonido que te rodea</h2></div>
+<p class="sub"><b>Solo con cascos.</b> Grabaciones reales colocadas en 3D <b>alrededor de vuestra cabeza</b>: delante, detrás, pegadas a la oreja… Apagad la luz y cerrad los ojos.</p>
+<div class="fig"><canvas id="cv" aria-label="Vista desde arriba: tu cabeza en el centro y lo que suena"></canvas></div>
+<p id="cap"></p>
+<div class="list" id="ls"></div>
+<button class="big" id="stop" style="background:#261d26;color:var(--ink)">⏹️ Parar</button>
+<p class="fine">El 3D depende un poco de cada cabeza: a los lados y detrás suele flipar; justo delante cuesta más. Si no notáis nada, mirad que sean cascos estéreo y que el móvil no esté en modo mono.</p>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,cap=document.getElementById('cap');let cur=null,dots=[];
+const SC=[{k:'mosq',t:'🦟 El mosquito',d:'A las 3 de la mañana, junto a tu oreja.'},{k:'mosca',t:'🪰 La mosca pesada',d:'Vuela, se posa… y vuelve.'},{k:'salon',t:'👣 Alguien en el salón',d:'Unos pasos dan vueltas al sofá. Luego se paran.'},{k:'puerta',t:'🚪 Llaman a la puerta',d:'Toc, toc. Se abre. Y se acerca.'},{k:'gato',t:'🐈 El gato',d:'Viene ronroneando y se te sube encima.'},{k:'tormenta',t:'⛈️ Tormenta',d:'Lluvia en la ventana, goteras por el cuarto y truenos.'},{k:'susurros',t:'🤫 Susurros',d:'Alguien te habla al oído. Sabe tu nombre.'}];
+document.getElementById('ls').innerHTML=SC.map(s=>`<button data-k="${s.k}">${s.t}<small>${s.d}</small></button>`).join('');
+document.querySelectorAll('#ls [data-k]').forEach(b=>b.onclick=()=>{play(b.dataset.k);document.querySelectorAll('#ls button').forEach(x=>x.classList.toggle('on',x===b))});
+document.getElementById('stop').onclick=()=>{stop();document.querySelectorAll('#ls button').forEach(x=>x.classList.remove('on'))};
+function stop(){if(cur){const o=cur;o.dead=true;try{o.out.gain.setTargetAtTime(0,L.ac().currentTime,.1)}catch(e){}o.timers.forEach(clearTimeout);setTimeout(()=>o.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),600)}cur=null;dots=[];cap.textContent=''}
+const R=(a,b)=>a+Math.random()*(b-a);
+/* nombres que tienen susurro grabado */
+const WN={chaves:'chaves',isra:'isra',pabliti:'pabliti',pablo:'pabliti'};
+function whisperKey(){const ok=L.players().map(p=>WN[p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')]).filter(Boolean);return ok.length&&Math.random()<.7?'s_'+L.pick(ok)+'_'+L.pick(['ef','em']):'s_'+L.pick(['detras','gires','aqui','oyes','despierta'])+'_'+L.pick(['ef','em'])}
+async function play(k){stop();const c=L.ac(),out=c.createGain();out.gain.value=1;out.connect(c.destination);const S={dead:false,out,nodes:[out],timers:[]};cur=S;
+ cap.textContent='Cargando sonidos…';
+ const pan=(x,y,z)=>{const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=.7;p.rolloffFactor=1.1;set(p,x,y,z,0);p.connect(out);S.nodes.push(p);return p};
+ function set(p,x,y,z,tc){const t=c.currentTime;if(p.positionX){if(tc){p.positionX.setTargetAtTime(x,t,tc);p.positionY.setTargetAtTime(y,t,tc);p.positionZ.setTargetAtTime(z,t,tc)}else{p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}}else p.setPosition(x,y,z)}
+ const one=async(key,x,y,z,vol=1,rate=1)=>{if(S.dead)return 0;const b=await L.buf(key);if(S.dead)return 0;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;const p=pan(x,y,z);s.connect(g).connect(p);s.start();S.nodes.push(s,g);dot(x,z,b.duration/rate);return b.duration/rate};
+ const loop=async(key,vol=1)=>{const b=await L.buf(key);const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.loop=true;g.gain.value=vol;const p=pan(0,0,-2);s.connect(g).connect(p);s.start(0,Math.random()*b.duration);S.nodes.push(s,g);return{s,g,p}};
+ const wait=ms=>new Promise(r=>S.timers.push(setTimeout(r,ms)));
+ const move=(o,f)=>{const t0=performance.now();const step=()=>{if(S.dead)return;const t=(performance.now()-t0)/1000,q=f(t);set(o.p,q[0],q[1],q[2],.05);dots=[{x:q[0],z:q[2],main:1}].concat(dots.filter(d=>!d.main));requestAnimationFrame(step)};step()};
+ const dot=(x,z,dur)=>{const d={x,z,until:performance.now()+dur*1000};dots.push(d)};
+ try{
+ if(k==='mosq'){cap.textContent='🦟 bzzzz…';const o=await loop('mosquito',.9);
+  move(o,t=>{const near=.5+.5*Math.sin(t*.23),r=.18+2.2*(1-near)**2,a=t*(1.4+near*2)+Math.sin(t*.7)*2;o.s.playbackRate.setTargetAtTime(1+.05*Math.sin(t*3.1)+near*.06,c.currentTime,.05);return[Math.cos(a)*r,Math.sin(t*.9)*.25,Math.sin(a)*r]})}
+ if(k==='mosca'){cap.textContent='🪰';const o=await loop('mosca',.9);let lx=0,lz=0,ly=0;
+  move(o,t=>{const ph=t%9;if(ph>6.5){o.g.gain.setTargetAtTime(0,c.currentTime,.08);return[lx,ly,lz]}o.g.gain.setTargetAtTime(.9,c.currentTime,.05);const a=t*2.3+Math.sin(t*1.7)*2.5,r=.5+1.4*(.5+.5*Math.sin(t*.53));lx=Math.cos(a)*r;lz=Math.sin(a*1.3)*r;ly=Math.sin(t*1.1)*.5;o.s.playbackRate.setTargetAtTime(1+.08*Math.sin(t*5),c.currentTime,.04);return[lx,ly,lz]})}
+ if(k==='salon'){cap.textContent='👣 Hay alguien en el salón…';const steps=['pasos_madera','px_pisadas','footsteps1','footsteps3'];let a=Math.PI*.2;
+  for(let i=0;i<9&&!S.dead;i++){a+=R(.6,1.1);const r=2.6;const d=await one(L.pick(steps),Math.cos(a)*r,-1,Math.sin(a)*r,.9);await wait(Math.min(d,4.5)*1000*.8)}
+  if(S.dead)return;cap.textContent='…se ha parado. Detrás de ti.';await wait(2500);await one(L.pick(['breathing1','breathing2','breathing3']),.15,.1,.45,.7);await wait(2600);
+  await one(whisperKey(),-.12,.1,.25,1.1);await wait(4000);cap.textContent='🫣'}
+ if(k==='puerta'){cap.textContent='🚪';const DX=-3.2,DZ=-2.4;await wait(800);await one(L.pick(['toc_toc','door_wood_knock1','door_wood_knock2']),DX,.2,DZ,1);await wait(4200);
+  await one(L.pick(['door_wood_creaks1','px_puerta','door_wood_creaks2','manilla']),DX,.2,DZ,1);await wait(3500);
+  const steps=['footsteps1','footsteps3','pasos_madera'];for(let i=0;i<5&&!S.dead;i++){const u=(i+1)/6,x=DX*(1-u)+(.4)*u,z=DZ*(1-u)+(1.2)*u;const d=await one(L.pick(steps),x,-1,z,.9);await wait(Math.min(d,3.2)*700)}
+  if(S.dead)return;await wait(1800);await one(L.pick(['breathing1','breathing2']),.2,.1,.4,.7);await wait(3000);await one(whisperKey(),.12,.1,.25,1.1);await wait(3000);cap.textContent='🫣'}
+ if(k==='gato'){cap.textContent='🐈 prrrr…';const o=await loop('ronroneo',1);
+  move(o,t=>{const u=Math.min(1,t/30),e=u*u*(3-2*u);return[3.5*(1-e)+.25*e,-1*(1-e)-.5*e,-2.5*(1-e)-.2*e]})}
+ if(k==='tormenta'){cap.textContent='⛈️';const r=await loop('lluvia_ventana',.75);set(r.p,-2.4,.5,-.6,0);dots=[{x:-2.4,z:-.6,main:1}];
+  const drops=['water_drops1','water_drops2','water_drops3','water_drops4'];const dr=async()=>{while(!S.dead){await one(L.pick(drops),R(-2.5,2.5),R(-.5,1.5),R(-2.5,2.5),R(.4,.9),R(.85,1.15));await wait(R(1800,5200))}};dr();
+  const tr=async()=>{await wait(R(4000,9000));while(!S.dead){await one('trueno',R(-4,4),2,R(-6,-3),.9,R(.9,1.05));await wait(R(22000,40000))}};tr()}
+ if(k==='susurros'){cap.textContent='🤫';const keys=()=>whisperKey();let side=1;
+  while(!S.dead){side=-side;await one(L.pick(['breathing1','breathing2','breathing3']),side*.25,.1,R(-.1,.25),.55);await wait(R(2000,3500));if(S.dead)break;side=-side;await one(keys(),side*.18,.1,R(-.05,.2),1.1);await wait(R(5000,9000))}}
+ }catch(e){cap.textContent='No he podido cargar los sonidos 😕 ('+e.message+')'}
+ if(k==='mosq'||k==='mosca'||k==='gato'||k==='tormenta')L.add({type:'sentido',k:'orbita_'+k})}
+/* vista desde arriba (nariz hacia arriba = delante) */
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+const draw=()=>{const r=cv.getBoundingClientRect(),W=cv.width=r.width*devicePixelRatio,H=cv.height=r.height*devicePixelRatio,s=W/2/3.5;g.clearRect(0,0,W,H);
+ g.strokeStyle='#3a2f37';for(let i=1;i<=3;i++){g.beginPath();g.arc(W/2,H/2,i*s,0,7);g.stroke()}
+ g.fillStyle='#e8b48a';g.beginPath();g.ellipse(W/2,H/2,s*.2,s*.24,0,0,7);g.fill();g.beginPath();g.ellipse(W/2-s*.21,H/2,s*.05,s*.08,0,0,7);g.ellipse(W/2+s*.21,H/2,s*.05,s*.08,0,0,7);g.fill();g.beginPath();g.moveTo(W/2-s*.05,H/2-s*.23);g.lineTo(W/2,H/2-s*.31);g.lineTo(W/2+s*.05,H/2-s*.23);g.fill();
+ const now=performance.now();dots=dots.filter(d=>d.main||d.until>now);
+ if(cur)dots.forEach(d=>{const x=W/2+Math.max(-3.4,Math.min(3.4,d.x))*s,y=H/2+Math.max(-3.4,Math.min(3.4,d.z))*s;g.fillStyle='#ff8a3d';g.shadowColor='#ff8a3d';g.shadowBlur=20;g.globalAlpha=d.main?1:Math.max(.2,Math.min(1,(d.until-now)/800));g.beginPath();g.arc(x,y,s*.11,0,7);g.fill();g.shadowBlur=0;g.globalAlpha=1});
+ g.fillStyle='#b9ab9c';g.font=`${12*devicePixelRatio}px system-ui`;g.textAlign='center';g.fillText('delante',W/2,14*devicePixelRatio);g.fillText('detrás',W/2,H-6*devicePixelRatio);requestAnimationFrame(draw)};requestAnimationFrame(draw);
+}
+</script></body></html>

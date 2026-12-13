@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al revés · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.step{display:flex;gap:12px;align-items:flex-start}
+.step b.n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--fire);color:#1a0d04;display:grid;place-items:center}
+.wave{width:100%;height:70px;display:block;background:#120d12;border-radius:12px;margin:8px 0}
+.rec{background:#c0392b!important;color:#fff!important;animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.6}}
+.frase{font-size:24px;font-weight:800;text-align:center;margin:8px 0}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">⏪ Al revés</h2></div>
+<p class="sub">El juego viral del audio al revés. Uno graba una frase, la web la pone <b>al revés</b>, el otro intenta <b>imitar ese galimatías</b>… y la web le da la vuelta a su imitación. Si lo ha hecho bien, ¡se entiende la frase original! (Casi nunca. Y ahí está la gracia.)</p>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,app=document.getElementById('app'),esc=L.esc;
+const FRASES=['Me gusta mucho la tortilla','Hola, soy tu padre','Pásame el mando','Esto es Rocket League','Quiero un bocadillo de calamares','El sofá me está tragando','Mañana no madrugo','Isra tiene hambre','Vamos a jugar otra','Qué buena noche hace','Abre la ventana','Lo dejo por hoy'];
+let stream=null,st={};
+async function mic(){if(stream&&stream.active)return stream;stream=await L.mic();return stream}
+async function record(ms,btn){const s=await mic(),mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';const r=new MediaRecorder(s,mt?{mimeType:mt}:{}),ch=[];r.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ const done=new Promise(ok=>r.onstop=ok);r.start();btn.classList.add('rec');const t0=performance.now();const lab=btn.textContent;let stopNow;const early=new Promise(ok=>stopNow=ok);btn.onclick=()=>stopNow();
+ const iv=setInterval(()=>{btn.textContent='🔴 Grabando… '+Math.ceil((ms-(performance.now()-t0))/1000)+' s · toca para parar'},200);await Promise.race([new Promise(ok=>setTimeout(ok,ms)),early]);clearInterval(iv);r.stop();await done;btn.classList.remove('rec');btn.textContent=lab;
+ const buf=await L.ac().decodeAudioData(await new Blob(ch,{type:r.mimeType}).arrayBuffer());return trim(buf)}
+/* recorta silencios del principio y del final, si no al revés empieza con un hueco */
+function trim(b){const d=b.getChannelData(0),th=.02;let a=0,z=d.length-1;while(a<d.length&&Math.abs(d[a])<th)a++;while(z>a&&Math.abs(d[z])<th)z--;a=Math.max(0,a-b.sampleRate*.05|0);z=Math.min(d.length,z+b.sampleRate*.08|0);const n=Math.max(1,z-a),o=L.ac().createBuffer(1,n,b.sampleRate);o.copyToChannel(d.slice(a,a+n),0);return o}
+function rev(b){const o=L.ac().createBuffer(1,b.length,b.sampleRate),d=b.getChannelData(0).slice().reverse();o.copyToChannel(d,0);return o}
+function play(b){const c=L.ac(),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();return new Promise(ok=>s.onended=ok)}
+function wave(cv,b){const g=cv.getContext('2d'),W=cv.width=cv.clientWidth*devicePixelRatio,H=cv.height=70*devicePixelRatio,d=b.getChannelData(0),st=Math.max(1,d.length/W|0);g.fillStyle='#ff8a3d';for(let x=0;x<W;x++){let m=0;for(let i=x*st;i<(x+1)*st&&i<d.length;i++)m=Math.max(m,Math.abs(d[i]));const h=Math.max(1,m*H*.95);g.fillRect(x,(H-h)/2,1,h)}}
+function setup(){const P=L.players();app.innerHTML=`<div class="card"><h3>¿Quién juega?</h3><div id="np"></div></div><button class="big" id="go">⏪ Empezar</button><p class="fine">Pide permiso para el micro. Nada se guarda ni se envía: se queda aquí y se borra al cerrar.</p>`;L.npUI(document.getElementById('np'));document.getElementById('go').onclick=()=>{st={i:0};turn()}}
+function turn(){const P=L.players(),a=P[st.i%P.length],b=P[(st.i+1)%P.length],fr=L.pick(FRASES);st.a=a;st.b=b;st.fr=fr;
+ app.innerHTML=`${st.score?`<p class="fine">Aciertos: ${P.map(p=>esc(p.n)+' '+(st.score[p.n]||0)).join(' · ')}</p>`:''}<div class="card"><div class="step"><b class="n">1</b><div style="flex:1"><h3><span style="color:${a.c}">${esc(a.n)}</span> graba una frase</h3><p class="fine">${esc(b.n)} no puede oírla ni leerla: ¡que se tape los oídos y mire a otro lado! Di la frase que quieras, o pide una:</p><details><summary style="cursor:pointer;padding:8px 0">👀 Ver una frase (solo ${esc(a.n)})</summary><p class="frase">«${esc(fr)}»</p></details><button class="big" id="r1">🎙️ Grabar (máx. 4 s)</button><canvas class="wave" id="w1" hidden></canvas></div></div></div><div id="s2"></div>`;
+ document.getElementById('r1').onclick=async e=>{try{st.o=await record(4000,e.currentTarget)}catch(err){app.insertAdjacentHTML('beforeend',`<div class="card">🎙️ No tengo micro: ${esc(err.message||err)}. Mirad que el navegador tenga permiso.</div>`);return}
+  st.ro=rev(st.o);const w=document.getElementById('w1');w.hidden=false;wave(w,st.ro);
+  document.getElementById('s2').innerHTML=`<div class="card"><div class="step"><b class="n">2</b><div style="flex:1"><h3>Ahora <span style="color:${b.c}">${esc(b.n)}</span> escucha… al revés</h3><p>Escúchalo las veces que quieras e <b>imita ese galimatías</b> tal cual suena, sílaba a sílaba.</p><div class="row"><button id="pr">▶️ Oír al revés</button><button id="pr2">🐢 Al revés y lento</button></div><button class="big" id="r2">🎙️ Imitarlo (máx. 5 s)</button></div></div></div><div id="s3"></div>`;
+  document.getElementById('pr').onclick=()=>play(st.ro);document.getElementById('pr2').onclick=()=>{const c=L.ac(),s=c.createBufferSource();s.buffer=st.ro;s.playbackRate.value=.75;s.connect(c.destination);s.start()};
+  document.getElementById('r2').onclick=async e=>{st.i2=await record(5000,e.currentTarget);st.ri=rev(st.i2);
+   document.getElementById('s3').innerHTML=`<div class="card"><div class="step"><b class="n">3</b><div style="flex:1"><h3>🥁 El momento de la verdad</h3><p>Le damos la vuelta a lo que ha dicho ${esc(b.n)}. ¿Qué frase era?</p><button class="big" id="pv">⏪ Oír su imitación al derecho</button><canvas class="wave" id="w3"></canvas><div class="row"><button id="po">🎯 Oír la original</button><button id="pi">🤡 Oír su imitación tal cual</button></div><div class="row" style="margin-top:8px"><button id="ok">✅ ¡Se entiende!</button><button id="ko">😂 Ni de broma</button></div></div></div></div>`;
+   wave(document.getElementById('w3'),st.ri);document.getElementById('pv').onclick=()=>play(st.ri);document.getElementById('po').onclick=()=>play(st.o);document.getElementById('pi').onclick=()=>play(st.i2);
+   const nx=w=>{st.score=st.score||{};if(w)st.score[b.n]=(st.score[b.n]||0)+1;L.add({type:'alreves',a:a.i,b:b.i,ok:!!w});st.i++;turn()};document.getElementById('ok').onclick=()=>nx(1);document.getElementById('ko').onclick=()=>nx(0);
+   setTimeout(()=>play(st.ri),300);document.getElementById('s3').scrollIntoView({behavior:'smooth',block:'start'})};
+  document.getElementById('s2').scrollIntoView({behavior:'smooth',block:'start'})}}
+setup();
+}
+</script></body></html>

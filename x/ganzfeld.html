@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ganzfeld del sofá · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+#field{position:fixed;inset:0;z-index:5;display:none;cursor:none}
+#field.on{display:block}
+#field .t{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#0006;font-size:14px;transition:opacity 3s}
+.sw{display:flex;gap:10px;flex-wrap:wrap}.sw button{width:64px;height:64px;border-radius:50%;padding:0}
+.sw button.on{outline:3px solid #fff;outline-offset:3px}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">👁️ Ganzfeld del sofá</h2></div>
+<p class="sub">Un experimento de los años 30: si los ojos solo ven un color liso y los oídos solo un ruido suave, el cerebro se aburre <b>y se pone a inventar</b>. Mucha gente ve formas, luces o escenas, y oye cosas raras en el ruido. A otros no les pasa nada. Funciona mejor con la luz apagada.</p>
+<div class="card"><h3>Cómo se hace bien</h3><p>Lo ideal: media pelota de ping-pong en cada ojo (sujeta con cinta suave) y la pantalla delante, a 30-40 cm, con el brillo al máximo. Sin pelotas: ojos <b>cerrados</b> mirando a la pantalla muy de cerca, que la luz traspase los párpados. Cascos con el ruido. 10-15 minutos sin hablar. Al acabar, contad qué habéis visto.</p></div>
+<div class="card"><h3>Color</h3><div class="sw" id="sw"></div><h3 style="margin-top:14px">Sonido</h3><div class="row" id="snd"></div><h3 style="margin-top:14px">Duración</h3><div class="row" id="dur"></div></div>
+<button class="big" id="go">👁️ Empezar (pantalla completa)</button>
+<p class="fine">Sin parpadeos ni destellos: el color solo «respira» muy despacio. Para salir, tocad la pantalla o pulsad Esc.</p>
+</div>
+<div id="field"><div class="t">Toca para salir</div></div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,COLS=[['#ff3b2f','Rojo (el clásico)'],['#ff9a3c','Naranja'],['#3d7bff','Azul'],['#36c46b','Verde'],['#ffffff','Blanco']];let col=0,snd='rosa',dur=10,S=null;
+const sw=document.getElementById('sw');const dsw=()=>{sw.innerHTML=COLS.map((c,i)=>`<button aria-label="${c[1]}" title="${c[1]}" data-c="${i}" class="${i===col?'on':''}" style="background:${c[0]}"></button>`).join('');sw.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=+b.dataset.c;dsw()})};dsw();
+const SN=[['rosa','🌫️ Ruido rosa'],['olas','🌊 Mar lejano'],['nada','🔇 Silencio']],sn=document.getElementById('snd');const dsn=()=>{sn.innerHTML=SN.map(([k,t])=>`<button data-s="${k}" class="${k===snd?'on':''}">${t}</button>`).join('');sn.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{snd=b.dataset.s;dsn()})};dsn();
+const du=document.getElementById('dur');const ddu=()=>{du.innerHTML=[5,10,15].map(n=>`<button data-d="${n}" class="${n===dur?'on':''}">${n} min</button>`).join('');du.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dur=+b.dataset.d;ddu()})};ddu();
+function pink(c){const n=c.sampleRate*4,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.09;b6=w*.115926}
+  /* fundido en los extremos para que el bucle no se note */const f=c.sampleRate*.05;for(let i=0;i<f;i++){const k=i/f;d[i]=d[i]*k+d[n-f+i]*(1-k)}}return b}
+const F=document.getElementById('field');
+function start(){const c=L.ac(),out=c.createGain();out.gain.value=0;out.connect(c.destination);const nodes=[out];
+ if(snd!=='nada'){const s=c.createBufferSource();s.buffer=pink(c);s.loop=true;s.loopEnd=s.buffer.duration-.05;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=snd==='olas'?900:5000;s.connect(lp).connect(out);s.start();nodes.push(s);
+  if(snd==='olas'){const lfo=c.createOscillator(),lg=c.createGain(),bias=c.createConstantSource();lfo.frequency.value=1/9;lg.gain.value=.35;const vg=c.createGain();vg.gain.value=0;bias.offset.value=.5;lfo.connect(lg).connect(vg.gain);bias.connect(vg.gain);lp.disconnect();lp.connect(vg).connect(out);lfo.start();bias.start();nodes.push(lfo,bias)}}
+ out.gain.setTargetAtTime(.7,c.currentTime,2);
+ F.classList.add('on');F.style.background=COLS[col][0];try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ const t0=performance.now();S={nodes,out,t0};const base=COLS[col][0];
+ const step=()=>{if(!S)return;const t=(performance.now()-t0)/1000;F.style.filter=`brightness(${.9+.1*Math.sin(t/12*Math.PI*2)})`;F.querySelector('.t').style.opacity=t>6?0:1;if(t>dur*60){fin();return}requestAnimationFrame(step)};step()}
+function stop(){if(!S)return;const c=L.ac(),o=S;S=null;o.out.gain.setTargetAtTime(0,c.currentTime,.4);setTimeout(()=>o.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),2000);F.classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+function fin(){const m=Math.round((performance.now()-S.t0)/60000);stop();try{const c=L.ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=432;g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.15,c.currentTime+1);g.gain.linearRampToValueAtTime(0,c.currentTime+4);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+4.2)}catch(e){}
+ document.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div class="card"><h3>🧠 Ronda de confesiones</h3><p>Antes de hablar entre vosotros, cada uno piensa en una cosa que haya «visto» u oído. Luego, a la de tres, decidla. ¿Alguien vio lo mismo?</p></div>`)}
+document.getElementById('go').onclick=start;F.onclick=stop;addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+}
+</script></body></html>

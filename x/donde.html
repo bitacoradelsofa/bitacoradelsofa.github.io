@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Dónde estamos? · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/10;max-height:62vh;width:100%;margin:6px 0 10px}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.08);filter:blur(26px) saturate(1.2);transition:filter 24s linear,transform 24s linear}
+.stage img.clear{filter:blur(0) saturate(1);transform:scale(1)}
+.stage .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:20px;color:#fff;text-shadow:0 2px 12px #000}
+.stage .clock{position:absolute;right:10px;top:10px;background:#000a;border-radius:99px;padding:4px 12px;font-weight:800}
+.stage .pts{position:absolute;left:10px;top:10px;background:#000a;border-radius:99px;padding:4px 12px;font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+.opts div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:700}
+.opts b{color:var(--mut);margin-right:6px}
+.prow{display:flex;align-items:center;gap:6px;margin:6px 0}
+.prow span{flex:0 0 86px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow button{flex:1;padding:8px 0;min-height:44px;font-weight:800}
+.prow button.on{color:#111}
+.res{font-size:18px}
+.score{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}
+.score div{font-weight:800}
+.credit{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.credit a,.res a{color:var(--cold)}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🌍 ¿Dónde estamos?</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+/* ciudades: nombre, país, bandera, continente, lat, lon (centro) */
+const C=[['Madrid','España','🇪🇸','eu',40.4168,-3.7038],['Barcelona','España','🇪🇸','eu',41.3874,2.1686],['Sevilla','España','🇪🇸','eu',37.3891,-5.9845],['Lisboa','Portugal','🇵🇹','eu',38.7223,-9.1393],['Oporto','Portugal','🇵🇹','eu',41.1579,-8.6291],['París','Francia','🇫🇷','eu',48.8566,2.3522],['Marsella','Francia','🇫🇷','eu',43.2965,5.3698],['Roma','Italia','🇮🇹','eu',41.9028,12.4964],['Nápoles','Italia','🇮🇹','eu',40.8518,14.2681],['Venecia','Italia','🇮🇹','eu',45.4408,12.3155],['Londres','Reino Unido','🇬🇧','eu',51.5074,-0.1278],['Edimburgo','Reino Unido','🇬🇧','eu',55.9533,-3.1883],['Dublín','Irlanda','🇮🇪','eu',53.3498,-6.2603],['Ámsterdam','Países Bajos','🇳🇱','eu',52.3676,4.9041],['Bruselas','Bélgica','🇧🇪','eu',50.8503,4.3517],['Berlín','Alemania','🇩🇪','eu',52.52,13.405],['Múnich','Alemania','🇩🇪','eu',48.1351,11.582],['Viena','Austria','🇦🇹','eu',48.2082,16.3738],['Praga','Chequia','🇨🇿','eu',50.0755,14.4378],['Cracovia','Polonia','🇵🇱','eu',50.0647,19.945],['Varsovia','Polonia','🇵🇱','eu',52.2297,21.0122],['Budapest','Hungría','🇭🇺','eu',47.4979,19.0402],['Estocolmo','Suecia','🇸🇪','eu',59.3293,18.0686],['Copenhague','Dinamarca','🇩🇰','eu',55.6761,12.5683],['Oslo','Noruega','🇳🇴','eu',59.9139,10.7522],['Helsinki','Finlandia','🇫🇮','eu',60.1699,24.9384],['Atenas','Grecia','🇬🇷','eu',37.9838,23.7275],['Estambul','Turquía','🇹🇷','as',41.0082,28.9784],['Reikiavik','Islandia','🇮🇸','eu',64.1466,-21.9426],['Zúrich','Suiza','🇨🇭','eu',47.3769,8.5417],
+['Nueva York','Estados Unidos','🇺🇸','am',40.758,-73.9855],['San Francisco','Estados Unidos','🇺🇸','am',37.7749,-122.4194],['Nueva Orleans','Estados Unidos','🇺🇸','am',29.9511,-90.0715],['Toronto','Canadá','🇨🇦','am',43.6532,-79.3832],['Ciudad de México','México','🇲🇽','am',19.4326,-99.1332],['La Habana','Cuba','🇨🇺','am',23.1136,-82.3666],['Bogotá','Colombia','🇨🇴','am',4.711,-74.0721],['Cartagena','Colombia','🇨🇴','am',10.391,-75.4794],['Lima','Perú','🇵🇪','am',-12.0464,-77.0428],['Cusco','Perú','🇵🇪','am',-13.5319,-71.9675],['Buenos Aires','Argentina','🇦🇷','am',-34.6037,-58.3816],['Santiago','Chile','🇨🇱','am',-33.4489,-70.6693],['Río de Janeiro','Brasil','🇧🇷','am',-22.9068,-43.1729],['Montevideo','Uruguay','🇺🇾','am',-34.9011,-56.1645],
+['Tokio','Japón','🇯🇵','as',35.6762,139.6503],['Kioto','Japón','🇯🇵','as',35.0116,135.7681],['Seúl','Corea del Sur','🇰🇷','as',37.5665,126.978],['Pekín','China','🇨🇳','as',39.9042,116.4074],['Hong Kong','China','🇭🇰','as',22.3193,114.1694],['Bangkok','Tailandia','🇹🇭','as',13.7563,100.5018],['Hanói','Vietnam','🇻🇳','as',21.0278,105.8342],['Singapur','Singapur','🇸🇬','as',1.2903,103.852],['Bombay','India','🇮🇳','as',18.9388,72.8354],['Jaipur','India','🇮🇳','as',26.9124,75.7873],['Dubái','Emiratos Árabes','🇦🇪','as',25.2048,55.2708],['Jerusalén','Israel','🇮🇱','as',31.7683,35.2137],
+['Marrakech','Marruecos','🇲🇦','af',31.6295,-7.9811],['El Cairo','Egipto','🇪🇬','af',30.0444,31.2357],['Ciudad del Cabo','Sudáfrica','🇿🇦','af',-33.9249,18.4241],['Nairobi','Kenia','🇰🇪','af',-1.2921,36.8219],['Dakar','Senegal','🇸🇳','af',14.7167,-17.4677],['Zanzíbar','Tanzania','🇹🇿','af',-6.1659,39.2026],
+['Sídney','Australia','🇦🇺','oc',-33.8688,151.2093],['Melbourne','Australia','🇦🇺','oc',-37.8136,144.9631],['Auckland','Nueva Zelanda','🇳🇿','oc',-36.8485,174.7633]];
+const L=LAB,app=document.getElementById('app'),esc=L.esc;
+const BAD=/map|mapa|karte|carte|plan\b|plano|logo|coat|escudo|wappen|flag|bandera|diagram|chart|sign|plaque|placa|text|document|interior|inside|museum|museo|painting|cuadro|statue detail|portrait|retrato|\.svg|\.tif|\.pdf|screenshot|aerial/i;
+let cfg={rounds:5,hard:false},G=null,pre=null;
+const api=(lat,lon,rad)=>'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=60&ggsradius='+rad+'&ggscoord='+lat+'%7C'+lon+'&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=Artist%7CLicenseShortName';
+const strip=h=>{const d=document.createElement('div');d.innerHTML=String(h||'');return (d.textContent||'').trim().slice(0,80)};
+/* busca una foto de calle de una ciudad al azar; si una ciudad no da nada bueno, prueba otra */
+async function findPhoto(used){for(let t=0;t<5;t++){const c=L.pick(C.filter(x=>!used.has(x[0])));
+  try{const r=await fetch(api(c[4],c[5],t<3?2500:8000));const j=await r.json();const P=Object.values((j.query||{}).pages||{}).map(p=>({t:p.title,ii:(p.imageinfo||[])[0]})).filter(x=>x.ii&&x.ii.mime==='image/jpeg'&&x.ii.width>=900&&x.ii.width/x.ii.height>1.2&&x.ii.width/x.ii.height<2.3&&!BAD.test(x.t));
+   if(P.length){const x=L.pick(P),m=x.ii.extmetadata||{};const im=new Image();im.decoding='async';im.src=x.ii.thumburl||x.ii.url;await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;setTimeout(ko,15000)});
+    return{c,src:im.src,page:x.ii.descriptionurl,author:strip(m.Artist&&m.Artist.value)||'autor en Commons',lic:strip(m.LicenseShortName&&m.LicenseShortName.value)||'licencia libre'}}}catch(e){}}
+ return null}
+function options(c){const pool=C.filter(x=>x[1]!==c[1]&&(!cfg.hard||x[3]===c[3]));const seen=new Set([c[1]]),o=[c];for(const x of L.shuffle(pool)){if(seen.has(x[1]))continue;seen.add(x[1]);o.push(x);if(o.length===4)break}return L.shuffle(o)}
+function setup(){app.innerHTML=`<p class="sub">Sale una foto de una calle o un sitio de verdad, <b>empieza borrosa</b> y se va aclarando. Cuanto antes lo clavéis, más puntos: 3 en los primeros 8 s, 2 hasta los 16 s y 1 después. Fotos de Wikimedia Commons, cada ronda una distinta.</p>
+ <div class="card"><h3>¿Quién juega?</h3><div id="np"></div><h3 style="margin-top:14px">Dificultad</h3><div class="row"><button data-h="0" class="${cfg.hard?'':'on'}">🌍 Todo el mundo</button><button data-h="1" class="${cfg.hard?'on':''}">🔥 Opciones del mismo continente</button></div>
+ <h3 style="margin-top:14px">Rondas</h3><div class="row">${[3,5,8].map(n=>`<button data-r="${n}" class="${cfg.rounds===n?'on':''}">${n}</button>`).join('')}</div></div>
+ <button class="big" id="go">🌍 Empezar</button><p class="fine">El último en puntos, calada. Empate, nadie.</p>`;
+ L.npUI(document.getElementById('np'));app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{cfg.hard=b.dataset.h==='1';setup()});app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{cfg.rounds=+b.dataset.r;setup()});
+ document.getElementById('go').onclick=()=>{G={r:0,score:L.players().map(()=>0),used:new Set()};pre=findPhoto(G.used);round()}}
+async function round(){G.r++;app.innerHTML=`<p class="fine">Ronda ${G.r} de ${cfg.rounds}</p><div class="stage"><div class="msg">🛰️ Buscando un sitio del mundo…</div></div>`;
+ const ph=await pre;if(!ph){app.innerHTML=`<div class="card"><h3>No me llegan fotos 😅</h3><p>Wikimedia no responde ahora mismo o no hay internet. Este juego necesita conexión para traer las fotos.</p><button class="big" id="rt">Reintentar</button></div>`;document.getElementById('rt').onclick=()=>{G.r--;pre=findPhoto(G.used);round()};return}
+ G.used.add(ph.c[0]);pre=G.r<cfg.rounds?findPhoto(G.used):null;
+ const O=options(ph.c),P=L.players(),pickd=P.map(()=>null),at=P.map(()=>0),t0=performance.now(),LIM=30;let done=false,tm=null;
+ app.innerHTML=`<p class="fine">Ronda ${G.r} de ${cfg.rounds} · ${P.map((p,i)=>`<span style="color:${p.c};font-weight:800">${esc(p.n)} ${G.score[i]}</span>`).join(' · ')}</p>
+  <div class="stage"><img alt="Foto de un lugar del mundo, por adivinar" src="${esc(ph.src)}"><span class="clock">30</span><span class="pts">vale 3</span></div>
+  <div class="opts">${O.map((o,k)=>`<div><b>${'ABCD'[k]}</b>${esc(o[1])}</div>`).join('')}</div>
+  ${P.map((p,i)=>`<div class="prow"><span style="color:${p.c}">${esc(p.n)}</span>${O.map((o,k)=>`<button data-p="${i}" data-k="${k}">${'ABCD'[k]}</button>`).join('')}</div>`).join('')}
+  <p class="fine">Cada uno toca su letra. En cuanto votáis todos, se destapa.</p>`;
+ const img=app.querySelector('.stage img');requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add('clear')));
+ const val=s=>s<8?3:s<16?2:1;
+ const tick=()=>{if(done)return;const s=(performance.now()-t0)/1000;app.querySelector('.clock').textContent=Math.max(0,Math.ceil(LIM-s));app.querySelector('.pts').textContent='vale '+val(s);if(s>=LIM)reveal();else tm=setTimeout(tick,250)};tick();
+ app.querySelectorAll('.prow button').forEach(b=>b.onclick=()=>{if(done)return;const i=+b.dataset.p;if(pickd[i]!=null)return;pickd[i]=+b.dataset.k;at[i]=(performance.now()-t0)/1000;
+  app.querySelectorAll(`.prow button[data-p="${i}"]`).forEach(x=>{x.disabled=x!==b;if(x===b){x.classList.add('on');x.style.background=P[i].c;x.textContent='🔒'}});if(pickd.every(x=>x!=null))reveal()});
+ function reveal(){if(done)return;done=true;clearTimeout(tm);img.style.transition='filter .6s,transform .6s';img.classList.add('clear');const ok=O.indexOf(ph.c),gain=P.map((p,i)=>pickd[i]===ok?val(at[i]):0);gain.forEach((g,i)=>G.score[i]+=g);
+  const c=ph.c,osm=`https://www.openstreetmap.org/?mlat=${c[4]}&mlon=${c[5]}#map=13/${c[4]}/${c[5]}`;
+  app.querySelector('.opts').insertAdjacentHTML('afterend',`<div class="card res"><h3>${c[2]} ${esc(c[0])}, ${esc(c[1])}</h3><p>${P.map((p,i)=>`<span style="color:${p.c};font-weight:800">${esc(p.n)}</span> ${pickd[i]==null?'no votó':pickd[i]===ok?'✅ +'+gain[i]+' ('+at[i].toFixed(1)+' s)':'❌ dijo '+esc(O[pickd[i]][1])}`).join(' · ')}</p>
+   <p class="credit">📸 ${esc(ph.author)} · ${esc(ph.lic)} · <a href="${esc(ph.page)}" target="_blank" rel="noopener">ver en Wikimedia Commons</a> · <a href="${osm}" target="_blank" rel="noopener">ver en el mapa</a></p>
+   <button class="big" id="nx">${G.r<cfg.rounds?'Siguiente ▶':'🏁 Ver quién gana'}</button></div>`);
+  app.querySelectorAll('.prow button').forEach(b=>b.disabled=true);document.getElementById('nx').onclick=()=>G.r<cfg.rounds?round():fin();document.getElementById('nx').scrollIntoView({block:'center',behavior:'smooth'})}}
+function fin(){const P=L.players();const mn=Math.min(...G.score),mx=Math.max(...G.score),lo=mn===mx?[]:P.filter((p,i)=>G.score[i]===mn),w=P.filter((p,i)=>G.score[i]===mx);L.add({type:'donde',score:G.score.slice(),ps:P.map(p=>p.i),win:w.length===1?w[0].i:undefined,losers:lo.map(p=>p.i)});
+ app.innerHTML=`<div class="card" style="text-align:center"><h2>🏁 Fin del viaje</h2><div class="score" style="justify-content:center">${P.map((p,i)=>`<div style="color:${p.c}">${esc(p.n)}<div class="big-n">${G.score[i]}</div></div>`).join('')}</div>
+  <p class="res">${w.length===1?'🧭 '+esc(w[0].n)+' es el trotamundos de la noche':'🤝 Empate arriba'}${lo.length?' · 💨 Calada para '+lo.map(p=>esc(p.n)).join(' y '):''}</p><button class="big" id="ag">🌍 Otra vuelta al mundo</button><button class="ghost" id="cf" style="width:100%">Cambiar ajustes</button></div>`;
+ document.getElementById('ag').onclick=()=>{G={r:0,score:P.map(()=>0),used:new Set()};pre=findPhoto(G.used);round()};document.getElementById('cf').onclick=setup}
+setup();
+}
+</script></body></html>

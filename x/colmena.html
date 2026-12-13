@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mente colmena · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.words{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:18px 0;text-align:center}
+.words b{font-size:clamp(26px,7vw,48px);padding:10px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.words i{font-style:normal;font-size:28px;color:var(--mut)}
+.count{font-size:clamp(70px,22vw,150px);font-weight:900;text-align:center;line-height:1;margin:10px 0;color:var(--fire)}
+.cat{font-size:clamp(28px,7vw,46px);font-weight:800;text-align:center;margin:16px 0}
+.hist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.hist span{background:#261d26;border-radius:99px;padding:4px 12px;font-size:15px}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🧠 Mente colmena</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,app=document.getElementById('app'),esc=L.esc;
+const W=['pizza','luna','abuela','volcán','pingüino','Mercadona','reggaetón','examen','lavadora','tiburón','Navidad','cerveza','dinosaurio','fantasma','playa','Rocket League','calcetín','pirata','Messi','hospital','guitarra','vampiro','tortilla','cohete','resaca','gato','Ikea','boda','profesor','nieve','sushi','trueno','Shrek','bigote','gimnasio','castillo','Madrid','bebé','robot','piña','ascensor','aeropuerto','zombi','paella','sofá','discoteca','Bob Esponja','camello','policía','calvo','ducha','dragón','tren','Polonia','mechero','reloj','tatuaje','moto','sardina','muñeca','hormiga','torero','helado','iPhone','telenovela','bruja','camping','Roma','burrito','marciano','pijama','oveja','yate','huevo','Hacienda'];
+const CAT=['Una fruta','Un color','Un animal de granja','Algo que hay en la nevera ahora mismo','Una marca de coches','Un futbolista','Un superhéroe','Una ciudad de España','Algo que se rompe','Un país de Europa','Un instrumento','Algo que huele mal','Una peli de miedo','Un dibujo animado de cuando erais pequeños','Algo que se hace en el sofá','Un postre','Un videojuego','Algo amarillo','Algo que se lleva en el bolsillo','Una palabra que diría vuestra abuela','Un deporte','Algo de playa','Un cantante español','Un emoji','Algo que da miedo','Una excusa para no ir a clase','Un planeta','Algo redondo','Una comida de bar','Un insulto suave','Algo que hay en un baño','Una asignatura','Un mueble','Una bebida','Un trabajo','Algo que cae del cielo','Una red social','Un personaje de Disney','Algo que se hace en Navidad','Una parte del cuerpo','Una prenda de ropa','Algo que pica','Un dinosaurio','Una cosa de Ikea','Una serie','Algo que se compra en el chino','Un sonido','Algo frío','Un número del 1 al 10','Una letra'];
+let st={};
+function home(){app.innerHTML=`<p class="sub">Para ver hasta qué punto vuestras cabezas van sincronizadas. Sin escribir nada: <b>se dice en voz alta, a la de tres, todos a la vez</b>.</p>
+ <div class="card"><h3>¿Quién juega?</h3><div id="np"></div></div>
+ <div class="card"><h3>🔗 Llegar a la misma palabra</h3><p>Salen dos palabras que no pegan ni con cola. A la de tres, cada uno dice una palabra que <b>una</b> esas dos. Si no coincidís, las que acabáis de decir son las nuevas (os las acordáis vosotros: aquí no se escribe nada) y otra vez, hasta que digáis lo mismo. Mientras menos rondas, más conectados.</p><button class="big" data-m="link">🔗 Jugar</button></div>
+ <div class="card"><h3>🎯 Pensad lo mismo</h3><p>Sale una categoría («una fruta»). A la de tres, cada uno dice lo primero que le salga. Si coincidís todos, punto para la colmena. 10 categorías: a ver cuántas sacáis.</p><button class="big" data-m="cat">🎯 Jugar</button></div>`;
+ L.npUI(document.getElementById('np'));app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>b.dataset.m==='link'?linkStart():catStart())}
+/* cuenta atrás con pitidos */
+function beep(f,d){try{const c=L.ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.3,c.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d+.05)}catch(e){}}
+function countdown(el,cb){let n=3;const f=()=>{if(n>0){el.innerHTML=`<div class="count">${n}</div>`;beep(520,.15);n--;setTimeout(f,800)}else{el.innerHTML='<div class="count">¡YA!</div>';beep(880,.35);setTimeout(cb,700)}};f()}
+function linkStart(){const [a,b]=L.shuffle(W);st={a,b,n:0};linkRound()}
+/* sin escribir nada: la pantalla solo da las dos primeras palabras; luego cada ronda une las palabras que acabáis de decir (las recordáis vosotros) */
+function linkRound(){st.n++;const first=st.n===1,P=L.players();
+ app.innerHTML=`<p class="fine">Ronda ${st.n}</p>${first?`<p style="text-align:center">Decid a la vez una palabra que una…</p><div class="words"><b>${esc(st.a)}</b><i>+</i><b>${esc(st.b)}</b></div>`:`<div class="card" style="text-align:center"><p style="font-size:20px;margin:0">Ahora unid <b>las ${P.length===3?'tres':'dos'} palabras que acabáis de decir</b>.</p><p class="fine" style="margin:6px 0 0">Repetidlas en voz alta antes de contar, para no olvidarlas 😅</p></div>`}<div id="cd"></div><button class="big" id="go">🗣️ A la de tres</button>`;
+ document.getElementById('go').onclick=()=>{document.getElementById('go').remove();countdown(document.getElementById('cd'),()=>{
+  document.getElementById('cd').innerHTML=`<h3 style="text-align:center">¿Habéis dicho lo mismo?</h3><button class="big" id="si">🧠 ¡Sí! Coincidimos</button><button id="no" style="width:100%;margin-top:8px">🙃 No… otra ronda con lo que hemos dicho</button>${st.n>=12?'<button class="ghost" id="ri" style="width:100%;margin-top:8px">🏳️ Nos rendimos</button>':''}`;
+  document.getElementById('si').onclick=linkWin;document.getElementById('no').onclick=linkRound;const ri=document.getElementById('ri');if(ri)ri.onclick=()=>{L.add({type:'colmena',modo:'unir',n:st.n,ok:false});home()}})}}
+function linkWin(){const n=st.n,v=n<=1?'🤯 ¡A la primera! Esto es telepatía o lleváis demasiado tiempo juntos.':n<=3?'🧠 Mentes conectadas. Muy fino.':n<=6?'👌 Ha costado, pero la colmena funciona.':'🐌 '+n+' rondas… vuestras neuronas van en Renfe.';
+ let best=null;try{best=+localStorage.getItem('lab_colmena_best')||null;if(!best||n<best)localStorage.setItem('lab_colmena_best',n)}catch(e){}L.add({type:'colmena',modo:'unir',n,ok:true});
+ app.innerHTML=`<div class="card" style="text-align:center"><h2>¡Coincidencia en ${n} ${n===1?'ronda':'rondas'}!</h2><p class="res" style="font-size:19px">${v}</p><p class="fine">Empezasteis con «${esc(st.a)}» + «${esc(st.b)}».</p>${best?`<p class="fine">Vuestro récord: ${Math.min(best,n)} ${Math.min(best,n)===1?'ronda':'rondas'}</p>`:''}<button class="big" id="ag">🔗 Otra</button><button class="ghost" id="hm" style="width:100%">Menú</button></div>`;
+ document.getElementById('ag').onclick=linkStart;document.getElementById('hm').onclick=home}
+function catStart(){st={list:L.shuffle(CAT).slice(0,10),i:0,pts:0,part:0,log:[]};catRound()}
+function catRound(){const c=st.list[st.i];app.innerHTML=`<p class="fine">Categoría ${st.i+1} de 10 · colmena ${st.pts} 🧠</p><div class="cat">${esc(c)}</div><div id="cd"></div><button class="big" id="go">🗣️ A la de tres</button>`;
+ document.getElementById('go').onclick=()=>{document.getElementById('go').remove();countdown(document.getElementById('cd'),()=>{
+  document.getElementById('cd').innerHTML=`<div class="row"><button class="big" data-r="all" style="flex:1 1 100%">🧠 Todos lo mismo (+1)</button>${L.np===3?'<button data-r="two" style="flex:1 1 100%">🤏 Dos de tres (+½)</button>':''}<button data-r="no" style="flex:1 1 100%">🙃 Nada que ver</button></div>`;
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r;st.pts+=r==='all'?1:r==='two'?.5:0;st.log.push([c,r]);st.i++;st.i<10?catRound():catFin()})})}}
+function catFin(){L.add({type:'colmena',modo:'cat',pts:st.pts});const p=st.pts,v=p>=7?'🐝 Sois literalmente una colmena. Preocupante.':p>=4?'🧠 Buena conexión. Se nota que compartís sofá.':p>=2?'🤷 Algo hay… poco, pero algo.':'📡 Cero cobertura entre vuestros cerebros.';
+ app.innerHTML=`<div class="card" style="text-align:center"><h2>${p} de 10</h2><p style="font-size:19px">${v}</p><div class="hist">${st.log.map(([c,r])=>`<span>${r==='all'?'🧠':r==='two'?'🤏':'🙃'} ${esc(c)}</span>`).join('')}</div><button class="big" id="ag">🎯 Otra tanda</button><button class="ghost" id="hm" style="width:100%">Menú</button></div>`;
+ document.getElementById('ag').onclick=catStart;document.getElementById('hm').onclick=home}
+home();
+}
+</script></body></html>
