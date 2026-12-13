@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vuestro hijo · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.wrap{max-width:900px}
+.shot{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:52vh;margin:0 auto;width:100%}
+.shot video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+.shot canvas{position:absolute;inset:0;width:100%;height:100%}
+.shot .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none}
+.cert{background:#f6efe2;color:#2d2116;border-radius:18px;padding:18px;text-align:center;border:6px double #c9a86a;max-width:560px;margin:10px auto}
+.cert h2{font-family:Georgia,serif;margin:.2em 0}
+.cert canvas{width:min(320px,80%);border-radius:50% 50% 46% 46%;box-shadow:0 6px 24px #0004;margin:8px 0}
+.cert .dat{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:left;font-size:15px;margin-top:8px}
+.cert .dat b{display:block;font-size:12px;text-transform:none;color:#7a6142}
+.par{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.par canvas{width:120px;border-radius:12px}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🧬 Vuestro hijo</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script src="face.js"></script>
+<script>
+{
+const L=LAB,app=document.getElementById('app'),esc=L.esc;let cam=null,pair=[0,1];
+const PAIRS=()=>{const P=L.players();return P.length===3?[[0,1],[0,2],[1,2]]:[[0,1]]};
+function home(){const P=L.players(),PR=PAIRS();if(!PR.some(p=>p[0]===pair[0]&&p[1]===pair[1]))pair=PR[0];
+ app.innerHTML=`<p class="sub">Dos caras, una foto… y la cámara calcula <b>cómo sería vuestro hijo</b>. Todo se hace aquí mismo: la foto no sale de este aparato.</p>
+ <div class="card"><h3>¿Quién lo tiene?</h3><div id="np"></div>${PR.length>1?`<div class="row" style="margin-top:8px">${PR.map(p=>`<button data-p="${p.join(',')}" class="${p[0]===pair[0]&&p[1]===pair[1]?'on':''}">${esc(L.names[p[0]])} + ${esc(L.names[p[1]])}</button>`).join('')}</div>`:''}
+ <p class="fine">Los dos juntos en la cámara, de frente, bien iluminados y con cara normal (sin muecas, o el niño sale raro… más).</p></div>
+ <button class="big" id="go">📷 Encender la cámara</button>`;
+ L.npUI(document.getElementById('np'),home);app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pair=b.dataset.p.split(',').map(Number);home()});document.getElementById('go').onclick=shoot}
+function camOff(){try{cam&&cam.getTracks().forEach(t=>t.stop())}catch(e){}cam=null}
+async function shoot(){app.innerHTML=`<div class="shot"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas><div class="cd" id="cd"></div></div><p class="fine" style="text-align:center" id="st">Cargando el detector de caras…</p><div class="row"><button class="big" id="sh" disabled style="flex:1 1 220px">📸 ¡Foto!</button><button id="sw" style="flex:1 1 140px">🔄 Cambiar nombres de sitio</button></div>`;
+ const v=document.getElementById('v'),cv=document.getElementById('cv'),g=cv.getContext('2d');let swap=false,alive=true,F=[];
+ try{cam=cam&&cam.active?cam:await L.cam();v.srcObject=cam;await v.play();await FACE.load(3)}catch(e){document.getElementById('st').textContent='😕 '+(e.message||e);return}
+ document.getElementById('sw').onclick=()=>{swap=!swap};
+ const loop=()=>{if(!alive)return;F=FACE.detect(v).sort((a,b)=>b.cx-a.cx).slice(0,2);cv.width=v.videoWidth;cv.height=v.videoHeight;g.clearRect(0,0,cv.width,cv.height);
+  const who=swap?[pair[1],pair[0]]:pair;F.forEach((f,k)=>{const x0=(1-f.box[2])*cv.width,y0=f.box[1]*cv.height;g.strokeStyle=L.COL[who[k]];g.lineWidth=4;g.strokeRect(x0,y0,(f.box[2]-f.box[0])*cv.width,(f.box[3]-f.box[1])*cv.height);g.fillStyle=L.COL[who[k]];g.font='bold 26px system-ui';g.fillText(L.names[who[k]],x0,Math.max(26,y0-8))});
+  document.getElementById('st').textContent=F.length<2?'Necesito ver las dos caras… juntaos un poco 👫':'¡Perfecto! Cara normal y… ¡foto!';document.getElementById('sh').disabled=F.length<2;requestAnimationFrame(loop)};loop();
+ document.getElementById('sh').onclick=async()=>{document.getElementById('sh').disabled=true;for(const n of [3,2,1]){document.getElementById('cd').textContent=n;await new Promise(r=>setTimeout(r,700))}document.getElementById('cd').textContent='';
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(v,0,0);
+  alive=false;const det=F.map(f=>Object.assign({},f,{cx:1-f.cx,L:f.L.map(p=>({x:1-p.x,y:p.y,z:p.z}))})).sort((a,b)=>a.cx-b.cx);if(det.length<2){document.getElementById('st').textContent='Se os ha escapado una cara en la foto. ¡Otra!';alive=true;loop();document.getElementById('sh').disabled=false;return}
+  camOff();const who=swap?[pair[1],pair[0]]:pair;make(c,det[0],det[1],who)}}
+/* ---------- la fusión ---------- */
+const W=480,H=600,EL=[0.36*W,0.43*H],ER=[0.64*W,0.43*H];
+const LEYE=[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,468,469,470,471,472],REYE=[362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,473,474,475,476,477];
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+/* lleva una cara a una posición normal (ojos siempre en el mismo sitio) */
+function norm(img,f){const P=f.L.map(p=>[p.x*img.width,p.y*img.height]);const el=P[468]||P[33],er=P[473]||P[263];
+ /* en la imagen (ya en espejo) el ojo de la izquierda es el 473 */const a=el[0]<er[0]?el:er,b=el[0]<er[0]?er:el;
+ const s=(ER[0]-EL[0])/Math.hypot(b[0]-a[0],b[1]-a[1]),ang=-Math.atan2(b[1]-a[1],b[0]-a[0]),cs=Math.cos(ang)*s,sn=Math.sin(ang)*s;
+ const tx=EL[0]-(cs*a[0]-sn*a[1]),ty=EL[1]-(sn*a[0]+cs*a[1]);const T=p=>[cs*p[0]-sn*p[1]+tx,sn*p[0]+cs*p[1]+ty];
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.setTransform(cs,sn,-sn,cs,tx,ty);g.drawImage(img,0,0);return{c,P:P.map(T)}}
+function delaunay(pts){const big=[[-1e4,-1e4],[1e4,-1e4],[0,1e4]],V=pts.concat(big),n=pts.length;let T=[[n,n+1,n+2]];
+ const cc=t=>{const[a,b,c]=t.map(i=>V[i]);const d=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]));if(Math.abs(d)<1e-9)return[0,0,1e18];
+  const ux=((a[0]**2+a[1]**2)*(b[1]-c[1])+(b[0]**2+b[1]**2)*(c[1]-a[1])+(c[0]**2+c[1]**2)*(a[1]-b[1]))/d,uy=((a[0]**2+a[1]**2)*(c[0]-b[0])+(b[0]**2+b[1]**2)*(a[0]-c[0])+(c[0]**2+c[1]**2)*(b[0]-a[0]))/d;return[ux,uy,(a[0]-ux)**2+(a[1]-uy)**2]};
+ let C=T.map(cc);for(let i=0;i<n;i++){const p=V[i],bad=[],keep=[],kc=[];T.forEach((t,k)=>{const c=C[k];((p[0]-c[0])**2+(p[1]-c[1])**2<c[2]?bad:keep).push(t);if(!((p[0]-c[0])**2+(p[1]-c[1])**2<c[2]))kc.push(c)});
+  const E=new Map();bad.forEach(t=>[[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]].forEach(([a,b])=>{const k=a<b?a+','+b:b+','+a;E.set(k,(E.get(k)||0)+1)}));
+  const nt=[];E.forEach((cnt,k)=>{if(cnt===1){const[a,b]=k.split(',').map(Number);nt.push([a,b,i])}});T=keep.concat(nt);C=kc.concat(nt.map(cc))}
+ return T.filter(t=>t.every(i=>i<n))}
+function warp(src,S,D,tris,g){tris.forEach(t=>{const[s0,s1,s2]=t.map(i=>S[i]),[d0,d1,d2]=t.map(i=>D[i]);
+  const den=(s0[0]*(s1[1]-s2[1])+s1[0]*(s2[1]-s0[1])+s2[0]*(s0[1]-s1[1]));if(Math.abs(den)<1e-6)return;
+  const a=(d0[0]*(s1[1]-s2[1])+d1[0]*(s2[1]-s0[1])+d2[0]*(s0[1]-s1[1]))/den,b=(d0[1]*(s1[1]-s2[1])+d1[1]*(s2[1]-s0[1])+d2[1]*(s0[1]-s1[1]))/den,
+   c=(d0[0]*(s2[0]-s1[0])+d1[0]*(s0[0]-s2[0])+d2[0]*(s1[0]-s0[0]))/den,d=(d0[1]*(s2[0]-s1[0])+d1[1]*(s0[0]-s2[0])+d2[1]*(s1[0]-s0[0]))/den,
+   e=(d0[0]*(s1[0]*s2[1]-s2[0]*s1[1])+d1[0]*(s2[0]*s0[1]-s0[0]*s2[1])+d2[0]*(s0[0]*s1[1]-s1[0]*s0[1]))/den,f=(d0[1]*(s1[0]*s2[1]-s2[0]*s1[1])+d1[1]*(s2[0]*s0[1]-s0[0]*s2[1])+d2[1]*(s0[0]*s1[1]-s1[0]*s0[1]))/den;
+  const cx=(d0[0]+d1[0]+d2[0])/3,cy=(d0[1]+d1[1]+d2[1])/3,ex=p=>[p[0]+(p[0]-cx)*.04,p[1]+(p[1]-cy)*.04];const[e0,e1,e2]=[ex(d0),ex(d1),ex(d2)];
+  g.save();g.beginPath();g.moveTo(...e0);g.lineTo(...e1);g.lineTo(...e2);g.closePath();g.clip();g.setTransform(a,b,c,d,e,f);g.drawImage(src,0,0);g.restore()})}
+/* cara de bebé: ojos más grandes, nariz y boca más pequeñas, barbilla corta y mofletes */
+function babify(P){const Q=P.map(p=>p.slice());const ctr=ix=>{const s=ix.reduce((a,i)=>[a[0]+P[i][0],a[1]+P[i][1]],[0,0]);return[s[0]/ix.length,s[1]/ix.length]};
+ [[LEYE,ctr(LEYE)],[REYE,ctr(REYE)]].forEach(([ix,c])=>ix.forEach(i=>{Q[i]=[c[0]+(P[i][0]-c[0])*1.28,c[1]+(P[i][1]-c[1])*1.28]}));
+ const ny=P[1][1],cx=(P[468]?(P[468][0]+P[473][0])/2:W/2);
+ Q.forEach((q,i)=>{if(LEYE.includes(i)||REYE.includes(i))return;if(q[1]>ny){q[1]=ny+(q[1]-ny)*.82;q[0]=cx+(q[0]-cx)*(1.06-.14*Math.min(1,(q[1]-ny)/(H*.25)))}});return Q}
+function frame(){const B=[];for(let i=0;i<=6;i++){B.push([i*W/6,0],[i*W/6,H])}for(let i=1;i<6;i++){B.push([0,i*H/6],[W,i*H/6])}return B}
+async function make(img,fa,fb,who){app.innerHTML=`<p style="text-align:center">🧬 Mezclando genes…</p>`;await new Promise(r=>setTimeout(r,60));
+ const A=norm(img,fa),B=norm(img,fb),n=Math.min(A.P.length,B.P.length),AP=A.P.slice(0,n),BP=B.P.slice(0,n);
+ const avg=AP.map((p,i)=>[(p[0]+BP[i][0])/2,(p[1]+BP[i][1])/2]),D=babify(avg).concat(frame()),SA=AP.concat(frame()),SB=BP.concat(frame());
+ const tris=delaunay(D);const mix=(S,src)=>{const c=document.createElement('canvas');c.width=W;c.height=H;warp(src,S,D,tris,c.getContext('2d'));return c};
+ const wa=mix(SA,A.c),wb=mix(SB,B.c);const out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d');
+ /* fondo de mantita y cara fundida con bordes suaves */
+ const bg=g.createRadialGradient(W/2,H*.45,40,W/2,H/2,W*.8);bg.addColorStop(0,'#fde6ef');bg.addColorStop(1,'#cfe6fb');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ const face=document.createElement('canvas');face.width=W;face.height=H;const fg=face.getContext('2d');fg.drawImage(wa,0,0);fg.globalAlpha=.5;fg.drawImage(wb,0,0);fg.globalAlpha=1;
+ const m=document.createElement('canvas');m.width=W;m.height=H;const mg=m.getContext('2d');mg.filter='blur(14px)';const oc=OVAL.reduce((a,i)=>[a[0]+D[i][0]/OVAL.length,a[1]+D[i][1]/OVAL.length],[0,0]);mg.beginPath();OVAL.forEach((i,k)=>{const p=D[i],q=[oc[0]+(p[0]-oc[0])*1.1,oc[1]+(p[1]-oc[1])*(p[1]<oc[1]?1.22:1.06)];k?mg.lineTo(q[0],q[1]):mg.moveTo(q[0],q[1])});mg.closePath();mg.fillStyle='#000';mg.fill();
+ fg.globalCompositeOperation='destination-in';fg.drawImage(m,0,0);g.filter='saturate(1.08) brightness(1.05) blur(.6px)';g.drawImage(face,0,0);g.filter='none';
+ const nA=L.names[who[0]],nB=L.names[who[1]];const nombre=babyName(nA,nB);const peso=(2.6+Math.random()*1.6).toFixed(1).replace('.',','),hora=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ L.add({type:'hijo',a:nA,b:nB,name:nombre});
+ app.innerHTML=`<div class="cert"><p style="margin:0;font-size:13px;letter-spacing:.04em">REGISTRO CIVIL DEL SOFÁ</p><h2>Ha nacido ${esc(nombre)}</h2><canvas id="baby" width="${W}" height="${H}"></canvas>
+  <div class="dat"><div><b>Progenitores</b>${esc(nA)} y ${esc(nB)}</div><div><b>Peso</b>${peso} kg</div><div><b>Hora</b>${hora}</div><div><b>Lugar</b>El sofá, como no</div><div style="grid-column:1/-1"><b>Se parece a…</b><span id="pz">calculando…</span></div></div></div>
+  <div class="par"><canvas id="pa" width="${W}" height="${H}"></canvas><canvas id="pb" width="${W}" height="${H}"></canvas></div>
+  <div class="row"><button id="sv">💾 Guardar el certificado</button><button id="ot">👶 Otro intento</button><button class="ghost" id="hm">Otra pareja</button></div>`;
+ const bx=document.getElementById('baby').getContext('2d');bx.drawImage(out,W*.12,H*.06,W*.76,H*.76,0,0,W,H);document.getElementById('pa').getContext('2d').drawImage(A.c,0,0);document.getElementById('pb').getContext('2d').drawImage(B.c,0,0);
+ const bits=['los ojos de '+nA,'la nariz de '+nB,'la sonrisa de '+(Math.random()<.5?nA:nB),'el carácter del cartero','las orejas de '+(Math.random()<.5?nB:nA),'la mirada de alguien que ya ha visto demasiado'];document.getElementById('pz').textContent=L.shuffle(bits).slice(0,3).join(', ');
+ document.getElementById('ot').onclick=shoot;document.getElementById('hm').onclick=home;
+ document.getElementById('sv').onclick=()=>{const c=document.createElement('canvas');c.width=W+120;c.height=H+260;const x=c.getContext('2d');x.fillStyle='#f6efe2';x.fillRect(0,0,c.width,c.height);x.fillStyle='#2d2116';x.textAlign='center';x.font='bold 40px Georgia';x.fillText('Ha nacido '+nombre,c.width/2,70);x.drawImage(out,W*.12,H*.06,W*.76,H*.76,60,100,W,H);x.font='22px system-ui';x.fillText(`${nA} y ${nB} · ${peso} kg · ${hora} · el sofá`,c.width/2,H+150);x.fillText('Registro Civil del Sofá',c.width/2,H+200);
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hijo-'+nombre.replace(/[^a-zA-Z0-9]+/g,'-')+'.png';document.body.appendChild(a);a.click();a.remove()},'image/png')}}
+function babyName(a,b){const A=a.normalize('NFD').replace(/[̀-ͯ]/g,''),B=b.normalize('NFD').replace(/[̀-ͯ]/g,'');const s1=A.slice(0,Math.ceil(A.length/2)),s2=B.slice(Math.floor(B.length/2));let n=(s1+s2.toLowerCase()).replace(/(.)\1\1+/g,'$1$1');
+ const ex=['Junior','II','el Pequeño',''];return n.charAt(0).toUpperCase()+n.slice(1)+(Math.random()<.35?' '+L.pick(ex):'').trimEnd()}
+addEventListener('pagehide',camOff);
+if(/[?&]qa=1/.test(location.search))window.__hijo={make:async(src)=>{await FACE.load(3);const im=new Image();im.src=src;await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);let d=[];for(let i=0;i<10&&d.length<2;i++)d=FACE.detect(c).sort((a,b)=>a.cx-b.cx);if(d.length<2)throw new Error('caras '+d.length);await make(c,d[0],d[1],[0,1])}};
+home();
+}
+</script></body></html>

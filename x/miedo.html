@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Historia de miedo en 3D · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+body{background:#050307}
+.dark{position:fixed;inset:0;background:#000;display:none;z-index:10;cursor:none}
+.dark.on{display:block}
+.dark p{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#ffffff14;font-size:14px}
+.prog{height:4px;background:#1b151c;border-radius:9px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:#8b1d1d}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🎧 Historia de miedo en 3D</h2></div>
+<p class="sub">Unos 3 minutos. <b>Con cascos, la luz apagada y los ojos cerrados.</b> Los sonidos son grabaciones reales colocadas alrededor de vuestra cabeza: la puerta está donde está, y los pasos… también.</p>
+<div class="card"><h3>🚪 Alguien en casa</h3><p>Una noche como esta, en vuestro sofá. Llueve, el reloj hace tic tac… y llaman a la puerta.</p><div class="prog"><i id="pg"></i></div><button class="big" id="go">🎧 Apagar la luz y empezar</button><p class="fine">La pantalla se queda en negro. Tocadla para parar.</p></div>
+<div id="fin"></div>
+</div>
+<div class="dark" id="dk"><p>Toca para parar</p></div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB;let S=null;
+const WN={chaves:'chaves',isra:'isra',pabliti:'pabliti',pablo:'pabliti'};
+const wk=()=>{const ok=L.players().map(p=>WN[p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')]).filter(Boolean);return ok.length?'s_'+L.pick(ok)+'_'+L.pick(['ef','em']):'s_detras_em'};
+/* guion: segundo, acción */
+const DOOR=[-3.2,.2,-2.6];
+function script(){const w1=wk();let w2=wk();for(let i=0;i<4&&w2===w1;i++)w2=wk();return[
+ [0,{bed:'lluvia_ventana',pos:[-2.6,.6,-.4],vol:.45}],[.5,{bed:'clock_tick1',pos:[1.6,.4,-1.4],vol:.5}],
+ [2,{nar:'n_m1'}],
+ [13,{nar:'n_m2'}],[14,{drips:1}],
+ [24,{nar:'n_m3'}],[27.5,{one:'toc_toc',pos:DOOR,vol:1}],
+ [33,{nar:'n_m4'}],[40,{one:'door_wood_knock1',pos:DOOR,vol:1.2}],
+ [46,{one:'door_wood_creaks1',pos:DOOR,vol:1}],[48.5,{nar:'n_m5'}],[54,{one:'px_puerta',pos:DOOR,vol:.7}],
+ [58,{walk:[DOOR,[-1.6,-1,-1.2],[-.4,-1,1.6],[1.4,-1,1.4],[.2,-1,.9]],dur:16}],[61,{nar:'n_m6'}],
+ [76,{bedOff:'clock_tick1'}],[76.5,{nar:'n_m7'}],
+ [83,{one:'breathing1',pos:[-.25,.1,.35],vol:.6}],[87,{one:'breathing2',pos:[.25,.1,.35],vol:.6}],
+ [91,{one:w1,pos:[-.14,.1,.2],vol:1.1}],[97,{one:w2,pos:[.14,.1,.2],vol:1.1}],
+ [104,{bedOff:'lluvia_ventana'}],[105,{nar:'n_m8'}],[109,{one:'px_latido',pos:[0,-.3,.05],vol:.8}],
+ [124,{one:'trueno',pos:[0,2,-3],vol:1.1}],[124.3,{one:'door_wood_creaks2',pos:[.3,0,.5],vol:1}],
+ [130,{nar:'n_m9'}],[134,{end:1}]]}
+async function run(){const c=L.ac(),out=c.createGain();out.connect(c.destination);S={dead:false,nodes:[out],beds:{},t:[]};const st=S;
+ const pan=(x,y,z)=>{const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=.7;p.rolloffFactor=1.1;if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z);p.connect(out);st.nodes.push(p);return p};
+ const keys=new Set();script().forEach(([t,a])=>['bed','one','nar'].forEach(k=>a[k]&&keys.add(a[k])));['water_drops1','water_drops2','water_drops3','footsteps1','footsteps3','pasos_madera'].forEach(k=>keys.add(k));
+ const go=document.getElementById('go');go.textContent='Cargando sonidos…';go.disabled=true;
+ try{await Promise.all([...keys].map(k=>L.buf(k)))}catch(e){go.textContent='😕 No cargan los sonidos';go.disabled=false;S=null;return}
+ if(st.dead)return;document.getElementById('dk').classList.add('on');try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ const play=async(k,pos,vol,loop)=>{const b=await L.buf(k);if(st.dead)return null;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.loop=!!loop;g.gain.value=vol==null?1:vol;
+  if(pos){const p=pan(...pos);s.connect(g).connect(p)}else s.connect(g).connect(out);s.start();st.nodes.push(s,g);return{s,g}};
+ const T=script(),t0=performance.now(),end=T[T.length-1][0];
+ T.forEach(([t,a])=>st.t.push(setTimeout(async()=>{if(st.dead)return;
+  if(a.bed){const r=await play(a.bed,a.pos,a.vol,true);if(r)st.beds[a.bed]=r}
+  if(a.bedOff&&st.beds[a.bedOff]){const r=st.beds[a.bedOff];r.g.gain.setTargetAtTime(0,c.currentTime,.8);setTimeout(()=>{try{r.s.stop()}catch(e){}},3000)}
+  if(a.nar)play(a.nar,null,1);if(a.one)play(a.one,a.pos,a.vol);
+  if(a.drips){const dr=async()=>{for(let i=0;i<14&&!st.dead;i++){play(L.pick(['water_drops1','water_drops2','water_drops3']),[1.8+Math.random()*.6,.3,1.6+Math.random()*.6],.45);await new Promise(r=>st.t.push(setTimeout(r,1800+Math.random()*2200)))}};dr()}
+  if(a.walk){const P=a.walk,n=10;for(let i=0;i<n&&!st.dead;i++){const u=i/(n-1)*(P.length-1),j=Math.min(P.length-2,Math.floor(u)),f=u-j,q=P[j].map((v,k)=>v+(P[j+1][k]-v)*f);play(L.pick(['footsteps1','footsteps3','pasos_madera']),q,.85);await new Promise(r=>st.t.push(setTimeout(r,a.dur*1000/n)))}}
+  if(a.end){stop(true)}},t*1000)));
+ const pg=document.getElementById('pg');const tick=()=>{if(st.dead)return;pg.style.width=Math.min(100,(performance.now()-t0)/1000/end*100)+'%';requestAnimationFrame(tick)};tick()}
+function stop(fin){if(!S)return;const st=S;S=null;st.dead=true;st.t.forEach(clearTimeout);const c=L.ac();st.nodes.forEach(n=>{try{n.gain&&n.gain.setTargetAtTime(0,c.currentTime,.3)}catch(e){}});setTimeout(()=>st.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),1500);
+ document.getElementById('dk').classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}const go=document.getElementById('go');go.disabled=false;go.textContent='🎧 Otra vez';
+ if(fin){L.add({type:'miedo',title:'Alguien en casa'});document.getElementById('fin').innerHTML=`<div class="card"><h3>🫣 ¿Quién se ha girado?</h3><p>El que se haya girado (o haya abierto los ojos), calada. Y contad dónde notabais los pasos: ¿os ha parecido que la puerta estaba de verdad a la izquierda?</p></div>`}}
+document.getElementById('go').onclick=()=>{document.getElementById('fin').innerHTML='';run()};document.getElementById('dk').onclick=()=>stop(false);addEventListener('keydown',e=>{if(e.key==='Escape')stop(false)});
+}
+</script></body></html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El forense del sofá · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.wrap{max-width:980px}
+.shot{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:56vh;margin:0 auto;width:100%}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot video{transform:scaleX(-1)}
+.shot .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 4px 30px #000}
+.shot .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.shot .flash.on{animation:fl .5s}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.modes button{text-align:left}.modes small{display:block;color:var(--mut);font-size:13px}
+.modes button.on small{color:#3a1d06}
+.rep{font-size:19px;line-height:1.55;white-space:pre-wrap}
+.rep h3{font-size:24px}
+.stamp{display:inline-block;border:3px solid #ff5b5b;color:#ff5b5b;border-radius:8px;padding:2px 10px;font-weight:900;transform:rotate(-4deg);margin:6px 0}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🔮 El forense del sofá</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,app=document.getElementById('app'),esc=L.esc;
+const MODES=[
+ {k:'doc',t:'🦁 Documental de animales',d:'Un narrador de La 2 describe a los especímenes en su hábitat natural: el sofá.',p:'Eres el narrador de un documental de naturaleza de La 2, con voz pausada y fascinada. Describe la foto como si fueran animales salvajes en su hábitat: su comportamiento, su postura, lo que comen, el macho dominante del grupo, sus rituales. Muy concreto con lo que se ve.'},
+ {k:'csi',t:'🔍 CSI del sofá',d:'Analiza las pruebas de la escena y dicta qué ha pasado aquí.',p:'Eres un forense de CSI muy serio analizando la escena del crimen. Enumera 3 o 4 pruebas que se ven en la foto (objetos, posturas, caras, desorden) y deduce con lógica absurda qué ha pasado aquí esta noche. Termina con el veredicto y el culpable.'},
+ {k:'arte',t:'🖼️ Crítico de arte',d:'La foto es una obra colgada en el Prado. Os la explica un crítico muy pedante.',p:'Eres un crítico de arte pedante. La foto es una obra maestra colgada en el Museo del Prado. Dale un título y un autor inventado, explica la composición, la luz, el simbolismo de cada objeto y cada persona, y su precio en subasta.'},
+ {k:'tasador',t:'🧾 El tasador',d:'Pone precio a todo lo que sale en la foto… vosotros incluidos.',p:'Eres un tasador de una casa de empeños, desconfiado y con prisa. Pon precio en euros a 5 o 6 cosas que se vean en la foto (personas incluidas, con cariño) con una frase de justificación cada una, y al final da el total de todo el lote.'},
+ {k:'vidente',t:'🔮 La vidente',d:'Lee el futuro de cada uno por cómo sale en la foto.',p:'Eres una vidente de la tele de madrugada, dramática. Lee el futuro de cada persona de la foto según cómo sale (postura, gesto, ropa, lo que tiene cerca): una predicción absurda y concreta para cada uno.'},
+ {k:'portada',t:'📰 Portada del periódico',d:'La foto es la noticia de portada de mañana. Titular, entradilla y todo.',p:'Eres el redactor jefe de un periódico sensacionalista. La foto es la portada de mañana. Escribe un titular a toda página, un subtítulo y una entradilla corta contando la «noticia» con datos inventados pero basados en lo que se ve.'}];
+let mode=MODES[0],cam=null,photo=null;
+function home(){app.innerHTML=`<p class="sub">Os hacéis una foto y un experto (Gemini) la analiza en voz alta. <b>Esta foto sí sale de aquí:</b> se manda a Gemini para que la mire, igual que los audios de los clips.</p>
+ <div class="card"><h3>¿Quién la analiza?</h3><div class="modes">${MODES.map(m=>`<button data-m="${m.k}" class="${m===mode?'on':''}">${m.t}<small>${m.d}</small></button>`).join('')}</div></div>
+ <div class="row"><button class="big" id="go" style="flex:1 1 220px">📷 Foto con la cámara</button><button id="up" style="flex:1 1 160px">🖼️ Elegir una foto</button></div><input type="file" accept="image/*" id="fi" hidden>`;
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=MODES.find(m=>m.k===b.dataset.m);home()});
+ document.getElementById('go').onclick=shoot;const fi=document.getElementById('fi');document.getElementById('up').onclick=()=>fi.click();
+ fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;const im=new Image();im.src=URL.createObjectURL(f);await im.decode().catch(()=>{});photo=toJpeg(im,im.naturalWidth,im.naturalHeight,false);analyze()}}
+function toJpeg(src,w,h,mirror){const s=Math.min(1,1280/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const g=c.getContext('2d');if(mirror){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+async function shoot(){app.innerHTML=`<div class="shot"><video id="v" playsinline muted autoplay></video><div class="cd" id="cd"></div><div class="flash" id="fl"></div></div><p class="fine" style="text-align:center">Poneos como queráis que salga la escena 😎</p><button class="big" id="sh">📸 ¡Foto! (cuenta de 3)</button>`;
+ const v=document.getElementById('v');try{cam=cam&&cam.active?cam:await L.cam();v.srcObject=cam;await v.play()}catch(e){app.insertAdjacentHTML('beforeend',`<div class="card">📷 No puedo encender la cámara: ${esc(e.message||e)}. Podéis elegir una foto del móvil.</div>`);return}
+ document.getElementById('sh').onclick=async()=>{document.getElementById('sh').disabled=true;for(const n of [3,2,1]){document.getElementById('cd').textContent=n;beep(600);await new Promise(r=>setTimeout(r,800))}document.getElementById('cd').textContent='';document.getElementById('fl').classList.add('on');beep(1200);
+  photo=toJpeg(v,v.videoWidth,v.videoHeight,true);camOff();analyze()}}
+function camOff(){try{cam&&cam.getTracks().forEach(t=>t.stop())}catch(e){}cam=null}
+function beep(f){try{const c=L.ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.15);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.2)}catch(e){}}
+async function analyze(){const P=L.players();app.innerHTML=`<div class="shot"><img alt="Vuestra foto" src="${photo}"></div><div class="card rep" id="rep"><h3>${mode.t}</h3><p>🧐 Analizando la escena… <span class="fine">(unos segundos)</span></p></div>`;
+ const prompt=`${mode.p}
+En la foto salen (o deberían salir) ${P.map(p=>p.n).join(', ')}: colegas de unos 20 años en una noche tranquila de sofá. Si se distinguen varias personas, puedes nombrarlas por su sitio («el de la izquierda»), no adivines quién es quién.
+Humor de colegas, con chispa y sin pasarse: nada sobre el peso, el físico de forma cruel, la raza ni nada que pueda doler de verdad. Español de España. Máximo 110 palabras en el texto, para leerlo en voz alta en menos de un minuto.
+Devuelve solo JSON: {"titulo":"...","texto":"...","sello":"una o dos palabras para un sello, tipo CULPABLE o OBRA MAESTRA"}`;
+ let r=null,err='';try{if(!L.host||!L.host.gem)throw new Error('Abrid esto desde la Bitácora');r=await L.host.gem([{text:prompt},{inline_data:{mime_type:'image/jpeg',data:photo.split(',')[1]}}],{timeout:60000})}catch(e){err=e&&e.message||String(e)}
+ const rep=document.getElementById('rep');
+ if(!r||!r.texto){rep.innerHTML=`<h3>😕 El experto no contesta</h3><p>${esc(err||'Respuesta vacía')}</p><p class="fine">Si es la clave, se pone en 🔑 del menú de la Bitácora.</p><button class="big" id="rt">🔁 Reintentar</button><button class="ghost" id="hm" style="width:100%">Otra foto</button>`;document.getElementById('rt').onclick=analyze;document.getElementById('hm').onclick=home;return}
+ const T=String(r.texto);rep.innerHTML=`<h3>${esc(r.titulo||mode.t)}</h3>${r.sello?`<div class="stamp">${esc(String(r.sello).toUpperCase())}</div>`:''}<p id="tx"></p><div class="row"><button id="again">🔊 Otra vez</button><button id="otro">🔄 Misma foto, otro experto</button></div><button class="big" id="hm">📷 Otra foto</button>`;
+ const tx=document.getElementById('tx');let i=0;const type=()=>{tx.textContent=T.slice(0,i);if(i<T.length){i+=2;setTimeout(type,28)}};type();
+ try{L.host.say(T)}catch(e){}L.add({type:'forense',k:mode.k,text:(r.titulo?r.titulo+': ':'')+T.slice(0,300)});
+ document.getElementById('again').onclick=()=>{try{L.host.say(T)}catch(e){}};document.getElementById('hm').onclick=home;
+ document.getElementById('otro').onclick=()=>{const i=MODES.indexOf(mode);mode=MODES[(i+1)%MODES.length];analyze()}}
+addEventListener('pagehide',camOff);
+home();
+}
+</script></body></html>

@@ -439,7 +439,7 @@ let room=null;
 /* ---------- 🧩 páginas extra (x/*.html): se abren en una capa y hablan con la web por BSX ---------- */
 const XT=new Set(['donde','colmena','alreves','sentido','risa','forense','doblaje','hijo','miedo']);
 const xClean=v=>typeof v==='number'?(isFinite(v)?v:0):typeof v==='boolean'?v:typeof v==='string'?v.slice(0,400):Array.isArray(v)?v.slice(0,12).map(xClean).filter(x=>x!==undefined):undefined;
-let XF=null;window.XV='1213a';
+let XF=null;window.XV='1213b';
 function xOpen(page,o){o=o||{};xClose(true);let el=$('#xf');if(!el){el=document.createElement('div');el.id='xf';document.body.appendChild(el)}
  el.innerHTML=`<iframe allow="microphone; camera; fullscreen; autoplay" src="x/${page}.html?v=${encodeURIComponent(page+'-'+(window.XV||1))}" title="${esc(page)}"></iframe>`;el.classList.add('on');
  XF={page,o,amb:!!(o.quiet&&amb)};if(XF.amb)fadeTo(amb,0,1200);try{stopAudio()}catch(e){}try{const f=el.querySelector('iframe');f.onload=()=>{try{f.contentWindow.focus()}catch(e){}}}catch(e){}}
@@ -723,9 +723,13 @@ const LAB=[
  {g:'👂 Ilusiones de sonido',it:[
   {k:'orbita',t:'🎧 Sonido que te rodea',d:'Con cascos y a oscuras: un mosquito, pasos alrededor del sofá, el gato, susurros… grabaciones reales colocadas en 3D.',b:'Ponerse los cascos'},
   {k:'escalera',t:'🌀 La escalera infinita',d:'Un sonido que sube para siempre y nunca llega arriba, con un túnel a juego. Al pararlo de golpe, el silencio parece que baja.',b:'Entrar'},
+  {k:'miedo',t:'🫣 Historia de miedo en 3D',d:'Tres minutos con cascos y a oscuras. Llueve, el reloj hace tic tac… y llaman a la puerta. Los pasos suenan donde están de verdad.',b:'Apagar la luz'},
   {k:'canto',t:'🗣️➡️🎶 Hablar que se vuelve cantar',d:'Una frase hablada que se repite… y en algún momento empezaréis a oírla cantada. Una vez la oyes cantada, ya no hay vuelta atrás.',b:'Sonar'},
   {k:'octava',t:'🎧 La ilusión de la octava',d:'Solo con cascos. Dos notas que se alternan entre los oídos. Cada uno oye una cosa distinta: decid qué oís en cada oído.',b:'Sonar'},
   {k:'sonica',t:'🍫 Cata sónica',d:'Con chocolate en la boca, alternad los dos sonidos. En Oxford vieron que lo agudo endulza y lo grave amarga.',b:'Agudo',b2:'Grave'}]},
+ {g:'📸 Con la cámara',it:[
+  {k:'forense',t:'🔮 El forense del sofá',d:'Os hacéis una foto y un experto la analiza en voz alta: documental de animales, CSI, crítico de arte, tasador, vidente o portada del periódico.',b:'Hacer la foto'},
+  {k:'hijo',t:'🧬 Vuestro hijo',d:'Dos caras en la cámara y sale cómo sería vuestro hijo, con certificado de nacimiento y todo.',b:'Hacer la foto'}]},
  {g:'✨ Para flipar un rato',it:[
   {k:'jam',t:'🎹 Jam de luz',d:'La pantalla suena: tocad con todos los dedos a la vez, todo queda afinado y deja estelas de luz. Con bucle para tocar encima.',b:'Tocar'}]},
  {g:'⏱️ Minijuegos',hide:1,it:[
@@ -1058,7 +1062,9 @@ function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' c
   ${row('v_teo','🌌','Teorías de madrugada','Una pregunta que rompe la cabeza. Soltad vuestra teoría y el Tribunal Supremo del Sofá la puntúa. Las mejores, al museo.')}
   ${row('v_tel','📞','Teléfono escacharrado','Frases que pasan por oídos horribles: adivinad la original… o escuchad cómo se destroza la vuestra.')}
   ${row('v_lento','🐢','A cámara lenta','Retos a superlenta todos a la vez durante un minuto. Gana el más lento y elegante.')}
-  ${row('x_alreves','⏪','Al revés','Uno graba una frase, el otro imita el audio al revés… y la web le da la vuelta. Caos garantizado.',1)}</div>
+  ${row('x_alreves','⏪','Al revés','Uno graba una frase, el otro imita el audio al revés… y la web le da la vuelta. Caos garantizado.',1)}
+  ${row('x_risa','😐','Aguanta la risa (con detector)','La cámara vigila vuestras caras mientras salen vuestros clips o chistes malísimos. El primero que sonríe pierde, con foto del momento.',1)}
+  ${row('x_doblaje','🎬','Doblaje','Un clip vuestro o una peli muda, sin sonido: lo dobláis en directo y se ve con vuestras voces.')}</div>
 `);
  const back=()=>juegosSheet();
  sheet.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const k=b.dataset.j,[t,id]=[k.slice(0,1),k.slice(2)];

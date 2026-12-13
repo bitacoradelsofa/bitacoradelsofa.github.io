@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doblaje · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.wrap{max-width:1000px}
+.scr{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;max-height:56vh;width:100%;margin:0 auto}
+.scr video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.scr .ov{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(60px,14vw,130px);font-weight:900;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none}
+.scr .rec{position:absolute;left:12px;top:12px;background:#c0392b;color:#fff;border-radius:99px;padding:4px 12px;font-weight:800;display:none}
+.scr .rec.on{display:block;animation:pl 1s infinite}@keyframes pl{50%{opacity:.5}}
+.scr .bar{position:absolute;left:0;bottom:0;height:5px;background:var(--fire);width:0}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.src button{text-align:left}.src small{display:block;color:var(--mut);font-size:13px}
+.src button.on small{color:#3a1d06}
+.list{display:grid;gap:6px;max-height:44vh;overflow:auto}
+.list button{text-align:left}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">🎬 Doblaje</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,app=document.getElementById('app'),esc=L.esc;
+const clips=(()=>{try{return(L.host&&L.host.clips())||[]}catch(e){return[]}})().sort((a,b)=>(b.t0||0)-(a.t0||0));
+/* pelis antiguas de dominio público (Wikimedia Commons): se ven por internet */
+const PELIS=[['Max prend un bain (1910).webm','🛁 Max se da un baño','Max Linder, 1910'],['Les Débuts de Max au cinéma (1910).webm','🎥 Max en el cine','Max Linder, 1910'],['Max en convalescence (1911).webm','🤒 Max convaleciente','Max Linder, 1911'],['Un Jour de paye (1906).webm','💰 Día de paga','Segundo de Chomón, 1906'],["J'ai perdu mon lorgnon (1906).webm",'👓 He perdido las gafas','Segundo de Chomón, 1906'],['Le Voyage dans la Lune (Georges Méliès, 1902).ogv','🌕 Viaje a la Luna','Georges Méliès, 1902'],['Nosferatu (1922, English titles 1947).webm','🧛 Nosferatu','F. W. Murnau, 1922'],['Apollo 11 Moonwalk Montage.webm','👨‍🚀 Paseo por la Luna','NASA, 1969']];
+const fp=f=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f.replace(/ /g,'_'));
+let src=null,len=15,start=0,dub=null,objURL=null;
+function home(){app.innerHTML=`<p class="sub">Elegid un trozo de vídeo, se le quita el sonido y <b>lo dobláis vosotros en directo</b> mientras se ve. Luego se reproduce con vuestras voces. Cuanto más serio el original, mejor 😂</p>
+ <div class="card"><h3>¿Qué doblamos?</h3><div class="src">
+  <button data-s="clips" ${clips.length?'':'disabled'}>🎞️ Vuestros clips<small>${clips.length?clips.length+' clips de vuestras noches':'Aún no hay clips'}</small></button>
+  <button data-s="pelis">🎩 Pelis mudas y la Luna<small>Clásicos de dominio público (necesita internet)</small></button>
+  <button data-s="file">📱 Un vídeo vuestro<small>Cualquier vídeo del móvil o del ordenador</small></button></div>
+  <h3 style="margin-top:14px">Duración del doblaje</h3><div class="row">${[10,15,25].map(n=>`<button data-l="${n}" class="${len===n?'on':''}">${n} s</button>`).join('')}</div></div>
+ <div id="pick"></div><input type="file" accept="video/*" id="fi" hidden>`;
+ app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{len=+b.dataset.l;app.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===b))});
+ const pick=document.getElementById('pick');
+ app.querySelector('[data-s=clips]').onclick=()=>{pick.innerHTML=`<div class="card"><h3>🎞️ Vuestros clips</h3><div class="list">${clips.slice(0,80).map((c,i)=>`<button data-c="${i}">${esc(c.e)} ${esc(c.t)} <small class="fine">· ${esc(c.night)} · ${Math.round(c.dur)} s</small></button>`).join('')}</div></div>`;
+  pick.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const c=clips[+b.dataset.c];try{const f=await L.host.clipFile(c.f);setSrc({url:URL.createObjectURL(f),t:c.t,local:1})}catch(e){alert2('No he podido abrir ese clip')}});pick.scrollIntoView({behavior:'smooth'})};
+ app.querySelector('[data-s=pelis]').onclick=()=>{pick.innerHTML=`<div class="card"><h3>🎩 Clásicos</h3><div class="list">${PELIS.map((p,i)=>`<button data-p="${i}">${esc(p[1])} <small class="fine">· ${esc(p[2])}</small></button>`).join('')}</div><p class="fine">Películas antiguas de dominio público alojadas en Wikimedia Commons.</p></div>`;
+  pick.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=PELIS[+b.dataset.p];setSrc({url:fp(p[0]),t:p[1].slice(p[1].indexOf(' ')+1),remote:1,rand:1})});pick.scrollIntoView({behavior:'smooth'})};
+ const fi=document.getElementById('fi');app.querySelector('[data-s=file]').onclick=()=>fi.click();fi.onchange=()=>{const f=fi.files&&fi.files[0];if(f)setSrc({url:URL.createObjectURL(f),t:f.name.replace(/\.[^.]+$/,''),local:1})}}
+function alert2(t){app.insertAdjacentHTML('afterbegin',`<div class="card">⚠️ ${esc(t)}</div>`)}
+/* elegir desde dónde */
+function setSrc(s){src=s;app.innerHTML=`<h3 style="margin:0 0 8px">${esc(s.t)}</h3><div class="scr"><video id="v" playsinline controls preload="auto" ${s.remote?'crossorigin="anonymous"':''}></video></div>
+ <p class="fine" id="inf">Cargando el vídeo…</p><p>Buscad el momento y pulsad <b>«Doblar desde aquí»</b>: se doblarán los ${len} s siguientes.</p>
+ <div class="row"><button class="big" id="go" style="flex:1 1 240px" disabled>🎙️ Doblar desde aquí</button>${s.rand?'<button id="rnd" style="flex:1 1 160px">🎲 Otro momento al azar</button>':''}<button class="ghost" id="bk" style="flex:1 1 120px">Elegir otro</button></div>`;
+ const v=document.getElementById('v');v.src=s.url;const go=document.getElementById('go');
+ v.onloadedmetadata=()=>{document.getElementById('inf').textContent=`Dura ${Math.round(v.duration/60)>1?Math.round(v.duration/60)+' min':Math.round(v.duration)+' s'}. Podéis verlo con sonido para inspiraros.`;go.disabled=false;if(s.rand)rnd()};
+ v.onerror=()=>{document.getElementById('inf').textContent='😕 No se puede cargar este vídeo'+(s.remote?' (¿hay internet?)':'')+'.'};
+ const rnd=()=>{if(!v.duration)return;const a=Math.min(30,v.duration*.1),b=Math.max(a,v.duration-len-5);v.currentTime=a+Math.random()*(b-a)};
+ const r=document.getElementById('rnd');if(r)r.onclick=rnd;document.getElementById('bk').onclick=home;
+ go.onclick=()=>{start=v.currentTime;if(start+len>v.duration)start=Math.max(0,v.duration-len);v.pause();record()}}
+/* grabar mientras se ve sin sonido */
+async function record(){let mic;try{mic=await L.mic()}catch(e){alert2('No tengo micro: '+(e.message||e));return}
+ app.innerHTML=`<div class="scr"><video id="v" playsinline muted preload="auto" ${src.remote?'crossorigin="anonymous"':''}></video><div class="ov" id="ov"></div><div class="rec" id="rc">● Doblando</div><div class="bar" id="bar"></div></div><p style="text-align:center" class="fine">Mirad la pantalla y poned voces a lo que pase. ¡Sin miedo!</p>`;
+ const v=document.getElementById('v');v.src=src.url;v.currentTime=start;await new Promise(r=>{v.onseeked=r;setTimeout(r,4000)});
+ const ov=document.getElementById('ov');for(const n of [3,2,1]){ov.textContent=n;beep(600);await new Promise(r=>setTimeout(r,850))}ov.textContent='';beep(1100);
+ const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+ const rec=new MediaRecorder(mic,mt?{mimeType:mt}:{}),ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);let tR=0,tV=0;
+ const started=new Promise(r=>rec.onstart=()=>{tR=performance.now();r()});rec.start();await started;
+ const playing=new Promise(r=>v.addEventListener('playing',()=>{tV=performance.now();r()},{once:true}));v.play().catch(()=>{});await playing;
+ document.getElementById('rc').classList.add('on');const bar=document.getElementById('bar');
+ await new Promise(r=>{const step=()=>{const k=(v.currentTime-start)/len;bar.style.width=Math.min(100,k*100)+'%';if(k>=1||v.ended){r();return}requestAnimationFrame(step)};step()});
+ v.pause();const done=new Promise(r=>rec.onstop=r);rec.stop();await done;mic.getTracks().forEach(t=>t.stop());
+ const blob=new Blob(ch,{type:rec.mimeType||'audio/webm'});let buf=null;try{buf=await L.ac().decodeAudioData(await blob.arrayBuffer())}catch(e){alert2('No he podido leer la grabación');return}
+ dub={buf,off:Math.max(0,(tV-tR)/1000)};L.add({type:'doblaje',title:src.t});result()}
+function result(){app.innerHTML=`<div class="scr"><video id="v" playsinline preload="auto" ${src.remote?'crossorigin="anonymous"':''}></video><div class="ov" id="ov">▶️</div></div>
+ <div class="row" style="margin-top:10px"><button class="big" id="pl" style="flex:1 1 240px">▶️ Ver vuestro doblaje</button><button id="orig" style="flex:1 1 200px">🔈 Sonido original bajito: no</button></div>
+ <div class="row"><button id="re">🎙️ Repetir el doblaje</button><button id="sv">💾 Guardar el vídeo</button><button class="ghost" id="hm">🎬 Otro vídeo</button></div><p class="fine" id="msg"></p>`;
+ const v=document.getElementById('v');v.src=src.url;v.currentTime=start;let orig=false,node=null;
+ document.getElementById('orig').onclick=e=>{orig=!orig;e.target.textContent='🔈 Sonido original bajito: '+(orig?'sí':'no')};
+ const play=async(dest,onStart)=>{try{node&&node.stop()}catch(e){}const c=L.ac();v.currentTime=start;await new Promise(r=>{v.onseeked=r;setTimeout(r,3000)});v.muted=!orig;v.volume=.15;document.getElementById('ov').textContent='';
+  const s=c.createBufferSource();s.buffer=dub.buf;s.connect(dest||c.destination);if(dest)s.connect(c.destination);node=s;
+  await v.play().catch(()=>{});s.start(c.currentTime,dub.off);if(onStart)onStart();
+  await new Promise(r=>{const step=()=>{if(v.currentTime-start>=len||v.ended||v.paused){r();return}requestAnimationFrame(step)};step()});v.pause();try{s.stop()}catch(e){}document.getElementById('ov').textContent='🔁'};
+ document.getElementById('pl').onclick=()=>play();document.getElementById('re').onclick=record;document.getElementById('hm').onclick=home;
+ /* guardar: se graba el vídeo con vuestras voces en tiempo real (tarda lo mismo que el doblaje) */
+ document.getElementById('sv').onclick=async e=>{const b=e.target;b.disabled=true;const msg=document.getElementById('msg');msg.textContent='⏺️ Grabando el vídeo final… ('+len+' s)';
+  try{const c=L.ac(),dest=c.createMediaStreamDestination();if(orig){const me=c.createMediaElementSource(v),g=c.createGain();g.gain.value=.15;me.connect(g);g.connect(dest)}
+   const cv=document.createElement('canvas');cv.width=v.videoWidth||1280;cv.height=v.videoHeight||720;const g2=cv.getContext('2d');const cs=cv.captureStream(30);
+   const stream=new MediaStream([cs.getVideoTracks()[0],dest.stream.getAudioTracks()[0]]);const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+   const rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:3e6}:{}),ch=[];rec.ondataavailable=x=>x.data.size&&ch.push(x.data);
+   let on=true;const drawF=()=>{if(!on)return;try{g2.drawImage(v,0,0,cv.width,cv.height)}catch(x){}requestAnimationFrame(drawF)};
+   v.muted=true;await play(dest,()=>{rec.start();drawF()});on=false;const done=new Promise(r=>rec.onstop=r);rec.stop();await done;
+   const out=new Blob(ch,{type:rec.mimeType||'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(out);a.download='doblaje-'+String(src.t).replace(/[^a-zA-Z0-9]+/g,'-').slice(0,30)+(out.type.includes('mp4')?'.mp4':'.webm');document.body.appendChild(a);a.click();a.remove();msg.textContent='💾 Guardado: '+a.download}
+  catch(x){msg.textContent='😕 No he podido guardar el vídeo ('+(x.message||x)+')'}b.disabled=false};
+ play()}
+function beep(f){try{const c=L.ac(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.15);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.2)}catch(e){}}
+home();
+}
+</script></body></html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aguanta la risa · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+.wrap{max-width:1100px}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;max-height:58vh;width:100%;display:grid;place-items:center}
+.stage video{width:100%;height:100%;object-fit:contain;background:#000}
+.stage .say{padding:24px;text-align:center;font-size:clamp(22px,4vw,38px);font-weight:800;line-height:1.25}
+.cam{position:relative;width:min(420px,100%);margin:10px auto 0;border-radius:14px;overflow:hidden;background:#000}
+.cam video{width:100%;display:block;transform:scaleX(-1)}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%}
+.meters{display:grid;gap:6px;margin:10px auto 0;max-width:640px}
+.meter{display:flex;align-items:center;gap:8px}
+.meter b{flex:0 0 80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter .bar{flex:1;height:16px;border-radius:99px;background:#261d26;overflow:hidden;position:relative}
+.meter .bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;transition:width .1s}
+.meter .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff8}
+.boom{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#000d;padding:16px}
+.boom .card{max-width:620px;width:100%;text-align:center}
+.boom img{width:100%;border-radius:14px}
+.mode{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.mode button{text-align:left}.mode small{display:block;color:var(--mut);font-size:13px}
+.mode button.on small{color:#3a1d06}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">😐 Aguanta la risa</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script src="face.js"></script>
+<script>
+{
+const L=LAB,app=document.getElementById('app'),esc=L.esc;
+let mode='clips',strict=false,cam=null,run=null;
+const clips=(()=>{try{return(L.host&&L.host.clips())||[]}catch(e){return[]}})();
+const CHISTES_RESERVA=['¿Qué le dice un jardinero a otro? Disfrutemos mientras podamos.','¿Cómo se dice pañuelo en japonés? Saka-moko.','Era un niño tan feo, tan feo, que cuando nació el médico le dio una bofetada a la madre.','¿Qué hace una abeja en el gimnasio? ¡Zum-ba!','Van dos ciegos y le dice uno al otro: ojalá lloviera. Y el otro: ojalá yo también.','¿Cuál es el café más peligroso del mundo? El ex-preso.','—Doctor, doctor, tengo complejo de feo. —Eso no es complejo, es sencillo.','¿Por qué las focas miran siempre hacia arriba? ¡Porque ahí están los focos!'];
+function home(){app.innerHTML=`<p class="sub">La cámara mira vuestras caras y <b>sabe quién sonríe primero</b> (todo se calcula aquí mismo: no se envía ninguna imagen). El que se ríe pierde… y queda la foto del momento exacto 📸</p>
+ <div class="card"><h3>¿Quién juega?</h3><div id="np"></div><p class="fine">Tenéis que salir todos en la cámara a la vez, con la cara bien iluminada.</p></div>
+ <div class="card"><h3>¿Qué os va a hacer reír?</h3><div class="mode">
+  <button data-m="clips" class="${mode==='clips'?'on':''}" ${clips.length?'':'disabled'}>🎬 Vuestros clips<small>${clips.length?clips.length+' clips de vuestras noches, al azar y con sonido':'Aún no hay clips grabados'}</small></button>
+  <button data-m="chistes" class="${mode==='chistes'?'on':''}">🤡 Chistes malísimos<small>La voz os cuenta chistes de los peores (con IA, si hay clave)</small></button>
+  <button data-m="mirada" class="${mode==='mirada'?'on':''}">👀 Duelo de miradas<small>Sin nada: os miráis fijamente y a aguantar</small></button></div>
+  <h3 style="margin-top:14px">Exigencia</h3><div class="row"><button data-s="0" class="${strict?'':'on'}">😏 Normal (pierde la risa de verdad)</button><button data-s="1" class="${strict?'on':''}">🗿 Cara de póker (ni media sonrisa)</button></div></div>
+ <button class="big" id="go">📷 Encender la cámara</button>`;
+ if(mode==='clips'&&!clips.length)mode='chistes';L.npUI(document.getElementById('np'));
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;home()});app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{strict=b.dataset.s==='1';home()});
+ document.getElementById('go').onclick=setup}
+async function camOn(){if(cam&&cam.active)return cam;cam=await L.cam();return cam}
+function camOff(){try{cam&&cam.getTracks().forEach(t=>t.stop())}catch(e){}cam=null}
+async function setup(){const P=L.players();app.innerHTML=`<div class="card" style="text-align:center"><h3 id="st">Cargando el detector de caras…</h3><div class="cam"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas></div><p class="fine" id="hint">De izquierda a derecha en la imagen (como en un espejo).</p><div class="row" style="margin-top:10px"><button id="sw">🔄 Cambiar el orden</button><button class="big" id="ok" disabled style="flex:1 1 100%">Estamos todos ✔️</button></div></div>`;
+ let order=P.map(p=>p.i);const v=document.getElementById('v'),cv=document.getElementById('cv'),g=cv.getContext('2d');
+ try{v.srcObject=await camOn();await v.play()}catch(e){document.getElementById('st').textContent='📷 No puedo encender la cámara: '+(e.message||e);return}
+ try{await FACE.load(3)}catch(e){document.getElementById('st').textContent='No he podido cargar el detector 😕 ('+(e.message||e)+')';return}
+ document.getElementById('sw').onclick=()=>{order.push(order.shift())};let alive=true;
+ const loop=()=>{if(!alive)return;const F=FACE.detect(v).sort((a,b)=>b.cx-a.cx);/* en espejo: la cara más a la derecha del vídeo sale a la izquierda */
+  cv.width=v.videoWidth;cv.height=v.videoHeight;g.clearRect(0,0,cv.width,cv.height);g.lineWidth=4;g.font='bold 26px system-ui';
+  F.slice(0,P.length).forEach((f,k)=>{const p=P.find(q=>q.i===order[k]);const x0=(1-f.box[2])*cv.width,y0=f.box[1]*cv.height,w=(f.box[2]-f.box[0])*cv.width,h=(f.box[3]-f.box[1])*cv.height;g.strokeStyle=p.c;g.strokeRect(x0,y0,w,h);g.fillStyle=p.c;g.fillText(p.n,x0,Math.max(26,y0-8))});
+  const n=F.length;document.getElementById('st').textContent=n<P.length?`Veo ${n} ${n===1?'cara':'caras'} de ${P.length}… acercaos o encended una luz 💡`:n>P.length?`Veo ${n} caras: ¿hay alguien más? Jugáis ${P.length}.`:'¡Os veo a todos! ¿Están bien los nombres?';
+  document.getElementById('ok').disabled=n!==P.length;requestAnimationFrame(loop)};loop();
+ document.getElementById('ok').onclick=()=>{alive=false;calib(order)}}
+/* 3 segundos con cara seria para saber cuánto «sonríe» cada uno sin querer */
+function calib(order){const P=L.players();app.innerHTML=`<div class="card" style="text-align:center"><h2>😐 Poned cara seria</h2><p>Midiendo vuestra cara normal… <b id="cd">3</b></p><div class="cam"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas></div></div>`;
+ const v=document.getElementById('v');v.srcObject=cam;v.play();const base={},cnt={};const t0=performance.now();
+ const loop=()=>{const F=FACE.detect(v).sort((a,b)=>b.cx-a.cx);if(F.length===P.length)F.forEach((f,k)=>{const id=order[k];base[id]=(base[id]||0)+f.smile;cnt[id]=(cnt[id]||0)+1});
+  const left=3-(performance.now()-t0)/1000;document.getElementById('cd').textContent=Math.max(0,Math.ceil(left));if(left>0)requestAnimationFrame(loop);else{P.forEach(p=>base[p.i]=cnt[p.i]?base[p.i]/cnt[p.i]:.05);const bad=P.filter(p=>base[p.i]>.45);
+  if(bad.length&&!strict){app.innerHTML=`<div class="card" style="text-align:center"><h2>🤨 Eso no es una cara seria</h2><p>${bad.map(p=>'<b style="color:'+p.c+'">'+esc(p.n)+'</b>').join(' y ')}, ya os estáis riendo antes de empezar 😂</p><button class="big" id="re">😐 Otra vez, ahora en serio</button><button class="ghost" id="ya" style="width:100%">Empezar igualmente</button></div>`;document.getElementById('re').onclick=()=>calib(order);document.getElementById('ya').onclick=()=>play(order,base)}
+  else play(order,base)}};loop()}
+async function play(order,base){const P=L.players();
+ app.innerHTML=`<div class="stage" id="stg"><div class="say">Preparados…</div></div><div class="cam" style="width:min(300px,100%)"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas></div>
+  <div class="meters">${P.map(p=>`<div class="meter"><b style="color:${p.c}">${esc(p.n)}</b><div class="bar"><i id="m${p.i}" style="background:${p.c};width:0"></i><s id="t${p.i}"></s></div></div>`).join('')}</div><p class="fine" style="text-align:center" id="tm"></p>`;
+ const v=document.getElementById('v'),cv=document.getElementById('cv'),g=cv.getContext('2d');v.srcObject=cam;v.play();
+ const thr={};P.forEach(p=>{thr[p.i]=Math.min(.9,strict?Math.max(.28,base[p.i]+.16):Math.max(.5,base[p.i]+.32));const t=document.getElementById('t'+p.i);if(t)t.style.left=(thr[p.i]*100)+'%'});
+ const over={},lastPos={};let dead=false;const t0=performance.now();run={stop:()=>{dead=true}};
+ const content=startContent(document.getElementById('stg'));
+ const loop=()=>{if(dead)return;const F=FACE.detect(v);cv.width=v.videoWidth;cv.height=v.videoHeight;g.clearRect(0,0,cv.width,cv.height);
+  /* cada cara al jugador cuya última posición esté más cerca (por si os movéis) */
+  const sorted=F.slice().sort((a,b)=>b.cx-a.cx);const ids=sorted.length===P.length&&!Object.keys(lastPos).length?order:null;
+  const assign=[];sorted.forEach((f,k)=>{let id=ids?ids[k]:null;if(id==null){let best=1e9;P.forEach(p=>{if(assign.includes(p.i)||lastPos[p.i]==null)return;const d=Math.hypot(lastPos[p.i][0]-f.cx,lastPos[p.i][1]-f.cy);if(d<best){best=d;id=p.i}})}if(id==null)return;assign.push(id);lastPos[id]=[f.cx,f.cy];
+   const p=P.find(q=>q.i===id),m=document.getElementById('m'+id);if(m)m.style.width=Math.min(100,f.smile*100)+'%';
+   g.strokeStyle=p.c;g.lineWidth=4;const x0=(1-f.box[2])*cv.width,y0=f.box[1]*cv.height;g.strokeRect(x0,y0,(f.box[2]-f.box[0])*cv.width,(f.box[3]-f.box[1])*cv.height);
+   if(f.smile>thr[id]){over[id]=(over[id]||0)+1}else over[id]=0;
+   if(over[id]>=(strict?4:7)&&performance.now()-t0>1500){dead=true;content.stop();lose(p,f,v,(performance.now()-t0)/1000,order,base)}});
+  document.getElementById('tm').textContent='⏱️ '+Math.floor((performance.now()-t0)/1000)+' s aguantando';requestAnimationFrame(loop)};loop()}
+function startContent(el){let stop=false,cur=null;
+ if(mode==='mirada'){el.innerHTML='<div class="say">👀 Miraos fijamente.<br><small style="font-size:.6em;font-weight:600;opacity:.8">El primero que sonríe, pierde.</small></div>';return{stop:()=>{}}}
+ if(mode==='chistes'){(async()=>{let J=CHISTES_RESERVA.slice();try{const r=await L.host.ai('Escribe 10 chistes cortos en español de España, de los malísimos (juegos de palabras, chistes de padre, absurdos), de esos que dan risa por lo malos que son. Nada ofensivo. Devuelve solo JSON: {"chistes":["..."]}');if(r&&Array.isArray(r.chistes)&&r.chistes.length)J=r.chistes.map(String)}catch(e){}J=L.shuffle(J);
+   for(const c of J){if(stop)return;el.innerHTML=`<div class="say">🤡 ${esc(c)}</div>`;try{await L.host.say(c)}catch(e){await new Promise(r=>setTimeout(r,4000))}if(stop)return;ba();await new Promise(r=>setTimeout(r,2200))}
+   if(!stop)el.innerHTML='<div class="say">Se acabaron los chistes… y nadie se ha reído. Sois de piedra 🗿</div>'})();return{stop:()=>{stop=true;try{speechSynthesis.cancel()}catch(e){}}}}
+ /* vuestros clips, al azar y con sonido */
+ const Q=L.shuffle(clips);let qi=0;const next=async()=>{if(stop||!Q.length)return;const c=Q[qi++%Q.length];try{const f=await L.host.clipFile(c.f);if(stop)return;const u=URL.createObjectURL(f);el.innerHTML=`<video playsinline autoplay></video>`;const vd=el.querySelector('video');cur=vd;vd.src=u;vd.onended=()=>{URL.revokeObjectURL(u);next()};vd.onerror=()=>{URL.revokeObjectURL(u);next()};await vd.play().catch(()=>{})}catch(e){next()}};next();
+ return{stop:()=>{stop=true;try{cur&&cur.pause()}catch(e){}}}}
+/* «ba dum tss» tras cada chiste */
+function ba(){try{const c=L.ac(),t=c.currentTime;[[.0,180],[.18,140]].forEach(([d,f])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.25,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.15);o.connect(g).connect(c.destination);o.start(t+d);o.stop(t+d+.2)});const n=c.createBufferSource(),b=c.createBuffer(1,c.sampleRate*.4,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=6000;const gg=c.createGain();gg.gain.value=.3;n.connect(hp).connect(gg).connect(c.destination);n.start(t+.36)}catch(e){}}
+function trombone(){try{const c=L.ac(),t=c.currentTime;[[0,294],[.35,277],[.7,262],[1.05,247]].forEach(([d,f],i)=>{const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='sawtooth';lp.type='lowpass';lp.frequency.value=1200;o.frequency.setValueAtTime(f,t+d);if(i===3){o.frequency.linearRampToValueAtTime(f*.94,t+d+.9);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=6;lg.gain.value=6;l.connect(lg).connect(o.frequency);l.start(t+d);l.stop(t+d+1)}g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.2,t+d+.03);g.gain.setValueAtTime(.2,t+d+(i===3?.8:.3));g.gain.linearRampToValueAtTime(0,t+d+(i===3?1:.34));o.connect(lp).connect(g).connect(c.destination);o.start(t+d);o.stop(t+d+1.1)})}catch(e){}}
+function lose(p,f,v,secs,order,base){trombone();if(navigator.vibrate)navigator.vibrate([80,60,80]);
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0);g.setTransform(1,0,0,1,0,0);
+ const cx=(1-f.cx)*c.width,cy=f.cy*c.height,r=Math.max((f.box[2]-f.box[0])*c.width,(f.box[3]-f.box[1])*c.height)*.75;g.strokeStyle='#ff3b3b';g.lineWidth=Math.max(6,c.width/120);g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();
+ g.fillStyle='#ff3b3b';g.font=`900 ${Math.round(c.width/16)}px system-ui`;g.textAlign='center';g.fillText('¡PILLADO!',c.width/2,Math.round(c.width/12));
+ const img=c.toDataURL('image/jpeg',.88);L.add({type:'risa',lose:p.i,s:Math.round(secs)});
+ const d=document.createElement('div');d.className='boom';d.innerHTML=`<div class="card"><h2 style="color:${p.c}">😂 ¡${esc(p.n)} se ha reído!</h2><p>Ha aguantado ${Math.round(secs)} segundos. 💨 Calada para ${esc(p.n)}.</p><img alt="El momento exacto en que se rió" src="${img}"><div class="row" style="margin-top:10px"><a class="btn" download="pillado-${esc(p.n)}.jpg" href="${img}" style="text-decoration:none;text-align:center;flex:1">💾 Guardar la foto</a><button id="ag" style="flex:1">😐 Otra ronda</button></div><button class="ghost" id="hm" style="width:100%;margin-top:8px">Cambiar de modo</button></div>`;
+ document.body.appendChild(d);d.querySelector('#ag').onclick=()=>{d.remove();play(order,base)};d.querySelector('#hm').onclick=()=>{d.remove();camOff();home()}}
+addEventListener('pagehide',camOff);
+if(/[?&]qa=1/.test(location.search))window.__risa={play:async(o,bs)=>{await camOn();await FACE.load(3);play(o,bs)}};
+home();
+}
+</script></body></html>
