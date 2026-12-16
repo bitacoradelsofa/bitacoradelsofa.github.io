@@ -40,7 +40,11 @@ let cfg={rounds:5,hard:false},G=null,pre=null;
 const api=(lat,lon,rad)=>'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=60&ggsradius='+rad+'&ggscoord='+lat+'%7C'+lon+'&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=Artist%7CLicenseShortName';
 const strip=h=>{const d=document.createElement('div');d.innerHTML=String(h||'');return (d.textContent||'').trim().slice(0,80)};
 /* busca una foto de calle de una ciudad al azar; si una ciudad no da nada bueno, prueba otra */
-async function findPhoto(used){for(let t=0;t<5;t++){const c=L.pick(C.filter(x=>!used.has(x[0])));
+/* sin internet: fotos que se guardaron con «📦 Preparar para sin wifi» */
+async function packPhoto(used){let P=[];try{P=JSON.parse(localStorage.getItem('bs_geo_pack')||'[]')}catch(e){}P=L.shuffle(P.filter(x=>x&&Array.isArray(x.c)&&!used.has(x.c[0])));
+ for(const x of P){try{const r=await (await caches.open('bs-geo')).match(x.src);if(!r)continue;const u=URL.createObjectURL(await r.blob());return{c:x.c,src:u,page:x.page,author:x.author,lic:x.lic,pack:1}}catch(e){}}return null}
+async function findPhoto(used){if(navigator.onLine===false)return packPhoto(used);const net=await findNet(used);return net||packPhoto(used)}
+async function findNet(used){for(let t=0;t<5;t++){const c=L.pick(C.filter(x=>!used.has(x[0])));
   try{const r=await fetch(api(c[4],c[5],t<3?2500:8000));const j=await r.json();const P=Object.values((j.query||{}).pages||{}).map(p=>({t:p.title,ii:(p.imageinfo||[])[0]})).filter(x=>x.ii&&x.ii.mime==='image/jpeg'&&x.ii.width>=900&&x.ii.width/x.ii.height>1.2&&x.ii.width/x.ii.height<2.3&&!BAD.test(x.t));
    if(P.length){const x=L.pick(P),m=x.ii.extmetadata||{};const im=new Image();im.decoding='async';im.src=x.ii.thumburl||x.ii.url;await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;setTimeout(ko,15000)});
     return{c,src:im.src,page:x.ii.descriptionurl,author:strip(m.Artist&&m.Artist.value)||'autor en Commons',lic:strip(m.LicenseShortName&&m.LicenseShortName.value)||'licencia libre'}}}catch(e){}}
@@ -53,13 +57,13 @@ function setup(){app.innerHTML=`<p class="sub">Sale una foto de una calle o un s
  L.npUI(document.getElementById('np'));app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{cfg.hard=b.dataset.h==='1';setup()});app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{cfg.rounds=+b.dataset.r;setup()});
  document.getElementById('go').onclick=()=>{G={r:0,score:L.players().map(()=>0),used:new Set()};pre=findPhoto(G.used);round()}}
 async function round(){G.r++;app.innerHTML=`<p class="fine">Ronda ${G.r} de ${cfg.rounds}</p><div class="stage"><div class="msg">🛰️ Buscando un sitio del mundo…</div></div>`;
- const ph=await pre;if(!ph){app.innerHTML=`<div class="card"><h3>No me llegan fotos 😅</h3><p>Wikimedia no responde ahora mismo o no hay internet. Este juego necesita conexión para traer las fotos.</p><button class="big" id="rt">Reintentar</button></div>`;document.getElementById('rt').onclick=()=>{G.r--;pre=findPhoto(G.used);round()};return}
+ const ph=await pre;if(!ph){app.innerHTML=`<div class="card"><h3>No me llegan fotos 😅</h3><p>Wikimedia no responde ahora mismo o no hay internet, y no quedan fotos guardadas. Con wifi, en el menú: «📦 Preparar para sin wifi» guarda unas cuantas.</p><button class="big" id="rt">Reintentar</button></div>`;document.getElementById('rt').onclick=()=>{G.r--;pre=findPhoto(G.used);round()};return}
  G.used.add(ph.c[0]);pre=G.r<cfg.rounds?findPhoto(G.used):null;
  const O=options(ph.c),P=L.players(),pickd=P.map(()=>null),at=P.map(()=>0),t0=performance.now(),LIM=30;let done=false,tm=null;
  app.innerHTML=`<p class="fine">Ronda ${G.r} de ${cfg.rounds} · ${P.map((p,i)=>`<span style="color:${p.c};font-weight:800">${esc(p.n)} ${G.score[i]}</span>`).join(' · ')}</p>
   <div class="stage"><img alt="Foto de un lugar del mundo, por adivinar" src="${esc(ph.src)}"><span class="clock">30</span><span class="pts">vale 3</span></div>
   <div class="opts">${O.map((o,k)=>`<div><b>${'ABCD'[k]}</b>${esc(o[1])}</div>`).join('')}</div>
-  ${P.map((p,i)=>`<div class="prow"><span style="color:${p.c}">${esc(p.n)}</span>${O.map((o,k)=>`<button data-p="${i}" data-k="${k}">${'ABCD'[k]}</button>`).join('')}</div>`).join('')}
+  ${P.map((p,i)=>`<div class="prow"><span style="color:${p.c}">${esc(p.n)}</span>${O.map((o,k)=>`<button data-p="${i}" data-k="${k}" aria-label="${'ABCD'[k]} · ${esc(o[1])}">${'ABCD'[k]}</button>`).join('')}</div>`).join('')}
   <p class="fine">Cada uno toca su letra. En cuanto votáis todos, se destapa.</p>`;
  const img=app.querySelector('.stage img');requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add('clear')));
  const val=s=>s<8?3:s<16?2:1;

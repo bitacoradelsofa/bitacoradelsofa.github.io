@@ -405,6 +405,8 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
  <div class="pg chips"><button class="chip" id="offb">📥 Preparar sin wifi</button>
   <button class="chip" id="phones">📱 Conectar móvil</button>
   <button class="chip" id="tv">📺 Modo tele</button></div>
+ <h4>Copias</h4>
+ <div class="pg chips"><button class="chip" id="bkBtn">💾 Copia de seguridad</button></div>
 </div>
 <div class="pan" id="pAct">
  <div class="dock">
@@ -441,8 +443,8 @@ const XT=new Set(['donde','colmena','alreves','sentido','risa','forense','doblaj
 const xClean=v=>typeof v==='number'?(isFinite(v)?v:0):typeof v==='boolean'?v:typeof v==='string'?v.slice(0,400):Array.isArray(v)?v.slice(0,12).map(xClean).filter(x=>x!==undefined):undefined;
 let XF=null;window.XV='1213b';
 function xOpen(page,o){o=o||{};xClose(true);let el=$('#xf');if(!el){el=document.createElement('div');el.id='xf';document.body.appendChild(el)}
- el.innerHTML=`<iframe allow="microphone; camera; fullscreen; autoplay" src="x/${page}.html?v=${encodeURIComponent(page+'-'+(window.XV||1))}" title="${esc(page)}"></iframe>`;el.classList.add('on');
- XF={page,o,amb:!!(o.quiet&&amb)};if(XF.amb)fadeTo(amb,0,1200);try{stopAudio()}catch(e){}try{const f=el.querySelector('iframe');f.onload=()=>{try{f.contentWindow.focus()}catch(e){}}}catch(e){}}
+ el.innerHTML=`<iframe allow="microphone; camera; fullscreen; autoplay" src="x/${page}.html" title="${esc(page)}"></iframe>`;el.classList.add('on');
+ XF={page,o,amb:!!(o.quiet&&amb)};if(XF.amb)fadeTo(amb,0,1200);try{stopAudio()}catch(e){}try{const f=el.querySelector('iframe');f.onload=()=>{try{f.contentWindow.focus()}catch(e){}try{window.mWatchX&&mWatchX(f.contentDocument)}catch(e){}}}catch(e){}}
 function xClose(silent){const el=$('#xf');if(!el||!XF){if(el){el.classList.remove('on');el.innerHTML=''}return}const x=XF;XF=null;el.classList.remove('on');el.innerHTML='';
  if(x.amb&&amb)fadeTo(amb,ambLevel(),2000);if(!silent&&x.o.back)try{x.o.back()}catch(e){}}
 window.BSX={names:()=>[0,1,2].map(nmR),np:()=>PL().length,setNp:n=>{if((n===3)!==(PL().length===3))setPl3(n===3)},close:()=>xClose(),
@@ -454,6 +456,62 @@ window.BSX={names:()=>[0,1,2].map(nmR),np:()=>PL().length,setNp:n=>{if((n===3)!=
  gem:(parts,opt)=>gemMM(parts,opt),
  clips:()=>{const out=[];try{Object.entries(S.clips||{}).forEach(([k,L])=>{const n=nightOf(k);(L||[]).forEach((c,i)=>{if(c&&c.f)out.push({k,i,f:c.f,t:c.t||'Clip',e:c.e||'🎬',dur:+c.dur||0,v:+(c.v||c.votes||0)||0,night:n?(n.imp?(n.name||'Clips'):'Noche '+n.n):'',t0:n&&n.t0||0})})})}catch(e){}return out},
  clipFile:f=>clipFile(f)};
+/* ---------- 💾 copias de seguridad: todas las noches en un archivo (y, si queréis, solas en una carpeta) ---------- */
+const BK={dir:null,last:'',busy:false,need:false};
+const bkDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* nunca van claves dentro de la copia */
+function bkData(){let X=JSON.parse(JSON.stringify(S));Object.keys(X).forEach(k=>{if(/key|groq|token|secret/i.test(k))delete X[k]});X=JSON.parse(JSON.stringify(X).replace(/AIza[0-9A-Za-z_\-]{30,}|gsk_[0-9A-Za-z]{20,}/g,''));return{app:'bitacora-sofa',v:1,t:Date.now(),S:X}}
+function bkIDB(op,val){return new Promise(res=>{try{const r=indexedDB.open('bs-backup',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{const db=r.result,tx=db.transaction('kv',op==='get'?'readonly':'readwrite'),st=tx.objectStore('kv');const q=op==='get'?st.get('dir'):op==='del'?st.delete('dir'):st.put(val,'dir');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)};r.onerror=()=>res(null)}catch(e){res(null)}})}
+async function bkPerm(ask){if(!BK.dir)return false;try{const o={mode:'readwrite'};if(await BK.dir.queryPermission(o)==='granted')return true;if(ask)return await BK.dir.requestPermission(o)==='granted'}catch(e){}return false}
+async function bkWrite(force){if(!BK.dir||BK.busy)return false;if(!await bkPerm(false)){BK.need=true;return false}BK.busy=true;
+ try{const data=JSON.stringify(bkData());if(force||data!==BK.last){for(const name of ['bitacora-copia.json','bitacora-copia-'+bkDay()+'.json']){const fh=await BK.dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(data);await w.close()}BK.last=data;try{localStorage.setItem('bs_bk_t',String(Date.now()))}catch(e){}}
+  /* los clips también, uno a uno y solo los que falten */
+  if(S.bkClips!==false&&S.clips){const cd=await BK.dir.getDirectoryHandle('clips',{create:true});for(const L of Object.values(S.clips))for(const c of (L||[])){if(!c||!c.f)continue;let has=false;try{await cd.getFileHandle(c.f);has=true}catch(e){}if(has)continue;try{const b=await clipFile(c.f),fh=await cd.getFileHandle(c.f,{create:true}),w=await fh.createWritable();await w.write(b);await w.close()}catch(e){}}}
+  BK.need=false;return true}catch(e){return false}finally{BK.busy=false}}
+async function bkPick(){if(!window.showDirectoryPicker){toast('Este navegador no deja elegir carpeta: usad «Descargar copia» de vez en cuando');return}
+ try{const d=await showDirectoryPicker({id:'bitacora-copias',mode:'readwrite',startIn:'documents'});BK.dir=d;await bkIDB('put',d);toast('💾 Guardando la copia…');const ok=await bkWrite(true);toast(ok?'💾 Listo: a partir de ahora se guarda sola en «'+d.name+'»':'😕 No he podido escribir en esa carpeta');bkSheet()}catch(e){}}
+function bkDownload(){const b=new Blob([JSON.stringify(bkData())],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='bitacora-copia-'+bkDay()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('⬇️ Copia descargada')}
+/* juntar una copia con lo que ya hay: no se borra nada, solo se añade lo que falte */
+function bkMerge(X){if(!X||!Array.isArray(X.nights))throw new Error('Ese archivo no es una copia de la Bitácora');let n=0,e=0;
+ const nid=new Set((S.nights||[]).map(x=>x.id));X.nights.forEach(x=>{if(x&&x.id&&!nid.has(x.id)){S.nights.push(x);n++}});
+ const eid=new Set((S.entries||[]).map(x=>x.id));(X.entries||[]).forEach(x=>{if(x&&x.id&&!eid.has(x.id)){S.entries.push(x);e++}});S.entries.sort((a,b)=>(a.t||0)-(b.t||0));
+ ['heard','clips','galas'].forEach(k=>{if(X[k]&&typeof X[k]==='object'){S[k]=S[k]||{};Object.keys(X[k]).forEach(q=>{if(S[k][q]==null)S[k][q]=X[k][q]})}});
+ if(X.betLeg){S.betLeg=S.betLeg||{};Object.entries(X.betLeg).forEach(([k,v])=>{const o=S.betLeg[k];if(!o||(v&&v.r>o.r))S.betLeg[k]=v})}
+ ['clipTaste','clipTrims','camDelay','avOffSrc'].forEach(k=>{if(S[k]==null&&X[k]!=null)S[k]=X[k]});save();return{n,e}}
+async function bkRestoreDir(){if(!BK.dir||!await bkPerm(true))return toast('Elegid antes la carpeta de las copias');
+ try{const f=await (await BK.dir.getFileHandle('bitacora-copia.json')).getFile(),X=JSON.parse(await f.text());const r=bkMerge(X.S||X);let c=0;
+  try{const cd=await BK.dir.getDirectoryHandle('clips'),root=await navigator.storage.getDirectory(),oc=await root.getDirectoryHandle('clips',{create:true});for(const L of Object.values(S.clips||{}))for(const x of (L||[])){if(!x||!x.f)continue;let has=false;try{await oc.getFileHandle(x.f);has=true}catch(e){}if(has)continue;try{const b=await (await cd.getFileHandle(x.f)).getFile(),fh=await oc.getFileHandle(x.f,{create:true}),w=await fh.createWritable();await w.write(b);await w.close();c++}catch(e){}}}catch(e){}
+  toast(`♻️ Recuperado: ${r.n} noches, ${r.e} momentos y ${c} clips`);setTimeout(()=>location.reload(),1800)}catch(e){toast('😕 '+(e.message||'No hay copia en esa carpeta'))}}
+function bkRestoreFile(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;try{const X=JSON.parse(await f.text());const r=bkMerge(X.S||X);toast(`♻️ Recuperado: ${r.n} noches y ${r.e} momentos`);setTimeout(()=>location.reload(),1800)}catch(e){toast('😕 '+(e.message||'Ese archivo no vale'))}};i.click()}
+function bkSheet(){const t=+(localStorage.getItem('bs_bk_t')||0),when=t?new Date(t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+ openSheet('bk',`<h2>💾 Copia de seguridad</h2><p class="sub">Todas vuestras noches (momentos, cuerpos, gala, apuestas…) viven en <b>este navegador</b>. Si se borra o cambiáis de ordenador, se pierden. Con esto no.</p>
+ <div class="card"><h3>📁 Que se guarde sola</h3>${BK.dir?`<p>Se guarda en la carpeta <b>«${esc(BK.dir.name)}»</b> cada pocos minutos y al cerrar. ${when?'Última copia: '+esc(when)+'.':''}</p>${BK.need?'<p>⚠️ El navegador pide permiso otra vez: tocad «Guardar ahora».</p>':''}<div class="row"><button class="big" data-a="bkNow">💾 Guardar ahora</button><button data-a="bkPick">📁 Cambiar de carpeta</button></div><label class="fine" style="display:block;margin-top:8px"><input type="checkbox" id="bkClips" ${S.bkClips!==false?'checked':''}> Copiar también los clips (ocupan más)</label>`:
+  `<p>Elegid una carpeta (por ejemplo «Documentos») y la Bitácora guardará ahí la copia ella sola, con los clips. Solo hace falta una vez.</p><button class="big" data-a="bkPick">📁 Elegir carpeta</button>`}</div>
+ <div class="card"><h3>⬇️ Copia a mano</h3><p class="fine">Un archivo con todas las noches (sin los clips y sin vuestras claves).</p><button data-a="bkDl" style="width:100%">⬇️ Descargar copia ahora</button></div>
+ <div class="card"><h3>♻️ Recuperar</h3><p class="fine">Junta la copia con lo que haya: no borra nada.</p><div class="row">${BK.dir?'<button data-a="bkRd">📁 Desde la carpeta (con clips)</button>':''}<button data-a="bkRf">📄 Desde un archivo</button></div></div>`);
+ act.bkPick=bkPick;act.bkNow=async()=>{if(!await bkPerm(true))return toast('Sin permiso para la carpeta');toast('💾 Guardando…');const ok=await bkWrite(true);toast(ok?'💾 Copia guardada':'😕 No se ha podido guardar');bkSheet()};act.bkDl=bkDownload;act.bkRd=bkRestoreDir;act.bkRf=bkRestoreFile;
+ const cb=$('#bkClips');if(cb)cb.onchange=()=>{S.bkClips=cb.checked;save()}}
+(async()=>{const d=await bkIDB('get');if(!d)return;BK.dir=d;if(await bkPerm(false))bkWrite();else{BK.need=true;const once=async()=>{removeEventListener('pointerdown',once,true);if(await bkPerm(true))bkWrite()};addEventListener('pointerdown',once,true)}})();
+setInterval(()=>bkWrite(),4*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')bkWrite()});
+/* ---------- 📦 preparar para sin wifi: se baja todo de una vez en casa ---------- */
+const XFILES=['lab.css','lab.js','face.js','donde.html','colmena.html','alreves.html','jam.html','orbita.html','escalera.html','ganzfeld.html','risa.html','forense.html','doblaje.html','miedo.html','hijo.html','mp/vision_bundle.mjs','mp/vision_wasm_internal.js','mp/vision_wasm_internal.wasm','mp/face_landmarker.task'];
+const OFF={stop:false};
+async function offStatus(){try{if(!window.BS||!BS.off)return null;const st=await BS.off.status();const c=await caches.open('bs-app-v2');let x=0;for(const f of XFILES)if(await c.match(new URL('x/'+f,location.href).href))x++;let geo=0;try{geo=JSON.parse(localStorage.getItem('bs_geo_pack')||'[]').length}catch(e){}return{...st,x,geo}}catch(e){return null}}
+async function geoPack(n,onP){const C=[['Madrid','España','🇪🇸','eu',40.4168,-3.7038],['Barcelona','España','🇪🇸','eu',41.3874,2.1686],['Sevilla','España','🇪🇸','eu',37.3891,-5.9845],['Lisboa','Portugal','🇵🇹','eu',38.7223,-9.1393],['Oporto','Portugal','🇵🇹','eu',41.1579,-8.6291],['París','Francia','🇫🇷','eu',48.8566,2.3522],['Marsella','Francia','🇫🇷','eu',43.2965,5.3698],['Roma','Italia','🇮🇹','eu',41.9028,12.4964],['Nápoles','Italia','🇮🇹','eu',40.8518,14.2681],['Venecia','Italia','🇮🇹','eu',45.4408,12.3155],['Londres','Reino Unido','🇬🇧','eu',51.5074,-0.1278],['Edimburgo','Reino Unido','🇬🇧','eu',55.9533,-3.1883],['Dublín','Irlanda','🇮🇪','eu',53.3498,-6.2603],['Ámsterdam','Países Bajos','🇳🇱','eu',52.3676,4.9041],['Bruselas','Bélgica','🇧🇪','eu',50.8503,4.3517],['Berlín','Alemania','🇩🇪','eu',52.52,13.405],['Múnich','Alemania','🇩🇪','eu',48.1351,11.582],['Viena','Austria','🇦🇹','eu',48.2082,16.3738],['Praga','Chequia','🇨🇿','eu',50.0755,14.4378],['Cracovia','Polonia','🇵🇱','eu',50.0647,19.945],['Varsovia','Polonia','🇵🇱','eu',52.2297,21.0122],['Budapest','Hungría','🇭🇺','eu',47.4979,19.0402],['Estocolmo','Suecia','🇸🇪','eu',59.3293,18.0686],['Copenhague','Dinamarca','🇩🇰','eu',55.6761,12.5683],['Oslo','Noruega','🇳🇴','eu',59.9139,10.7522],['Helsinki','Finlandia','🇫🇮','eu',60.1699,24.9384],['Atenas','Grecia','🇬🇷','eu',37.9838,23.7275],['Estambul','Turquía','🇹🇷','as',41.0082,28.9784],['Reikiavik','Islandia','🇮🇸','eu',64.1466,-21.9426],['Zúrich','Suiza','🇨🇭','eu',47.3769,8.5417],
+['Nueva York','Estados Unidos','🇺🇸','am',40.758,-73.9855],['San Francisco','Estados Unidos','🇺🇸','am',37.7749,-122.4194],['Nueva Orleans','Estados Unidos','🇺🇸','am',29.9511,-90.0715],['Toronto','Canadá','🇨🇦','am',43.6532,-79.3832],['Ciudad de México','México','🇲🇽','am',19.4326,-99.1332],['La Habana','Cuba','🇨🇺','am',23.1136,-82.3666],['Bogotá','Colombia','🇨🇴','am',4.711,-74.0721],['Cartagena','Colombia','🇨🇴','am',10.391,-75.4794],['Lima','Perú','🇵🇪','am',-12.0464,-77.0428],['Cusco','Perú','🇵🇪','am',-13.5319,-71.9675],['Buenos Aires','Argentina','🇦🇷','am',-34.6037,-58.3816],['Santiago','Chile','🇨🇱','am',-33.4489,-70.6693],['Río de Janeiro','Brasil','🇧🇷','am',-22.9068,-43.1729],['Montevideo','Uruguay','🇺🇾','am',-34.9011,-56.1645],
+['Tokio','Japón','🇯🇵','as',35.6762,139.6503],['Kioto','Japón','🇯🇵','as',35.0116,135.7681],['Seúl','Corea del Sur','🇰🇷','as',37.5665,126.978],['Pekín','China','🇨🇳','as',39.9042,116.4074],['Hong Kong','China','🇭🇰','as',22.3193,114.1694],['Bangkok','Tailandia','🇹🇭','as',13.7563,100.5018],['Hanói','Vietnam','🇻🇳','as',21.0278,105.8342],['Singapur','Singapur','🇸🇬','as',1.2903,103.852],['Bombay','India','🇮🇳','as',18.9388,72.8354],['Jaipur','India','🇮🇳','as',26.9124,75.7873],['Dubái','Emiratos Árabes','🇦🇪','as',25.2048,55.2708],['Jerusalén','Israel','🇮🇱','as',31.7683,35.2137],
+['Marrakech','Marruecos','🇲🇦','af',31.6295,-7.9811],['El Cairo','Egipto','🇪🇬','af',30.0444,31.2357],['Ciudad del Cabo','Sudáfrica','🇿🇦','af',-33.9249,18.4241],['Nairobi','Kenia','🇰🇪','af',-1.2921,36.8219],['Dakar','Senegal','🇸🇳','af',14.7167,-17.4677],['Zanzíbar','Tanzania','🇹🇿','af',-6.1659,39.2026],
+['Sídney','Australia','🇦🇺','oc',-33.8688,151.2093],['Melbourne','Australia','🇦🇺','oc',-37.8136,144.9631],['Auckland','Nueva Zelanda','🇳🇿','oc',-36.8485,174.7633]];
+ const pack=[],c=await caches.open('bs-geo');
+ const order=C.map((x,i)=>i).sort(()=>Math.random()-.5).slice(0,n);let k=0;/* misma lista que x/donde.html */
+ for(const i of order){if(OFF.stop)break;try{const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=60&ggsradius=2500&ggscoord='+C[i][4]+'%7C'+C[i][5]+'&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=1600&iiextmetadatafilter=Artist%7CLicenseShortName';
+   const j=await (await fetch(u)).json();const BAD=/map|mapa|plan\b|plano|logo|coat|escudo|flag|bandera|diagram|sign|plaque|placa|text|document|interior|inside|museum|museo|painting|portrait|\.svg|\.tif|\.pdf|screenshot|aerial/i;
+   const P=Object.values((j.query||{}).pages||{}).map(p=>({t:p.title,ii:(p.imageinfo||[])[0]})).filter(x=>x.ii&&x.ii.mime==='image/jpeg'&&x.ii.width>=900&&x.ii.width/x.ii.height>1.2&&x.ii.width/x.ii.height<2.3&&!BAD.test(x.t));if(!P.length)continue;
+   const x=P[Math.random()*P.length|0],src=x.ii.thumburl||x.ii.url,r=await fetch(src,{mode:'cors'});if(!r.ok)continue;await c.put(src,r);const m=x.ii.extmetadata||{},strip=h=>{const d=document.createElement('div');d.innerHTML=String(h||'');return(d.textContent||'').trim().slice(0,80)};
+   pack.push({c:C[i],src,page:x.ii.descriptionurl,author:strip(m.Artist&&m.Artist.value)||'autor en Commons',lic:strip(m.LicenseShortName&&m.LicenseShortName.value)||'licencia libre'})}catch(e){}onP&&onP(++k,n)}
+ if(pack.length){try{localStorage.setItem('bs_geo_pack',JSON.stringify(pack))}catch(e){}}return pack.length}
+async function xPrep(){const c=await caches.open('bs-app-v2');let n=0;for(const f of XFILES){const u=new URL('x/'+f,location.href).href;try{if(await c.match(u)){n++;continue}const r=await fetch(u,{cache:'no-store'});if(r.ok){await c.put(u,r);n++}}catch(e){}}return n}
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#bkBtn');if(t)bkSheet()});
 function add(e){if(!S.cur||!nightOf(S.cur))newNight();e.nid=S.cur;e.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);e.t=Date.now();e.amb=S.amb;S.entries.push(e);save();buzz();share(e);return e}
 function share(e){if(room)try{room.emit('entry',e)}catch(err){}}
 const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -1056,19 +1114,19 @@ function juegosSheet(){const row=(k,ic,t,d,hot)=>`<button data-j="${k}"${hot?' c
   ${row('q_dados','🎲','Dados de la verdad','Más o menos de 7. El que falla responde una pregunta.')}
   ${row('q_cartas','🃏','Cartas a ciegas','Baraja española: ¿la siguiente será mayor o menor?')}
   ${row('q_reloj','⏱️','Reloj interno','Uno solo: para el reloj cuando creas que han pasado 30 segundos.')}
-  ${row('x_donde','🌍','¿Dónde estamos?','Una foto real de cualquier sitio del mundo que empieza borrosa y se va aclarando. Cuanto antes lo clavéis, más puntos.',1)}
-  ${row('x_colmena','🧠','Mente colmena','A la de tres decís a la vez una palabra… hasta que coincidáis. Sin escribir nada.')}</div>
+  ${row('w_donde','🌍','¿Dónde estamos?','Una foto real de cualquier sitio del mundo que empieza borrosa y se va aclarando. Cuanto antes lo clavéis, más puntos.',1)}
+  ${row('w_colmena','🧠','Mente colmena','A la de tres decís a la vez una palabra… hasta que coincidáis. Sin escribir nada.')}</div>
  <h3 class="jg">🗣️ Con la voz y el cuerpo <small>sin tocar la pantalla</small></h3><div class="mlist">
   ${row('v_teo','🌌','Teorías de madrugada','Una pregunta que rompe la cabeza. Soltad vuestra teoría y el Tribunal Supremo del Sofá la puntúa. Las mejores, al museo.')}
   ${row('v_tel','📞','Teléfono escacharrado','Frases que pasan por oídos horribles: adivinad la original… o escuchad cómo se destroza la vuestra.')}
   ${row('v_lento','🐢','A cámara lenta','Retos a superlenta todos a la vez durante un minuto. Gana el más lento y elegante.')}
-  ${row('x_alreves','⏪','Al revés','Uno graba una frase, el otro imita el audio al revés… y la web le da la vuelta. Caos garantizado.',1)}
-  ${row('x_risa','😐','Aguanta la risa (con detector)','La cámara vigila vuestras caras mientras salen vuestros clips o chistes malísimos. El primero que sonríe pierde, con foto del momento.',1)}
-  ${row('x_doblaje','🎬','Doblaje','Un clip vuestro o una peli muda, sin sonido: lo dobláis en directo y se ve con vuestras voces.')}</div>
+  ${row('w_alreves','⏪','Al revés','Uno graba una frase, el otro imita el audio al revés… y la web le da la vuelta. Caos garantizado.',1)}
+  ${row('w_risa','😐','Aguanta la risa (con detector)','La cámara vigila vuestras caras mientras salen vuestros clips o chistes malísimos. El primero que sonríe pierde, con foto del momento.',1)}
+  ${row('w_doblaje','🎬','Doblaje','Un clip vuestro o una peli muda, sin sonido: lo dobláis en directo y se ve con vuestras voces.')}</div>
 `);
  const back=()=>juegosSheet();
  sheet.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const k=b.dataset.j,[t,id]=[k.slice(0,1),k.slice(2)];
-  if(t==='x'){closeSheet();xOpen(id,{back,quiet:id==='alreves'||id==='doblaje'||id==='risa'})}
+  if(t==='w'){closeSheet();xOpen(id,{back,quiet:id==='alreves'||id==='doblaje'||id==='risa'})}
   else if(t==='m'){closeSheet();const M=MANO.find(m=>m.k===id);if(M.tri&&PL().length===3){DUO=null;TRI=true;arBack=back;M.f()}else duoPick(M.t,()=>{TRI=false;arBack=back;M.f()})}
   else if(t==='r'){closeSheet();arBack=back;betStart(id)}
   else if(k==='b_ronda'){arBack=back;rondaStart()}
@@ -1598,7 +1656,7 @@ function tapsStart(){arenaOpen();const st={dead:false};ar=st;const G=GP(),res=[n
  const run=()=>{let n=0;const t0=performance.now();sfx('bell1',.8);say2('🔥 ¡Dale, '+nm(turn)+'!');
   $('#arMid').innerHTML=`<button id="tapB"><span id="tapN">0</span><small id="tapT">30</small></button>`;const b=$('#tapB');
   const hit=e=>{e.preventDefault();n++;$('#tapN').textContent=n;b.classList.remove('k');void b.offsetWidth;b.classList.add('k')};
-  b.addEventListener('pointerdown',hit);const kh=e=>{if(e.code==='Space'||e.code==='Enter'){hit(e)}};document.addEventListener('keydown',kh);
+  b.addEventListener('pointerdown',hit);b.addEventListener('click',e=>{if(!e.isTrusted)hit(e)});b.setAttribute('aria-label','👆 ¡Dale!');const kh=e=>{if(e.code==='Space'||e.code==='Enter'){hit(e)}};document.addEventListener('keydown',kh);
   const tick=()=>{if(st.dead){document.removeEventListener('keydown',kh);return}const left=30-(performance.now()-t0)/1000;if(left>0){$('#tapT').textContent=Math.ceil(left);requestAnimationFrame(tick)}
    else{document.removeEventListener('keydown',kh);b.disabled=true;clip('t_fin');const rec=best(turn);res[turn]=n;add({type:'taps',who:turn,n});
     $('#arMid').innerHTML=`<div class="arCard"><h3>${esc(nm(turn))}: ${n} toques</h3><p class="fine">${n>rec&&rec?'🔥 ¡Nuevo récord! Antes: '+rec:rec?'Tu récord sigue en '+rec:''} · ${(n/30).toFixed(1)} toques por segundo</p><button class="big" id="tNext">${ti<G.length-1?'Ahora '+esc(nm(G[ti+1])):'Ver quién gana'}</button></div>`;
@@ -2401,12 +2459,12 @@ function compiHist(){return S.entries.filter(e=>e.nid===S.cur&&e.type==='talk'&&
 
 $('#phones').addEventListener('click',()=>phonesSheet());
 const MB=b=>(b/1048576).toFixed(0)+' MB';let offRun=false;
-async function offLbl(){try{const st=await BS.off.status();const b=$('#offb');if(!b)return;if(st.have>=st.tot){b.textContent='✅ Lista sin wifi';b.classList.remove('on')}else{b.textContent='📥 Preparar sin wifi';b.classList.add('on')}}catch(e){}}
-function offSheet(){openSheet('off',`<h2>📥 Usar la Bitácora sin wifi</h2><p class="sub">Descarga aquí, con wifi, todos los fondos, historias, música y viajes. Se guardan en este ordenador y en el sofá la Bitácora ya no gasta datos en eso; solo un poquito para la IA y para los móviles.</p><div class="offbar" style="height:14px;border-radius:9px;background:#ffffff1a;overflow:hidden;margin:14px 0"><div style="height:100%;width:0;background:linear-gradient(90deg,#ff8c3a,#ffd27a);transition:width .3s"></div></div><p class="offt" style="text-align:center">Mirando qué hay guardado…</p><button class="big offgo">📥 Descargar todo</button><p class="sub" style="margin-top:14px">📱 <b>En los iPhone:</b> abrid la web en Safari → botón compartir → <b>Añadir a pantalla de inicio</b>. Abridla siempre desde ese icono: así el iPhone no borra el oído (44 MB) y no se vuelve a bajar por datos. Dentro, la primera vez, tocad «Escanear el QR»; luego ya entra sola.</p>`);
+async function offLbl(){try{const st=await offStatus();const b=$('#offb');if(!b)return;if(st.have>=st.tot&&st.x>=XFILES.length){b.textContent='✅ Lista sin wifi';b.classList.remove('on')}else{b.textContent='📥 Preparar sin wifi';b.classList.add('on')}}catch(e){}}
+function offSheet(){openSheet('off',`<h2>📥 Usar la Bitácora sin wifi</h2><p class="sub">Descarga aquí, con wifi, todos los fondos, historias, música, viajes, los juegos nuevos (con el detector de caras) y unas cuantas fotos para «¿Dónde estamos?». Se guardan en este ordenador y en el sofá la Bitácora ya no gasta datos en eso; solo un poquito para la IA y para los móviles.</p><div class="offbar" style="height:14px;border-radius:9px;background:#ffffff1a;overflow:hidden;margin:14px 0"><div style="height:100%;width:0;background:linear-gradient(90deg,#ff8c3a,#ffd27a);transition:width .3s"></div></div><p class="offt" style="text-align:center">Mirando qué hay guardado…</p><button class="big offgo">📥 Descargar todo</button><p class="sub" style="margin-top:14px">📱 <b>En los iPhone:</b> abrid la web en Safari → botón compartir → <b>Añadir a pantalla de inicio</b>. Abridla siempre desde ese icono: así el iPhone no borra el oído (44 MB) y no se vuelve a bajar por datos. Dentro, la primera vez, tocad «Escanear el QR»; luego ya entra sola.</p>`);
  const bar=document.querySelector('.offbar div'),tx=document.querySelector('.offt'),go=document.querySelector('.offgo');
  const show=(h,t)=>{bar.style.width=(t?100*h/t:0)+'%';tx.textContent=h>=t?`✅ Todo guardado (${MB(t)}). Ya podéis ir sin wifi.`:`Guardado ${MB(h)} de ${MB(t)}`};
- BS.off.status().then(st=>{show(st.have,st.tot);if(st.have>=st.tot)go.style.display='none'}).catch(()=>{tx.textContent='No puedo mirar lo guardado en este navegador.'});
- go.onclick=async()=>{if(offRun)return;offRun=true;go.textContent='⏳ Descargando… (no cierres la página)';try{await BS.off.download(show);go.style.display='none';offLbl()}catch(e){tx.textContent='⚠️ Se ha cortado: '+(e.message||e)+'. Dale otra vez y sigue donde se quedó.';go.textContent='🔁 Seguir descargando'}offRun=false}}
+ offStatus().then(st=>{show(st.have,st.tot);const okAll=st.have>=st.tot&&st.x>=XFILES.length&&st.geo>=12;if(!okAll){go.style.display='';if(st.have>=st.tot)tx.textContent='Faltan los juegos nuevos'+(st.geo<12?' y las fotos de «¿Dónde estamos?»':'')}else go.style.display='none'}).catch(()=>{tx.textContent='No puedo mirar lo guardado en este navegador.'});
+ go.onclick=async()=>{if(offRun)return;offRun=true;go.textContent='⏳ Descargando… (no cierres la página)';try{tx.textContent='Guardando los juegos nuevos y el detector de caras…';await xPrep();await BS.off.download(show);tx.textContent='Guardando fotos para «¿Dónde estamos?»…';const g=await geoPack(20);tx.textContent=`✅ Todo guardado, con ${g} fotos para «¿Dónde estamos?». Ya podéis ir sin wifi.`;go.style.display='none';offLbl()}catch(e){tx.textContent='⚠️ Se ha cortado: '+(e.message||e)+'. Dale otra vez y sigue donde se quedó.';go.textContent='🔁 Seguir descargando'}offRun=false}}
 $('#offb').addEventListener('click',offSheet);setTimeout(offLbl,2500);
 function keySheet(){const g=BS.gkey(),q=BS.qkey(),inp='width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ffffff33;background:#0006;color:inherit;margin-top:6px';openSheet('key',`<h2>🔑 Claves de la IA</h2><p class="sub">Se guardan solo en este ordenador. Los móviles las reciben solos al escanear el QR.</p>
 <p style="margin-top:14px"><b>🎧 Groq</b> ${q?'✅':'⚠️ falta'} <span class="sub">— el oído bueno: entiende lo que decís toda la noche. Gratis en <b>console.groq.com</b> → API Keys.</span></p><input id="qk" type="password" placeholder="${q?'(guardada) pega otra para cambiarla':'gsk_…'}" style="${inp}">
@@ -2455,7 +2513,7 @@ function hostHooks(){if(MANDO||!room)return;
   if(typeof d.amb==='string'){const b=document.querySelector('[data-amb="'+CSS.escape(d.amb)+'"]');if(b)b.click()}
   if(d.back)mBack();setTimeout(hostSt,350)});
  /* 📺 espejo: lo que esté abierto en la pantalla aparece en el mando como botones */
- room.on('tap',d=>{if(!d||typeof d.rid!=='string')return;const b=document.querySelector('[data-rid="'+CSS.escape(d.rid)+'"]');if(!b||!mVis(b))return;try{wake()}catch(e){}
+ room.on('tap',d=>{if(!d||typeof d.rid!=='string')return;const sel='[data-rid="'+CSS.escape(d.rid)+'"]',xd=xDoc();const b=(xd&&xd.querySelector(sel))||document.querySelector(sel);if(!b||!mVis(b))return;try{wake()}catch(e){}
   if(typeof d.val==='string'&&(b.tagName==='INPUT'||b.tagName==='TEXTAREA')){b.value=d.val.slice(0,500);b.dispatchEvent(new Event('input',{bubbles:true}));b.dispatchEvent(new Event('change',{bubbles:true}));return}b.click()});
  new MutationObserver(()=>{if(!mT)mT=setTimeout(mScan,280)}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden','disabled']});
  setInterval(hostSt,4000);
@@ -2467,11 +2525,14 @@ function hostHooks(){if(MANDO||!room)return;
 
 /* ---- espejo de la pantalla para los mandos ---- */
 var mT=null,mSig='',ridN=0,stSig='';
-const MOV=['#choices.on','#storyBar','#gala.on','#gm','#mus','#calm','#retoPop','#arena','#trip','#spiral','#pnt','#sheet.open'],MTT={gala:'🏆 Gala',gm:'🎮',mus:'🎶 Música',calm:'🌊 Calma',retoPop:'🧪 Reto',arena:'🎮 Juego',trip:'📖 Historia',choices:'📖 Historia · ¿qué hacéis?',storyBar:'📖 Historia',spiral:'🌀',pnt:'🎨 Pinta',sheet:''};
-function mVis(e){if(!e||!e.isConnected)return false;const r=e.getClientRects();if(!r.length||r[0].width<2||r[0].height<2)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>.05}
+const MOV=['#xf.on','#choices.on','#storyBar','#gala.on','#gm','#mus','#calm','#retoPop','#arena','#trip','#spiral','#pnt','#sheet.open'],MTT={xf:'',gala:'🏆 Gala',gm:'🎮',mus:'🎶 Música',calm:'🌊 Calma',retoPop:'🧪 Reto',arena:'🎮 Juego',trip:'📖 Historia',choices:'📖 Historia · ¿qué hacéis?',storyBar:'📖 Historia',spiral:'🌀',pnt:'🎨 Pinta',sheet:''};
+function mVis(e){if(!e||!e.isConnected)return false;const r=e.getClientRects();if(!r.length||r[0].width<2||r[0].height<2)return false;const cs=(e.ownerDocument.defaultView||window).getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>.05}
 function mLab(b){let t=(b.getAttribute('aria-label')||'').trim();const it=(b.innerText||b.value||'').replace(/\s+/g,' ').trim();if(it&&(!t||it.length>t.length&&it.length<70))t=it;if(b.tagName==='INPUT'||b.tagName==='TEXTAREA')t=b.placeholder||b.getAttribute('aria-label')||'Texto';return t.slice(0,70)}
 function mTop(){for(const q of MOV){const e=$(q);if(e&&mVis(e))return e}return null}
-function mScan(){mT=null;if(MANDO||!room||!nPh())return;const ov=mTop();let m={open:false};
+/* las páginas extra (x/*.html) van en un iframe de la misma web: se mira dentro */
+function xDoc(){try{const f=document.querySelector('#xf.on iframe');return f&&f.contentDocument&&f.contentDocument.body?f.contentDocument:null}catch(e){return null}}
+window.mWatchX=doc=>{try{new MutationObserver(()=>{if(!mT)mT=setTimeout(mScan,280)}).observe(doc.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','hidden','disabled']});if(!mT)mT=setTimeout(mScan,280)}catch(e){}};
+function mScan(){mT=null;if(MANDO||!room||!nPh())return;let ov=mTop();if(ov&&ov.id==='xf'){const d=xDoc();ov=d?d.body:null}let m={open:false};
  if(ov){const items=[],els=[],seen=new Set();ov.querySelectorAll('button,[data-a],[role=button],input[type=text],input:not([type]),textarea').forEach(b=>{if(seen.has(b)||!mVis(b)||b.disabled)return;if(b.closest('button')&&b.closest('button')!==b)return;seen.add(b);const l=mLab(b);if(!l)return;if(!b.dataset.rid)b.dataset.rid=String(++ridN);
    const inp=b.tagName==='INPUT'||b.tagName==='TEXTAREA';const op=b.closest('[data-p]'),ow0=op&&(op.dataset.p==='0'||op.dataset.p==='1'||op.dataset.p==='2')?+op.dataset.p:-1,ow=ow0>=0&&DUO&&ow0<2?DUO[ow0]:ow0;
    items.push(inp?[b.dataset.rid,l,0,'in',String(b.value||'').slice(0,300),ow]:[b.dataset.rid,l,(b.classList.contains('on')||b.classList.contains('sel')||b.getAttribute('aria-pressed')==='true')?1:0,'',null,ow]);els.push(b)});
@@ -2481,7 +2542,7 @@ function mScan(){mT=null;if(MANDO||!room||!nPh())return;const ov=mTop();let m={o
  const sig=JSON.stringify(m);if(sig!==mSig){mSig=sig;rEmit('menu',m)}}
 function mCtx(b,ov){let a=b.parentElement;for(let i=0;i<5&&a&&a!==ov;i++,a=a.parentElement){const c=a.cloneNode(true);c.querySelectorAll('button,small,.fine').forEach(x=>x.remove());const t=c.textContent.replace(/\s+/g,' ').trim();if(t.length>=2&&t.length<=40)return t;
   const h=[...a.querySelectorAll('h3,h4,strong,b,.tt,.t')].find(h=>!h.closest('button')&&h.textContent.trim());if(h)return h.textContent.replace(/\s+/g,' ').trim().slice(0,40)}return ''}
-function mBack(){const g=$('#gala.on');if(g){if(g.classList.contains('ext'))galaExtras(null);else closeGala();return}const ov=mTop();if(!ov)return;
+function mBack(){if(document.querySelector('#xf.on')){try{xClose()}catch(e){}return}const g=$('#gala.on');if(g){if(g.classList.contains('ext'))galaExtras(null);else closeGala();return}const ov=mTop();if(!ov)return;
  const x=[...ov.querySelectorAll('button')].find(b=>mVis(b)&&(/^(✕|×|x)$/i.test((b.innerText||'').trim())||/cerrar|salir/i.test(b.getAttribute('aria-label')||'')||b.dataset.a==='close'));if(x){x.click();return}if(ov.id==='sheet')closeSheet()}
 function galaTarget(){const ok=n=>{try{const d=nightData(n.id);return d.E.length+d.H.length/5>=4}catch(e){return false}};const NS=(S.nights||[]).slice().sort((a,b)=>b.n-a.n);const c=NS.find(n=>n.id===S.cur);if(c&&ok(c))return c.id;const o=NS.find(ok);return o?o.id:null}
 function hostSt(){if(MANDO||!room||!nPh())return;const ch={};['snd','nomus','wh','vz','subt','nr','sorp'].forEach(k=>{const b=$('#'+k);if(b)ch[k]=[b.innerText.replace(/\s+/g,' ').trim().slice(0,40),b.classList.contains('on')?1:0]});
