@@ -28,7 +28,7 @@ function draw(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const cover=(f,x,y,w,h)=>{const fw=f.displayWidth,fh=f.displayHeight,s=Math.max(w/fw,h/fh),sw=w/s,sh=h/s;cx.drawImage(f,(fw-sw)/2,(fh-sh)/2,sw,sh,x,y,w,h)};
   if(mode==='camara'){if(camF)cover(camF,0,0,W,H);return}
   if(scrF)fit(scrF,0,0,W,H);
-  if(mode==='ambos'&&camF){const bw=300,bh=225,x=W-bw-24,y=H-bh-24;cx.save();cx.beginPath();cx.roundRect(x,y,bw,bh,26);cx.clip();cover(camF,x,y,bw,bh);cx.restore();cx.lineWidth=4;cx.strokeStyle='#ffffffcc';cx.beginPath();cx.roundRect(x,y,bw,bh,26);cx.stroke()}}
+  if(mode==='ambos'&&camF){const bw=300,bh=225,x=0,y=0,R=[0,0,26,0];cx.save();cx.beginPath();cx.roundRect(x,y,bw,bh,R);cx.clip();cover(camF,x,y,bw,bh);cx.restore();cx.lineWidth=4;cx.strokeStyle='#ffffffcc';cx.beginPath();cx.moveTo(bw,0);cx.lineTo(bw,bh-26);cx.arcTo(bw,bh,bw-26,bh,26);cx.lineTo(0,bh);cx.stroke()}}
 function encodeNow(force){if(!on||!venc||venc.state!=='configured')return;const ts=tsNow();if(!force&&ts-lastTs<30000)return;if(venc.encodeQueueSize>6)return;
   try{draw()}catch(e){}const f=new VideoFrame(cv,{timestamp:ts});const key=ts-lastKey>=KEYUS;if(key)lastKey=ts;try{venc.encode(f,{keyFrame:key})}catch(e){post('err',{m:'venc '+e.message})}f.close();lastTs=ts;lastEnc=ts}
 async function pump(stream,kind){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const f=r.value;
