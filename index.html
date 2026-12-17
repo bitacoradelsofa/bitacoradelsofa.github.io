@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head>
-<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=cd03d752"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="mqtt.min.js?v=c6d89040"></script><script src="qrcode.js?v=fbb6b69b"></script><script src="config.js?v=0a16a7f7"></script><script src="shim.js?v=73ef9b8b"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitácora del Sofá</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2896,7 +2896,7 @@ function recSheet(check){const ok=recOK();
  <p class="fine">🔒 Todo se queda en este ordenador: no se sube a ningún sitio. Mientras graba verás <b>● REC</b> arriba y una ventanita con lo que se graba. Si cierras la web sin parar, al volver te ofrezco crear los clips igualmente.</p>`}`);
  recSheetStats();if(REC.on)recPvWire($('#sheet .recpv'));recMixWire($('#sheet'));
  act.recpvok=()=>closeSheet();act.recmonshow=()=>{S.recMonHide=false;save();recMon();recSheet()};
- act.camsync=()=>camCalib();act.micpick=()=>micPickSheet();act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
+ act.camsync=()=>camCalib();act.micpick=()=>micPickSheet();act.campick=()=>camPickSheet();act.recpantalla=()=>recStart('pantalla');act.reccamara=()=>recStart('camara');act.recambos=()=>recStart('ambos');
  act.recimp=()=>{if(typeof impSheet==='function')impSheet()};act.recall=()=>clipsAllSheet();
  act.recclip=()=>{recClip(2);recSheetStats()};act.recclip5=()=>{recClip(5);recSheetStats()};act.recstop=()=>{recStop();recSheet()}}
 
@@ -3065,7 +3065,7 @@ async function clipsLoad(dname,F,meta){if(!F.length){toast('Ahí no hay vídeos'
 
 /* ---------- 👏 prueba de la palmada: mide cuánto llega tarde la cámara respecto al micro ---------- */
 function camDelayMs(){return S.camDelay==null?0:+S.camDelay}
-function camSyncHTML(){const d=S.camDelay;let mn='';try{mn=localStorage.getItem('bs_mic')||''}catch(e){}return `<p class="fine" style="margin:8px 0">🎙️ Micro: <b>${esc(mn||'el del ordenador (nunca el del mando)')}</b> · <button class="linkb" data-a="micpick">cambiar</button></p><div class="recmix camsync"><p class="fine"><b>⏱️ Voz e imagen a la par</b> · ${d==null?'⚠️ Aún sin medir: la cámara suele ir un poco tarde y se nota al hablar. Medidlo una vez (10 s).':`✅ Medido: la cámara va <b>${d} ms</b> tarde y lo compenso al grabar.`}</p><button class="big ghost" data-a="camsync">👏 ${d==null?'Medir con una palmada':'Volver a medir'}</button></div>`}
+function camSyncHTML(){const d=S.camDelay;let mn='';try{mn=localStorage.getItem('bs_mic')||''}catch(e){}return `<p class="fine" style="margin:8px 0">🎙️ Micro: <b>${esc(mn||'el del ordenador (nunca el del mando)')}</b> · <button class="linkb" data-a="micpick">cambiar</button><br>📷 Cámara: <b>${esc((()=>{try{return localStorage.getItem('bs_cam')}catch(e){return ''}})()||'la que elija el ordenador')}</b> · <button class="linkb" data-a="campick">cambiar</button></p><div class="recmix camsync"><p class="fine"><b>⏱️ Voz e imagen a la par</b> · ${d==null?'⚠️ Aún sin medir: la cámara suele ir un poco tarde y se nota al hablar. Medidlo una vez (10 s).':`✅ Medido: la cámara va <b>${d} ms</b> tarde y lo compenso al grabar.`}</p><button class="big ghost" data-a="camsync">👏 ${d==null?'Medir con una palmada':'Volver a medir'}</button></div>`}
 async function camCalib(){let cam=null,mic=null,ac=null,stop=false;const clean=()=>{stop=true;try{cam&&cam.getTracks().forEach(t=>t.stop())}catch(e){}try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}};
  openSheet('camsync',`<h2>👏 Voz e imagen a la par</h2><p class="sub">Poneos delante de la cámara y, cuando empiece la cuenta, <b>dad 3 palmadas fuertes</b> con las manos bien a la vista, una cada segundo. Así mido cuánto tarda la cámara respecto al micro.</p>
   <video class="csv-pv" muted playsinline autoplay style="width:100%;border-radius:14px;background:#000;transform:scaleX(-1)"></video><p class="csstat" style="font-size:22px;text-align:center;margin:10px 0">Abriendo cámara y micro…</p><div class="csres"></div>`);
@@ -3100,6 +3100,16 @@ async function clipsScanTracks(box,K,redraw){try{const M=await edMB();for(const 
   el.querySelector('button').onclick=async e=>{const b=e.target;b.disabled=true;let n=0;let ok=0;for(const i of bad){b.textContent=`🔊 Arreglando ${++n} de ${bad.length}…`;try{if(await clipFixTracks(k,i))ok++}catch(x){console.warn(x)}}n=ok;toast(ok?`🔊 ${plN(n,'clip arreglado','clips arreglados')}: ya se oyen vuestras voces. Guardadlos otra vez con 💾`:'⚠️ No he podido juntar el sonido de esos clips');redraw&&redraw()}}}catch(e){}}
 
 /* 🎙️ elegir micro (sirve también a mitad de grabación: se cambia en caliente) */
+async function camPickSheet(){let L=[];try{L=await bsCamList()}catch(e){}let saved='';try{saved=localStorage.getItem('bs_cam')||''}catch(e){}
+ openSheet('campick',`<h2>📷 ¿Con qué cámara grabo?</h2><p class="sub">Tocad una y miradla aquí abajo. Me acuerdo para las próximas noches.</p>
+  <div class="mlist">${L.map(d=>`<button data-cam="${esc(d.deviceId)}"${d.label===saved?' class="hot"':''}><b>📷</b><span>${esc(d.label||'Cámara')}<small>${d.label===saved?'La que uso ahora':''}</small></span></button>`).join('')||'<p class="sub">No veo ninguna cámara. ¿Está bien enchufada?</p>'}</div>
+  <video id="camPrev" muted playsinline autoplay style="width:100%;max-height:220px;border-radius:12px;background:#000;margin-top:10px;display:none"></video>`);
+ let ps=null;const stop=()=>{if(ps)ps.getTracks().forEach(t=>t.stop());ps=null};
+ sheet.querySelectorAll('[data-cam]').forEach(b=>b.onclick=async()=>{const d=L.find(x=>x.deviceId===b.dataset.cam);if(!d)return;
+  if(d.label!==saved){try{localStorage.setItem('bs_cam',d.label)}catch(e){}S.camDelay=null;save();saved=d.label}
+  sheet.querySelectorAll('[data-cam]').forEach(x=>{x.classList.toggle('hot',x===b);const sm=x.querySelector('small');if(sm)sm.textContent=x===b?'La que uso ahora':''});
+  stop();const v=sheet.querySelector('#camPrev');try{ps=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:d.deviceId}},audio:false});v.srcObject=ps;v.style.display='block'}catch(e){v.style.display='none';toast('⚠️ Esa cámara no se deja abrir')}});
+ const obs=new MutationObserver(()=>{if(!document.querySelector('#camPrev')||!sheet.classList.contains('open')){stop();obs.disconnect()}});obs.observe(sheet,{attributes:true,attributeFilter:['class'],childList:true,subtree:true})}
 async function micPickSheet(){const L=(await bsMicList()).filter(d=>d.deviceId!=='default'&&d.deviceId!=='communications');let saved='';try{saved=localStorage.getItem('bs_mic')||''}catch(e){}
  const cur=REC.on?REC.micName:saved;
  openSheet('micpick',`<h2>🎙️ ¿Con qué micro grabo?</h2><p class="sub">Si al conectar el mando dejáis de oíros, es que Windows ha puesto el <b>micro del mando</b> (que no tiene). Elegid aquí el micro del portátil o vuestros cascos: me acuerdo para las próximas noches.</p>

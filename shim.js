@@ -158,6 +158,28 @@ async function bsMicPick(){const L=await bsMicList();if(!L.length||!L.some(d=>d.
 async function bsGetMic(base){let s=await navigator.mediaDevices.getUserMedia({audio:base});try{const t=s.getAudioTracks()[0],cur=t.getSettings().deviceId,p=await bsMicPick();
   if(p&&p.deviceId!==cur){const s2=await navigator.mediaDevices.getUserMedia({audio:Object.assign({},base,{deviceId:{exact:p.deviceId}})});s.getTracks().forEach(x=>x.stop());s=s2}}catch(e){}
  return s}
+/* ---------- cámara: si la del portátil no da imagen, usar otra (USB) y recordarla ---------- */
+(function(){const md=navigator.mediaDevices;if(!md||!md.getUserMedia||md.__bsCam)return;md.__bsCam=1;const orig=md.getUserMedia.bind(md);
+ const camList=async()=>{try{return (await md.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){return[]}};
+ const lum=async(s)=>{try{const t=s.getVideoTracks()[0];const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=new MediaStream([t]);await v.play().catch(()=>{});
+   const c=document.createElement('canvas');c.width=32;c.height=24;const x=c.getContext('2d',{willReadFrequently:true});let best=0;
+   for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,180));if(!v.videoWidth)continue;x.drawImage(v,0,0,32,24);const d=x.getImageData(0,0,32,24).data;let m=0,mn=255,mx=0;for(let k=0;k<d.length;k+=4){const l=(d[k]+d[k+1]+d[k+2])/3;m+=l;if(l<mn)mn=l;if(l>mx)mx=l}m/=d.length/4;best=Math.max(best,m+(mx-mn))}
+   v.pause();v.srcObject=null;return best}catch(e){return 99}};
+ const withDev=(c,id)=>{const v=(typeof c.video==='object'&&c.video)?Object.assign({},c.video):{};delete v.facingMode;v.deviceId={exact:id};return Object.assign({},c,{video:v})};
+ window.bsCamList=camList;
+ md.getUserMedia=async function(c){
+  if(!c||!c.video||(typeof c.video==='object'&&c.video.deviceId)||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))return orig(c);
+  let saved='';try{saved=localStorage.getItem('bs_cam')||''}catch(e){}
+  let L=await camList();
+  if(saved){const m=L.find(d=>d.label===saved);if(m){try{return await orig(withDev(c,m.deviceId))}catch(e){}}}
+  let s=null,err=null;try{s=await orig(c)}catch(e){err=e}
+  if(!L.some(d=>d.label))L=await camList();
+  if(L.length<2||(s&&(saved||md.__bsCamOK))){if(s)return s;throw err}
+  const cur=s?s.getVideoTracks()[0].getSettings().deviceId:null;
+  if(s&&await lum(s)>=8){md.__bsCamOK=1;return s}
+  for(const d of L){if(d.deviceId===cur)continue;try{const s2=await orig(withDev(c,d.deviceId));if(!s||await lum(s2)>=8){if(s)s.getTracks().forEach(t=>t.stop());try{localStorage.setItem('bs_cam',d.label)}catch(e){}md.__bsCamOK=1;try{window.toast&&toast('📷 La cámara de antes no daba imagen: uso '+(d.label||'la otra'))}catch(e){}return s2}s2.getTracks().forEach(t=>t.stop())}catch(e){}}
+  md.__bsCamOK=1;if(s)return s;throw err};
+})();
 window.bsGetMic=bsGetMic;window.bsMicList=bsMicList;window.bsMicPick=bsMicPick;window.PADRX=PADRX;
 function makeEar(){if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return null;
  let want=false,stream=null,ac=null,src=null,proc=null,cbP=()=>{},cbF=()=>{},cbS=()=>{},state='idle';
