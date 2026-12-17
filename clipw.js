@@ -28,7 +28,7 @@ function draw(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const cover=(f,x,y,w,h)=>{const fw=f.displayWidth,fh=f.displayHeight,s=Math.max(w/fw,h/fh),sw=w/s,sh=h/s;cx.drawImage(f,(fw-sw)/2,(fh-sh)/2,sw,sh,x,y,w,h)};
   if(mode==='camara'){if(camF)cover(camF,0,0,W,H);return}
   if(scrF)fit(scrF,0,0,W,H);
-  if(mode==='ambos'&&camF){const ar=(camF.displayWidth||16)/(camF.displayHeight||9),bw=360,bh=Math.round(360/ar),x=14,y=14;cx.save();cx.beginPath();cx.roundRect(x,y,bw,bh,18);cx.clip();cover(camF,x,y,bw,bh);cx.restore();cx.lineWidth=3;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(x,y,bw,bh,18);cx.stroke()}}
+  if(mode==='ambos'&&camF){const ar=(camF.displayWidth||16)/(camF.displayHeight||9),bw=360,bh=Math.round(360/ar),lw=4,R=[0,0,18,0];cx.save();cx.beginPath();cx.roundRect(0,0,bw,bh,R);cx.clip();cover(camF,0,0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(lw/2,lw/2,bw-lw,bh-lw,[0,0,18-lw/2,0]);cx.stroke()}}
 function encodeNow(force){if(!on||!venc||venc.state!=='configured')return;const ts=tsNow();if(!force&&ts-lastTs<30000)return;if(venc.encodeQueueSize>6)return;
   try{draw()}catch(e){}const f=new VideoFrame(cv,{timestamp:ts});const key=ts-lastKey>=KEYUS;if(key)lastKey=ts;try{venc.encode(f,{keyFrame:key})}catch(e){post('err',{m:'venc '+e.message})}f.close();lastTs=ts;lastEnc=ts}
 async function pump(stream,kind){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const f=r.value;
