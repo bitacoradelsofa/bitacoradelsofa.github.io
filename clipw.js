@@ -5,7 +5,7 @@ importScripts('mp4-muxer.js');
 const W=1280,H=720,KEYUS=2e6,BLKUS=10e6;
 let root=null,dir=null,venc=null,aenc=null,cv=null,cx=null,mode='pantalla',T0=0,wall0=0,on=false;
 let vMeta=null,aMeta=null,acodec='opus',sr=48000,ch=2;
-let shot=null,lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=null,aBase=-1,aSamples=0;
+let colF=null,colC=null,colRd=null,shot=null,lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=null,aBase=-1,aSamples=0;
 let cur=null,bi=0,blocks=[],pins=[],WINDOW=12*60e3,busy=Promise.resolve();
 const now=()=>performance.now(),tsNow=()=>Math.round((now()-T0)*1000),wallOf=ts=>wall0+ts/1000;
 const post=(t,o)=>postMessage(Object.assign({t},o||{}));
@@ -28,12 +28,17 @@ function draw(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const cover=(f,x,y,w,h)=>{const fw=f.displayWidth,fh=f.displayHeight,s=Math.max(w/fw,h/fh),sw=w/s,sh=h/s;cx.drawImage(f,(fw-sw)/2,(fh-sh)/2,sw,sh,x,y,w,h)};
   if(mode==='camara'){if(camF)cover(camF,0,0,W,H);return}
   if(scrF)fit(scrF,0,0,W,H);
-  if(mode==='ambos'&&camF){const ar=(camF.displayWidth||16)/(camF.displayHeight||9),bw=360,bh=Math.round(360/ar),lw=4,R=[0,0,18,0];cx.save();cx.beginPath();cx.roundRect(0,0,bw,bh,R);cx.clip();cover(camF,0,0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(lw/2,lw/2,bw-lw,bh-lw,[0,0,18-lw/2,0]);cx.stroke()}}
+  let y0=0;const lw=4;
+  if(mode==='ambos'&&camF){const ar=(camF.displayWidth||16)/(camF.displayHeight||9),bw=360,bh=Math.round(360/ar),rr=colF?0:18;cx.save();cx.beginPath();cx.roundRect(0,0,bw,bh,[0,0,rr,0]);cx.clip();cover(camF,0,0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(lw/2,lw/2,bw-lw,bh-lw,[0,0,Math.max(0,rr-lw/2),0]);cx.stroke();y0=bh-lw}
+  if(colF){const c=colC||{x:0,y:0,w:1,h:1},fw=colF.displayWidth,fh=colF.displayHeight,sx=c.x*fw,sy=c.y*fh,sw=Math.max(8,c.w*fw),sh=Math.max(8,c.h*fh);let bw=360,bh=Math.round(bw*sh/sw);const mx=H-y0;if(bh>mx){bh=mx;bw=Math.round(bh*sw/sh)}
+   cx.save();cx.beginPath();cx.roundRect(0,y0,bw,bh,[0,0,18,0]);cx.clip();cx.drawImage(colF,sx,sy,sw,sh,0,y0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(lw/2,y0+lw/2,bw-lw,bh-lw,[0,0,18-lw/2,0]);cx.stroke()}}
 function encodeNow(force){if(!on||!venc||venc.state!=='configured')return;const ts=tsNow();if(!force&&ts-lastTs<30000)return;if(venc.encodeQueueSize>6)return;
   try{draw()}catch(e){}const f=new VideoFrame(cv,{timestamp:ts});const key=ts-lastKey>=KEYUS;if(key)lastKey=ts;try{venc.encode(f,{keyFrame:key})}catch(e){post('err',{m:'venc '+e.message})}f.close();lastTs=ts;lastEnc=ts}
 async function pump(stream,kind){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const f=r.value;
   if(kind==='cam'){if(camF)camF.close();camF=f;encodeNow(false)}else{if(scrF)scrF.close();scrF=f;encodeNow(false)}}
   if(kind==='cam'){if(camF){try{camF.close()}catch(e){}camF=null}post('camgone',{})}else{if(scrF){try{scrF.close()}catch(e){}scrF=null}}}
+async function pumpCol(stream){const rd=stream.getReader();colRd=rd;for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;if(colRd!==rd){r.value.close();break}if(colF)colF.close();colF=r.value;encodeNow(false)}
+  if(colRd===rd){if(colF){try{colF.close()}catch(e){}colF=null}colRd=null;post('colgone',{})}}
 async function pumpAudio(stream){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const ad=r.value;
   if(!on||!aenc||aenc.state!=='configured'){ad.close();continue}
   if(aBase<0)aBase=tsNow();const n=ad.numberOfFrames,nc=Math.min(ad.numberOfChannels,ch);const data=new Float32Array(n*ch);
@@ -58,7 +63,7 @@ async function start(d){mode=d.mode;sr=d.sr||48000;ch=2;acodec=d.acodec;WINDOW=(
   post('started',{wall0})}
 
 async function stop(){on=false;clearInterval(tick);clearInterval(shot);try{await venc.flush()}catch(e){}try{await aenc.flush()}catch(e){}try{await busy}catch(e){}try{await flushBlock()}catch(e){diskErr(e)}
-  try{venc.close()}catch(e){}try{aenc.close()}catch(e){}if(camF)camF.close();if(scrF)scrF.close();camF=scrF=null;post('stopped',{})}
+  try{venc.close()}catch(e){}try{aenc.close()}catch(e){}if(camF)camF.close();if(scrF)scrF.close();if(colF)try{colF.close()}catch(e){}camF=scrF=colF=null;post('stopped',{})}
 
 async function readBlock(m){const fh=await dir.getFileHandle('b'+m.idx);const ah=await fh.createSyncAccessHandle();const sz=ah.getSize();const buf=new Uint8Array(sz);ah.read(buf,{at:0});ah.close();return buf}
 async function exportClip(d){const {a,b,name}=d;const B=blocks.filter(m=>m.t1>=a-4000&&m.t0<=b);if(!B.length||!vMeta)return post('exported',{name,ok:false,why:'sin datos'});
@@ -85,6 +90,9 @@ async function wipe(){for(const m of blocks){try{await dir.removeEntry('b'+m.idx
 onmessage=e=>{const d=e.data||{};
   if(d.t==='start')start(d).catch(err=>post('err',{m:'start '+err.message}));
   else if(d.t==='stop')stop().catch(err=>post('err',{m:'stop '+err.message}));
+  else if(d.t==='col'){colC=d.crop||null;if(d.col)pumpCol(d.col)}
+  else if(d.t==='colcrop')colC=d.crop||null;
+  else if(d.t==='colstop'){const r=colRd;colRd=null;if(r)try{r.cancel()}catch(e){}if(colF){try{colF.close()}catch(e){}colF=null}}
   else if(d.t==='pins'){pins=Array.isArray(d.pins)?d.pins:[];stats()}
   else if(d.t==='export')busy=busy.then(()=>exportClip(d)).catch(err=>post('exported',{name:d.name,ok:false,why:err.message}));
   else if(d.t==='wipe')busy=busy.then(wipe).catch(err=>post('wiped',{err:err.message}));
