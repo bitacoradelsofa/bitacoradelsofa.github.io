@@ -463,7 +463,8 @@ window.BSX={names:()=>[0,1,2].map(nmR),np:()=>PL().length,setNp:n=>{if((n===3)!=
  clipFile:f=>clipFile(f),
  phones:()=>typeof phones!=='undefined'&&phones.some(Boolean),
  phonePhoto:(t,sb,onP)=>window.bsPhonePhoto?window.bsPhonePhoto(t,sb,onP):Promise.resolve(null),
- phoneCancel:()=>{try{window.bsPhonePhoto&&window.bsPhonePhoto.cancel&&window.bsPhonePhoto.cancel()}catch(e){}}};
+ phoneVideo:(t,sb,onP)=>window.bsPhoneVideo?window.bsPhoneVideo(t,sb,onP):Promise.resolve(null),
+ phoneCancel:()=>{try{window.bsPhonePhoto&&window.bsPhonePhoto.cancel&&window.bsPhonePhoto.cancel()}catch(e){}try{window.bsPhoneVideo&&window.bsPhoneVideo.cancel&&window.bsPhoneVideo.cancel()}catch(e){}}};
 /* ---------- 💾 copias de seguridad: todas las noches en un archivo (y, si queréis, solas en una carpeta) ---------- */
 const BK={dir:null,last:'',busy:false,need:false};
 const bkDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -2526,6 +2527,8 @@ function hostHooks(){if(MANDO||!room)return;
  room.on('pick',d=>{if(d&&remoteKeys.pick&&d.id===remoteKeys.pick.id&&d.p===remoteKeys.pick.p)remoteKeys.pick.cb(String(d.v))});
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
  room.on('foto',d=>{if(typeof fotoRx==='function'&&fotoRx)fotoRx(d)});
+ room.on('vid',d=>{if(typeof vidRx==='function'&&vidRx)vidRx(d)});
+ room.on('rtc',d=>{if(d&&d.from==='m')hostRtc(d)});
  room.on('hello',()=>{rEmit('ui',rUI);mSig='';mScan();stSig='';hostSt();rEmit('names',{names:S.names});if(window.BS&&(BS.gkey()||BS.qkey()))rEmit('gk',{k:BS.gkey(),q:BS.qkey()})});
  room.on('cmd',d=>{if(!d)return;try{wake()}catch(e){}
   if(typeof d.open==='string'){const o=d.open;if(o==='mano')manoSheet();else if(o==='clip'){if(typeof recClip==='function')recClip(2)}else if(o==='rec'){if(typeof recSheet==='function')recSheet()}else if(o==='dicho'){const b=$('#dicho');if(b)b.click()}else if(o==='gala'){const k=galaTarget();if(k){closeSheet();openGala(k)}else toast('Aún no hay ninguna noche para la gala')}else if(Object.prototype.hasOwnProperty.call(opens,o))opens[o]()}
@@ -2610,6 +2613,22 @@ var mRoomOn=false;
 function mandoRoom(){if(mRoomOn||!room||!document.getElementById('mando'))return;mRoomOn=true;const el=$('#mando'),$m=q=>el.querySelector(q);
  room.presence({mando:MP,oye:false});let oyeP=false;setInterval(()=>{const o=!!(LM.on&&listening);if(o!==oyeP){oyeP=o;room.presence({mando:MP,oye:o})}},1200);
  room.on('ui',d=>{if(d)mandoUI(d)});
+ /* el ordenador pide un vídeo: el móvil lo elige, saca 6 fotogramas para el jurado y manda el vídeo entero por wifi (directo, sin pasar por internet) */
+ room.on('rtc',d=>{if(d&&d.from==='h'){const h=RTCM[d.id];if(h)h(d)}});
+ room.on('vidReq',d=>{if(!d||typeof d.id!=='string')return;let ov=document.getElementById('mvid');if(d.cancel){if(ov)ov.remove();return}
+  if(!ov){ov=document.createElement('div');ov.id='mvid';document.body.appendChild(ov)}
+  ov.style.cssText='position:fixed;inset:0;z-index:99;background:#0d0a0ff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#f3e4cf';
+  ov.innerHTML='<p class="mft" style="font-size:22px;font-weight:800;margin:0">🎬 Mandar el vídeo</p><p class="mfs" style="opacity:.8;margin:0">Elegid el vídeo que habéis grabado. Se verá en la tele.</p><label style="background:#ffd54a;color:#2a1600;font-weight:800;font-size:19px;border-radius:18px;padding:18px 26px">🎬 Elegir el vídeo<input type="file" accept="video/*" hidden></label><button style="background:none;border:1px solid #ffffff44;color:#f3e4cf;border-radius:999px;padding:10px 20px;font-size:16px">Cancelar</button><p class="mfst" style="min-height:1.4em;margin:0"></p>';
+  if(typeof d.t==='string'&&d.t)ov.querySelector('.mft').textContent=d.t.slice(0,80);if(typeof d.s==='string'&&d.s)ov.querySelector('.mfs').textContent=d.s.slice(0,240);
+  const inp=ov.querySelector('input'),st=ov.querySelector('.mfst'),cb=ov.querySelector('button');let busy=false;
+  cb.onclick=()=>{ov.remove();rEmit('vid',{id:d.id,st:'cancel'})};
+  ov.querySelector('label').onclick=()=>rEmit('vid',{id:d.id,st:'elige'});
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f||busy)return;busy=true;ov.querySelector('label').style.display='none';
+   st.textContent='Sacando fotogramas…';const fr=await vidFrames(f).catch(()=>[]);
+   const data=JSON.stringify(fr),CH=24000,n=Math.max(1,Math.ceil(data.length/CH));
+   for(let i=0;i<n;i++){rEmit('vid',{id:d.id,i,n,c:data.slice(i*CH,(i+1)*CH),sz:f.size});st.textContent='Mandando fotogramas… '+Math.round((i+1)/n*100)+'%';await new Promise(r=>setTimeout(r,90))}
+   st.textContent='Mandando el vídeo…';let ok=false;try{ok=await rtcSend(d.id,f,p=>{st.textContent='Mandando el vídeo… '+Math.round(p*100)+'%'})}catch(e){ok=false}
+   rEmit('vid',{id:d.id,st:ok?'ok':'nofile'});st.textContent=ok?'✅ ¡Enviado! Mirad la tele':'✅ El jurado ya tiene los fotogramas. El vídeo entero no ha llegado: vedlo en el móvil.';setTimeout(()=>ov.remove(),ok?1800:4000)}});
  /* el ordenador pide una foto: el móvil la hace (o la coge de la galería), la achica y la manda en trocitos */
  room.on('fotoReq',d=>{if(!d||typeof d.id!=='string')return;let ov=document.getElementById('mfoto');if(d.cancel){if(ov)ov.remove();return}
   if(!ov){ov=document.createElement('div');ov.id='mfoto';document.body.appendChild(ov)}
@@ -2655,6 +2674,39 @@ function mandoUI(d){mUI=d;const g=$('#mando .mgame');if(!g)return;g.classList.re
  else if(d.mode==='bets'){g.classList.add('bets');g.innerHTML=`<h3>¿A quién apuestas?</h3><div class="mopts">${(d.names||[]).map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('')}</div>`;g.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{rEmit('bet',{id:d.id,p:MP,i:+b.dataset.i});g.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b))})}
  else g.innerHTML=''}
 if(MANDO)setTimeout(()=>{try{mandoBoot()}catch(e){console.error('mando',e)}},0);
+
+/* ---------- 🎬 vídeos del móvil al ordenador ---------- */
+const RTCM={},RTCH={};const ICE=[{urls:'stun:stun.l.google.com:19302'}];
+function vidFrames(f){return new Promise(res=>{const u=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';const out=[],N=6;let k=0,done=false;
+ const fin=()=>{if(done)return;done=true;clearTimeout(to);try{v.pause()}catch(e){}v.removeAttribute('src');URL.revokeObjectURL(u);res(out)};const to=setTimeout(fin,25000);
+ const seek=()=>{const dd=v.duration;v.currentTime=Math.max(0,Math.min(dd-0.1,(k+0.5)*dd/N))};
+ v.onseeked=()=>{try{const c=document.createElement('canvas'),s=Math.min(1,512/Math.max(v.videoWidth||1,v.videoHeight||1));c.width=Math.round((v.videoWidth||512)*s);c.height=Math.round((v.videoHeight||288)*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.7))}catch(e){}k++;if(k<N)seek();else fin()};
+ v.onloadedmetadata=()=>{if(!isFinite(v.duration)||!v.duration){fin();return}const p=v.play();if(p&&p.then)p.then(()=>{v.pause();seek()},()=>seek());else seek()};v.onerror=fin;v.src=u;v.load()})}
+async function rtcSend(id,f,onP){const pc=new RTCPeerConnection({iceServers:ICE});const dc=pc.createDataChannel('f',{ordered:true});dc.binaryType='arraybuffer';let ack=null;
+ RTCM[id]=d=>{if(d.sdp)pc.setRemoteDescription(d.sdp).catch(()=>{});else if(d.cand)pc.addIceCandidate(d.cand).catch(()=>{});else if(d.ack&&ack)ack()};
+ pc.onicecandidate=e=>{if(e.candidate)rEmit('rtc',{id,from:'m',cand:e.candidate.toJSON()})};
+ try{const off=await pc.createOffer();await pc.setLocalDescription(off);rEmit('rtc',{id,from:'m',sdp:{type:off.type,sdp:off.sdp}});
+  const open=await new Promise(r=>{dc.onopen=()=>r(true);setTimeout(()=>r(false),15000)});if(!open)return false;
+  dc.send(JSON.stringify({name:f.name,type:f.type,size:f.size}));const CH=64*1024;dc.bufferedAmountLowThreshold=1<<20;let o=0;
+  while(o<f.size){if(dc.readyState!=='open')return false;if(dc.bufferedAmount>(4<<20))await new Promise(r=>{dc.onbufferedamountlow=()=>{dc.onbufferedamountlow=null;r()}});const b=await f.slice(o,o+CH).arrayBuffer();dc.send(b);o+=b.byteLength;onP&&onP(o/f.size)}
+  return await new Promise(r=>{ack=()=>r(true);setTimeout(()=>r(false),30000)})}finally{delete RTCM[id];setTimeout(()=>{try{pc.close()}catch(e){}},500)}}
+let vidRx=null;
+function hostRtc(d){const s=RTCH[d.id];if(!s)return;
+ if(d.sdp&&!s.pc){const pc=new RTCPeerConnection({iceServers:ICE});s.pc=pc;pc.onicecandidate=e=>{if(e.candidate)rEmit('rtc',{id:d.id,from:'h',cand:e.candidate.toJSON()})};
+  pc.ondatachannel=e=>{const ch=e.channel;ch.binaryType='arraybuffer';let meta=null,got=0;const parts=[];
+   ch.onmessage=ev=>{if(typeof ev.data==='string'){try{meta=JSON.parse(ev.data)}catch(x){}return}parts.push(ev.data);got+=ev.data.byteLength;s.onP&&s.onP(meta&&meta.size?got/meta.size:0);
+    if(meta&&got>=meta.size){const b=new Blob(parts,{type:meta.type||'video/mp4'});rEmit('rtc',{id:d.id,from:'h',ack:1});s.done&&s.done(b,meta)}}};
+  (async()=>{try{await pc.setRemoteDescription(d.sdp);const a=await pc.createAnswer();await pc.setLocalDescription(a);rEmit('rtc',{id:d.id,from:'h',sdp:{type:a.type,sdp:a.sdp}});for(const c of s.q)pc.addIceCandidate(c).catch(()=>{});s.q=[]}catch(e){}})();return}
+ if(d.cand){if(s.pc&&s.pc.remoteDescription)s.pc.addIceCandidate(d.cand).catch(()=>{});else s.q.push(d.cand)}}
+/* pide un vídeo al móvil: devuelve {frames,blob,name} (blob puede ser null si el vídeo entero no llega) o null si se cancela */
+window.bsPhoneVideo=(t,sb,onP)=>new Promise(res=>{if(!phones.some(Boolean)){res(null);return}const id=Math.random().toString(36).slice(2,8),parts=[];let n=0,last=Date.now(),done=false,frames=null,fileSt=null,blob=null,name='';
+ const fin=v=>{if(done)return;done=true;clearInterval(wd);if(vidRx===rx)vidRx=null;const s=RTCH[id];if(s&&s.pc)setTimeout(()=>{try{s.pc.close()}catch(e){}},500);delete RTCH[id];window.bsPhoneVideo.cancel=null;res(v)};
+ const check=()=>{if(frames&&(blob||fileSt==='nofile'))fin({frames,blob,name})};
+ RTCH[id]={pc:null,q:[],onP:p=>{last=Date.now();onP&&onP({st:'file',p})},done:(b,m)=>{blob=b;name=m&&m.name||'';check()}};
+ const wd=setInterval(()=>{const lim=frames?45000:(n?20000:600000);if(Date.now()-last>lim){if(frames){fileSt='nofile';check()}else{rEmit('vidReq',{id,cancel:true});fin(null)}}},1000);
+ const rx=d=>{if(!d||d.id!==id)return;last=Date.now();if(d.st==='cancel'){fin(null);return}if(d.st==='elige'){onP&&onP({st:'elige'});return}if(d.st==='ok'||d.st==='nofile'){if(d.st==='nofile')fileSt='nofile';setTimeout(check,d.st==='ok'?3000:0);if(d.st==='ok')setTimeout(()=>{if(!blob){fileSt='nofile';check()}},8000);return}
+  if(typeof d.i==='number'){n=d.n;parts[d.i]=d.c;const got=parts.filter(x=>x!=null).length;onP&&onP({st:'frames',p:got/n});if(got===n){try{frames=JSON.parse(parts.join(''))}catch(e){frames=[]}if(!Array.isArray(frames))frames=[];frames=frames.filter(x=>typeof x==='string'&&x.startsWith('data:image/')).slice(0,8);check()}}};
+ vidRx=rx;window.bsPhoneVideo.cancel=()=>{rEmit('vidReq',{id,cancel:true});fin(null)};rEmit('vidReq',{id,t:String(t||'').slice(0,80),s:String(sb||'').slice(0,240)})});
 
 /* ================= 🎬 CLIPS DE LA NOCHE (solo ordenador) =================
    Graba sin parar pero solo guarda los últimos minutos; los buenos momentos se protegen y al final
