@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retos para cuando estéis despiertos · Bitácora del Sofá</title>
+<link rel="stylesheet" href="lab.css">
+<style>
+:root{--sun:#ffd54a}
+.wrap{max-width:980px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 10px}
+.tabs button{font-weight:700}
+.tabs button.on{background:var(--sun);border-color:var(--sun);color:#2a1600}
+.rcard{border:2px solid #ffd54a55}
+.rcard h3{font-size:21px}.rcard p{margin:4px 0 10px;color:#e8dccd}
+.rcard button.go{background:var(--sun);color:#2a1600;border:0;font-weight:800}
+.brief{border:2px solid var(--sun);background:linear-gradient(180deg,#2a2210,#1b151c)}
+.bi{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ffffff14}
+.bi:first-of-type{border-top:0}
+.bi small{display:block;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.bi b{font-size:22px;line-height:1.25}
+.bi>div{flex:1}
+.dice{min-width:52px;font-size:22px;padding:6px}
+.big small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.shot{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:58vh;margin:8px auto;width:100%}
+.shot.wide{aspect-ratio:16/9}
+.shot video,.shot img{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.shot video.me{transform:scaleX(-1)}
+.shot .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none;text-align:center}
+.shot .cd.txt{font-size:clamp(26px,4.6vw,54px);padding:0 6%;line-height:1.15}
+.shot .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.shot .flash.on{animation:fl .5s}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.shot .rec{position:absolute;left:12px;top:10px;background:#d22;color:#fff;border-radius:99px;padding:2px 10px;font-weight:800}
+.tm{font-size:clamp(54px,12vw,110px);font-weight:900;text-align:center;font-variant-numeric:tabular-nums;line-height:1}
+.tm small{display:block;font-size:16px;font-weight:600;color:var(--mut)}
+.tm.hot{color:#ff6b5b}
+#ftm{position:fixed;right:12px;top:12px;z-index:9;background:#000c;border:2px solid var(--sun);border-radius:14px;padding:6px 12px;font-weight:900;font-size:22px;font-variant-numeric:tabular-nums}
+#ftm.hot{color:#ff6b5b;border-color:#ff6b5b}
+.res{font-size:19px;line-height:1.55;white-space:pre-wrap}
+.res h3{font-size:25px}
+.stars{font-size:28px;letter-spacing:2px;color:var(--sun)}
+.stamp{display:inline-block;border:3px solid #ff5b5b;color:#ff5b5b;border-radius:8px;padding:2px 10px;font-weight:900;transform:rotate(-4deg);margin:6px 0}
+.say{font-size:clamp(26px,4.4vw,46px);font-weight:900;text-align:center;line-height:1.2;margin:14px 0;min-height:2.4em}
+.score{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.score span{background:#261d26;border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:800}
+.paint{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.paint img{width:100%;border-radius:12px;display:block}
+@media(max-width:600px){.paint{grid-template-columns:1fr}}
+.seg{list-style:none;padding:0;margin:0}.seg li{padding:6px 0;border-top:1px solid #ffffff14;color:var(--mut)}.seg li.on{color:var(--ink);font-weight:800}.seg li.done{text-decoration:line-through;opacity:.6}
+ol.beats{font-size:21px;line-height:1.6;margin:4px 0}
+canvas.paper{width:100%;border-radius:6px;display:block;margin:8px 0}
+</style></head><body><div class="wrap">
+<div class="top"><a href="./">↩️ Volver</a><h2 style="margin:0">☀️ Para cuando estéis despiertos</h2></div>
+<div id="app"></div>
+</div>
+<script src="lab.js"></script>
+<script>
+{
+const L=LAB,H=L.host,esc=L.esc,pick=L.pick,app=document.getElementById('app');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const P=()=>L.players(),N=()=>P().map(p=>p.n);
+const say=t=>{try{if(H&&H.say)return Promise.resolve(H.say(t))}catch(e){}try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';speechSynthesis.speak(u);return new Promise(r=>{u.onend=r;setTimeout(r,800+t.length*80)})}catch(e){return Promise.resolve()}};
+let stopFns=[];const cleanup=()=>{stopFns.forEach(f=>{try{f()}catch(e){}});stopFns=[];const f=document.getElementById('ftm');if(f)f.remove();try{H&&H.phoneCancel&&H.phoneCancel()}catch(e){}};
+const done=(reto,titulo,nota)=>{const e={type:'despiertos',reto:String(reto||'')};if(titulo)e.titulo=String(titulo).slice(0,120);if(typeof nota==='number'&&isFinite(nota))e.nota=Math.max(0,Math.min(10,Math.round(nota*2)/2));L.add(e)};
+const SC={};const sc=(k,i,n)=>{SC[k]=SC[k]||{};SC[k][i]=(SC[k][i]||0)+n};
+const scHTML=(k,labels)=>`<div class="score">${Object.keys(labels).map(i=>`<span>${esc(labels[i])}: ${(SC[k]&&SC[k][i])||0}</span>`).join('')}</div>`;
+
+/* ---------- sonidos hechos aquí mismo ---------- */
+const A=()=>L.ac();
+function tone(f,d,type,vol,t0){try{const c=A(),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;const t=c.currentTime+(t0||0);g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+(d||.15));o.connect(g).connect(c.destination);o.start(t);o.stop(t+(d||.15)+.05)}catch(e){}}
+function boom(){try{const c=A(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(32,t+1.3);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+1.7);o.connect(g).connect(c.destination);o.start(t);o.stop(t+1.8);
+ [55,55.5,110.4,82.6].forEach(f=>{const s=c.createOscillator(),gg=c.createGain(),lp=c.createBiquadFilter();s.type='sawtooth';s.frequency.value=f;lp.type='lowpass';lp.frequency.setValueAtTime(180,t);lp.frequency.linearRampToValueAtTime(1000,t+.35);lp.frequency.exponentialRampToValueAtTime(140,t+2.3);gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.11,t+.12);gg.gain.exponentialRampToValueAtTime(.001,t+2.5);s.connect(lp).connect(gg).connect(c.destination);s.start(t);s.stop(t+2.6)})}catch(e){}}
+const jingle=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.18,i*.14));tone(1568,.6,'sine',.1,.6)};
+const ding=()=>{tone(1320,.6,'sine',.22);tone(1980,.4,'sine',.08,.02)};
+const tick=()=>tone(900,.05,'square',.06);
+/* base de baile: 30 s a 112 bpm (bombo, caja, platillos y bajo) */
+function beat(secs){const c=A(),t0=c.currentTime+.1,b=60/112,out=c.createGain();out.gain.value=.8;out.connect(c.destination);const nodes=[];
+ const noise=(t,d,v,hp)=>{const n=c.createBufferSource(),bf=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=bf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;n.buffer=bf;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=c.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(out);n.start(t);nodes.push(n)};
+ const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(out);o.start(t);o.stop(t+.32);nodes.push(o)};
+ const bass=(t,f)=>{const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=500;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+b*.9);o.connect(lp).connect(g).connect(out);o.start(t);o.stop(t+b);nodes.push(o)};
+ const roots=[55,55,65.4,49];const beats=Math.floor(secs/b);
+ for(let i=0;i<beats;i++){const t=t0+i*b;if(i%2===0)kick(t);else{kick(t+b*.5);noise(t,.18,.35,1500)}noise(t,.04,.12,7000);noise(t+b/2,.04,.08,7000);bass(t,roots[Math.floor(i/4)%4]*(i%2?2:1))}
+ const stop=()=>{try{out.gain.setTargetAtTime(0,c.currentTime,.05);nodes.forEach(n=>{try{n.stop()}catch(e){}})}catch(e){}};stopFns.push(stop);return stop}
+
+/* ---------- piezas comunes ---------- */
+function floatTimer(secs,label,onEnd){let left=secs,el=document.getElementById('ftm');if(el)el.remove();el=document.createElement('div');el.id='ftm';document.body.appendChild(el);
+ const draw=()=>{el.textContent=`⏱️ ${label?label+' ':''}${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;el.classList.toggle('hot',left<=60)};draw();
+ const iv=setInterval(()=>{left--;draw();if(left===60)say('¡Queda un minuto!');if(left<=0){clearInterval(iv);ding();el.remove();onEnd&&onEnd()}},1000);stopFns.push(()=>{clearInterval(iv);el.remove()});return()=>{clearInterval(iv);el.remove()}}
+function bigTimer(el,secs,label,onEnd){let left=secs;const draw=()=>{el.innerHTML=`<div class="tm ${left<=10?'hot':''}"><small>${esc(label||'')}</small>${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</div>`};draw();
+ const iv=setInterval(()=>{left--;if(left<=10&&left>0)tick();draw();if(left===10)say('¡Diez segundos!');if(left<=0){clearInterval(iv);ding();onEnd&&onEnd()}},1000);stopFns.push(()=>clearInterval(iv));return{stop:()=>clearInterval(iv),get left(){return left}}}
+/* la «ficha» del reto, con dados para cambiar cada cosa */
+function brief(el,items,intro){const val={};const gen=it=>{val[it.k]=it.gen()};items.forEach(gen);
+ const draw=()=>{el.innerHTML=`<div class="card brief">${intro?`<p style="margin:0 0 8px">${intro}</p>`:''}${items.map(it=>`<div class="bi"><div><small>${esc(it.lab)}</small><b>${it.show?it.show(val[it.k]):esc(val[it.k])}</b></div>${it.fixed?'':`<button class="dice" data-k="${it.k}" aria-label="Cambiar ${esc(it.lab)}">🎲</button>`}</div>`).join('')}<div class="row" style="margin-top:8px"><button id="rd">🔊 Leédmelo</button></div></div>`;
+  el.querySelectorAll('.dice').forEach(b=>b.onclick=()=>{gen(items.find(i=>i.k===b.dataset.k));tone(700,.08);draw()});
+  el.querySelector('#rd').onclick=()=>say(items.map(it=>it.lab+': '+(it.speak?it.speak(val[it.k]):val[it.k])).join('. '))};draw();return val}
+const small=(src,max)=>new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||1100)/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res(null);im.src=src});
+/* sacar una foto: con el móvil (mejor), con la cámara del ordenador o elegida */
+function getPhoto(st,o){o=o||{};return new Promise(res=>{const ph=!!(H&&H.phones&&H.phones());
+ st.innerHTML=`<div class="card"><h3>${esc(o.title||'📸 La foto')}</h3>${o.sub?`<p class="sub">${o.sub}</p>`:''}
+  ${ph&&!o.pcFirst?'<button class="big" data-f="movil">📱 Con el móvil<small>se hace en el móvil y llega aquí</small></button>':''}
+  <button class="${(!ph||o.pcFirst)?'big':''}" data-f="cam" style="width:100%">💻 Cámara del ordenador${o.pcFirst?'<small>con cuenta atrás, para salir todos</small>':''}</button>
+  ${ph&&o.pcFirst?'<button data-f="movil" style="width:100%;margin-top:8px">📱 Con el móvil</button>':''}
+  <button class="ghost" data-f="gal" style="width:100%;margin-top:8px">🖼️ Elegir una foto del ordenador</button>${ph?'':'<p class="fine">💡 Con un móvil conectado (📱 en el menú) las fotos se hacen con el móvil, que se mueve mejor por la casa.</p>'}<input type="file" accept="image/*" hidden></div>`;
+ st.querySelector('[data-f=gal]').onclick=()=>{const i=st.querySelector('input');i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;const u=URL.createObjectURL(f);const d=await small(u);URL.revokeObjectURL(u);res(d)};i.click()};
+ st.querySelector('[data-f=cam]').onclick=async()=>res(await pcShot(st,o.secs||3));
+ const m=st.querySelector('[data-f=movil]');if(m)m.onclick=async()=>{st.innerHTML=`<div class="card"><p class="say" style="font-size:28px">📱 Mirad el móvil</p><p class="sub" id="pp" style="text-align:center">Haced la foto en el móvil y llegará aquí.</p><button class="ghost" id="pc" style="width:100%">Cancelar</button></div>`;
+  st.querySelector('#pc').onclick=()=>{try{H.phoneCancel()}catch(e){}};
+  const d=await H.phonePhoto(o.title||'📸 Foto',o.phoneSub||o.sub||'',p=>{const e=st.querySelector('#pp');if(e)e.textContent=p?'📲 Llegando… '+Math.round(p*100)+'%':'Eligiendo la foto…'});
+  if(!d){getPhoto(st,o).then(res);return}res(await small(d))}})}
+async function pcShot(st,secs){let ms=null;try{ms=await L.cam()}catch(e){}
+ if(!ms){st.innerHTML='<div class="card"><p>😕 No puedo abrir la cámara del ordenador. Elegid una foto.</p></div>';await sleep(1500);return null}
+ const off=()=>ms.getTracks().forEach(t=>t.stop());stopFns.push(off);
+ st.innerHTML=`<div class="shot"><video class="me" autoplay muted playsinline></video><div class="cd"></div><div class="flash"></div></div><button class="big" id="shoot">📸 ¡Foto! (cuenta atrás de ${secs})</button>`;
+ const v=st.querySelector('video');v.srcObject=ms;await v.play().catch(()=>{});
+ return new Promise(res=>{st.querySelector('#shoot').onclick=async e=>{e.target.disabled=true;const cd=st.querySelector('.cd');for(let i=secs;i>0;i--){cd.textContent=i;tone(660,.1);await sleep(1000)}cd.textContent='';tone(1320,.15);st.querySelector('.flash').classList.add('on');
+  const c=document.createElement('canvas'),k=Math.min(1,1100/Math.max(v.videoWidth||1,v.videoHeight||1));c.width=Math.round((v.videoWidth||640)*k);c.height=Math.round((v.videoHeight||480)*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);off();res(c.toDataURL('image/jpeg',.82))}})}
+/* grabar vídeo aquí con la cámara y el micro; se guardan unos fotogramas para el crítico */
+async function recVideo(st,o){o=o||{};const max=o.max||90;let cam=null,mic=null;try{cam=await L.cam()}catch(e){}try{mic=await L.mic()}catch(e){}
+ if(!cam){st.innerHTML='<div class="card"><p>😕 No puedo abrir la cámara del ordenador.</p></div>';return null}
+ const ms=new MediaStream([...cam.getVideoTracks(),...(mic?mic.getAudioTracks():[])]);const off=()=>{cam.getTracks().forEach(t=>t.stop());if(mic)mic.getTracks().forEach(t=>t.stop())};stopFns.push(off);
+ st.innerHTML=`<div class="shot wide"><video class="me" autoplay muted playsinline></video><div class="cd"></div><span class="rec" hidden>● REC <b>0:00</b></span></div>${o.hint?`<p class="fine">${o.hint}</p>`:''}<button class="big" id="rv">🔴 Grabar <small>máximo ${max>=60?Math.round(max/60*10)/10+' min':max+' s'}</small></button>`;
+ const v=st.querySelector('video');v.srcObject=ms;await v.play().catch(()=>{});
+ const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+ return new Promise(res=>{const btn=st.querySelector('#rv'),badge=st.querySelector('.rec'),cd=st.querySelector('.cd');let rec=null,chunks=[],frames=[],t0=0,iv=null,fv=null,ended=false;
+  const grab=()=>{try{const c=document.createElement('canvas'),k=Math.min(1,512/Math.max(v.videoWidth||1,v.videoHeight||1));c.width=Math.round((v.videoWidth||640)*k);c.height=Math.round((v.videoHeight||360)*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);frames.push(c.toDataURL('image/jpeg',.7))}catch(e){}};
+  const stop=()=>{if(!rec||ended)return;ended=true;clearInterval(iv);clearInterval(fv);grab();try{rec.stop()}catch(e){}};
+  btn.onclick=async()=>{if(rec){stop();return}btn.disabled=true;if(!o.noCount){for(let i=3;i>0;i--){cd.textContent=i;tone(660,.1);await sleep(800)}cd.textContent='';}
+   rec=new MediaRecorder(ms,mt?{mimeType:mt,videoBitsPerSecond:2500000}:{});rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+   rec.onstop=()=>{off();const blob=new Blob(chunks,{type:(rec.mimeType||mt||'video/webm').split(';')[0]});const n=frames.length,pickF=n<=6?frames:[0,1,2,3,4,5].map(i=>frames[Math.round(i*(n-1)/5)]);res({blob,frames:pickF,dur:(performance.now()-t0)/1000})};
+   rec.start(1000);t0=performance.now();badge.hidden=false;btn.disabled=false;btn.innerHTML='⏹️ Parar';tone(1320,.2);grab();
+   iv=setInterval(()=>{const s=Math.floor((performance.now()-t0)/1000);badge.querySelector('b').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=max)stop()},250);fv=setInterval(grab,2000);
+   if(o.onStart)o.onStart(stop,cd)};stopFns.push(()=>{if(rec&&!ended){ended=true;try{rec.stop()}catch(e){}}clearInterval(iv);clearInterval(fv)})})}
+function videoCard(st,r,extra){const u=URL.createObjectURL(r.blob);stopFns.push(()=>URL.revokeObjectURL(u));const ext=/mp4/.test(r.blob.type)?'mp4':'webm';
+ st.innerHTML=`<div class="shot wide"><video controls playsinline src="${u}"></video></div><div class="row"><a class="btn" href="${u}" download="bitacora-${Date.now()}.${ext}" style="text-decoration:none;text-align:center;flex:1 1 140px">💾 Guardar el vídeo</a>${extra||''}</div><div id="cr"></div>`;return st.querySelector('#cr')}
+/* el crítico (Gemini): mira fotos o fotogramas y da título, nota y comentario */
+async function critic(el,o){el.innerHTML='<div class="card"><p>🧐 Mirando… <span class="fine">(unos segundos)</span></p></div>';
+ const prompt=`${o.ask}\n\n${o.brief||''}\nSon colegas de unos 20 años (${N().join(', ')}) haciendo retos en casa. Si se distinguen personas, nómbralas por su sitio («el de la izquierda»): no adivines quién es quién.\nHumor de colegas, con chispa y sin crueldad: nada sobre el peso, el físico, la raza ni nada que duela de verdad. Español de España. Máximo ${o.words||90} palabras en "texto", que se lee en voz alta.\nDevuelve solo JSON: {"titulo":"...","nota":número de 0 a 10 (puede llevar .5),"texto":"...","sello":"una o dos palabras para un sello"${o.extra||''}}`;
+ const parts=[{text:prompt}].concat((o.photos||[]).filter(Boolean).map(p=>({inline_data:{mime_type:'image/jpeg',data:p.split(',')[1]}})));
+ let r=null,err='';try{if(!H||!H.gem)throw new Error('Abrid esto desde la Bitácora');r=await H.gem(parts,{timeout:75000})}catch(e){err=e&&e.message||String(e)}
+ if(!r||!r.texto){el.innerHTML=`<div class="card"><h3>😕 El crítico no contesta</h3><p>${esc(err||'Respuesta vacía')}</p><p class="fine">Si es la clave, se pone en 🔑 del menú de la Bitácora.</p><button class="big" id="rt">🔁 Reintentar</button></div>`;return new Promise(res=>{el.querySelector('#rt').onclick=()=>critic(el,o).then(res)})}
+ const nota=Math.max(0,Math.min(10,+r.nota||0)),full=Math.floor(nota/2),half=nota/2-full>=.5;
+ el.innerHTML=`<div class="card res"><h3>${esc(r.titulo||'')}</h3><div class="stars">${'★'.repeat(full)}${half?'⯪':''}${'☆'.repeat(5-full-(half?1:0))} <span style="font-size:20px;color:var(--ink)">${nota}/10</span></div>${r.sello?`<div class="stamp">${esc(String(r.sello).toUpperCase())}</div>`:''}<p>${esc(r.texto)}</p>${o.after?o.after(r):''}<button id="ag">🔊 Otra vez</button></div>`;
+ const read=()=>say(`${r.titulo||''}. ${r.texto}. Nota: ${String(nota).replace('.',',')} sobre diez.`);el.querySelector('#ag').onclick=read;read();done(o.reto,r.titulo,nota);return r}
+const again=(el,label,fn)=>{const b=document.createElement('button');b.className='big';b.textContent=label||'🔁 Otra';b.onclick=fn;el.appendChild(b)};
+/* rodar: aquí con la cámara o con el móvil (y luego foto‑póster) */
+function filmFlow(st,o){st.innerHTML=`<div class="card"><h3>🎬 ¿Dónde la rodáis?</h3><button class="big" id="here">💻 Aquí, con la cámara del ordenador<small>se graba con sonido y el crítico la ve</small></button><button id="mov" style="width:100%">📱 Con el móvil<small>luego hacéis una foto‑póster para el crítico</small></button></div>`;
+ st.querySelector('#here').onclick=async()=>{const r=await recVideo(st,{max:o.max||90,hint:o.hint,onStart:o.onStart,noCount:o.noCount});if(!r)return;
+  const cr=videoCard(st,r,'<button class="go" id="crit" style="flex:1 1 140px;background:var(--sun);color:#2a1600;font-weight:800">⭐ Que la critique</button>');
+  st.querySelector('#crit').onclick=async e=>{e.target.disabled=true;await critic(cr,{ask:o.ask,brief:o.brief()+'\nTe paso unos fotogramas del vídeo en orden.',photos:r.frames,reto:o.reto});again(cr,'🔁 Otra ronda',o.restart)}};
+ st.querySelector('#mov').onclick=async()=>{const ph=await getPhoto(st,{title:'🖼️ La foto‑póster',sub:'Cuando la tengáis grabada en el móvil, haced una foto‑póster: los protagonistas posando como en el cartel de la peli.'});if(!ph)return;
+  st.innerHTML=`<div class="shot"><img alt="Vuestro póster" src="${ph}"></div><div id="cr"></div>`;const cr=st.querySelector('#cr');await critic(cr,{ask:o.ask+' No has visto la peli: solo el póster. Juzga por el póster y por lo que promete.',brief:o.brief(),photos:[ph],reto:o.reto});again(cr,'🔁 Otra ronda',o.restart)}}
+
+/* ---------- material ---------- */
+const GENEROS=['western','terror','telenovela','documental de animales','anuncio de teletienda','peli de acción de los 80','drama de juicios','ciencia ficción de bajo presupuesto','musical','cine mudo (con carteles)','peli romántica de Navidad','atraco perfecto','kung-fu','noticiario de los años 40','reality show','peli de zombis','cine de espías','tragedia griega'];
+const OBJETOS=['un calcetín','una cuchara de palo','el mando de la tele','un rollo de papel higiénico','una sartén','un cojín','una botella vacía','unas gafas de sol','una toalla','un paraguas','una planta','un táper','una escoba','un cargador de móvil','un plátano','una gorra','una manta','un vaso','una mochila','una lámpara'];
+const FRASES=['Esto no es lo que parece','Ya es demasiado tarde para mí','¿Quién ha dejado la puerta abierta?','Nunca debí fiarme de un gato','El microondas lo sabía todo','Te dije que no tocaras el botón rojo','Mi abuela tenía razón','¡Rápido, a la cocina!','Es la última vez que te dejo mi cargador','Yo soy tu compañero de piso','Esto se va a poner feo','Lo he hecho por el wifi','Nadie se va de aquí sin fregar','Tenemos un problema… y es gordo','Volveré. Pero antes, una siesta'];
+const PELIS=[['Titanic','Un chico pobre y una chica rica se enamoran en un barco enorme. El barco choca con un iceberg. Hay una puerta flotando donde cabían dos.'],['Jurassic Park','Un millonario abre un parque con dinosaurios de verdad. Se va la luz. Los dinosaurios no respetan el horario de visitas.'],['Tiburón','Un tiburón gigante aterroriza una playa en verano. El alcalde no quiere cerrar. Necesitan un barco más grande.'],['Rocky','Un boxeador de barrio sin futuro tiene una oportunidad contra el campeón. Entrena subiendo escaleras y gritando un nombre.'],['Solo en casa','Una familia se va de vacaciones y se olvida a un niño. Dos ladrones intentan entrar. El niño prepara trampas muy dolorosas.'],['El Rey León','Un cachorro de león pierde a su padre por culpa de su tío malvado. Huye, crece comiendo bichos y vuelve a reclamar el trono.'],['Matrix','Un informático descubre que el mundo es una simulación. Elige una pastilla. Aprende kung-fu en diez segundos y esquiva balas.'],['Regreso al futuro','Un chaval viaja al pasado en un coche y casi impide que sus padres se conozcan. Tiene que arreglarlo antes de desaparecer.'],['E.T.','Un niño esconde en casa a un extraterrestre perdido. Le da caramelos. Al final vuelan en bici delante de la luna.'],['Gladiator','Un general traicionado acaba de esclavo y se hace gladiador para vengarse del emperador. Mucha arena y miradas intensas.'],['El exorcista','Una niña empieza a comportarse muy raro. Llaman a un cura. Hay vómito verde y la cabeza gira más de lo normal.'],['Karate Kid','Un chico nuevo en el barrio aprende kárate con un señor mayor que le pone a encerar coches. Gana el torneo con una patada de grulla.'],['Ghost','Un hombre muere y se queda como fantasma para proteger a su novia. Hay una escena famosísima con un torno de cerámica.'],['Psicosis','Una mujer huye con dinero robado y para en un motel regentado por un chico muy majo… y su madre. La ducha no acaba bien.'],['Indiana Jones','Un profesor de arqueología con sombrero y látigo busca un tesoro antiguo. Le persigue una bola de piedra gigante.'],['Forrest Gump','Un hombre muy bueno cuenta su vida en un banco de parada de autobús. Corre muchísimo. La vida es como una caja de bombones.']];
+const ABURRIDO=[n=>`${n} fríe un huevo`,n=>`${n} busca el mando de la tele`,n=>`${n} espera a que hierva el agua`,n=>`${n} dobla un calcetín`,()=>'Pelar una mandarina en una sola pieza',()=>'Cargar el móvil hasta el 100 %',n=>`${n} decide qué serie ver`,n=>`${n} abre un bote que no se abre`,()=>'Buscar la otra zapatilla',n=>`${n} intenta dormirse`,()=>'Desenredar unos cascos',n=>`${n} hace la cama`,()=>'Esperar a que se descargue una actualización'];
+const DOBLA=['telenovela','anuncio de colonia muy intenso','documental de La 2','peli de terror','partido de fútbol narrado','ópera','noticias de última hora','anuncio de compresas','peli romántica empalagosa','discurso de un presidente','tutorial de YouTube','entrevista de trabajo','reality de cocina'];
+const BEATS=['alguien entra corriendo','se cae algo al suelo','suena un móvil y nadie lo coge','alguien llora de forma exagerada','un abrazo muy largo','alguien abre la nevera y se asusta','alguien baila 5 segundos','una persecución alrededor del sofá','alguien le susurra un secreto a la cámara','alguien se esconde detrás de una cortina','un brindis con lo que haya','alguien se desmaya muy despacio','una pelea a cámara lenta','alguien mira por la ventana con cara de drama','un final feliz con aplausos'];
+const PERSP=['Desde el suelo de la cocina, mirando hacia arriba','Desde dentro de un armario, con la puerta un poco abierta','Desde encima de la nevera','Desde debajo de la mesa','Desde dentro de la nevera (rápido, que se escapa el frío 🥶)','Desde el fondo de la bañera o el plato de ducha','Desde el suelo del pasillo, a ras','Desde dentro de un cajón','Desde lo alto de una estantería','Desde debajo del sofá (si cabe el móvil)','Desde detrás de la tele','Desde el alféizar de la ventana','Desde dentro de la lavadora (apagada)','Desde el techo: brazo estirado al máximo, mirando hacia abajo','Desde dentro de una papelera vacía','Desde detrás de la puerta de entrada, a ras de suelo','Desde dentro del horno (apagado y frío)','Desde la cama, debajo del edredón'];
+const CUADROS=[['La Gioconda','Leonardo da Vinci','Medio cuerpo, manos cruzadas sobre la tripa, media sonrisa misteriosa y mirada de reojo.','Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg'],['La joven de la perla','Johannes Vermeer','Mirando por encima del hombro, boca entreabierta, turbante (un trapo vale) y algo brillante en la oreja.','1665_Girl_with_a_Pearl_Earring.jpg'],['El grito','Edvard Munch','Manos en la cara, boca abierta en un grito mudo, cuerpo retorcido. El otro, al fondo, paseando tan tranquilo.','Edvard_Munch,_1893,_The_Scream,_oil,_tempera_and_pastel_on_cardboard,_91_x_73_cm,_National_Gallery_of_Norway.jpg'],['La creación de Adán','Miguel Ángel','Uno tumbado y relajado con el brazo estirado y el dedo flojo. El otro, en el aire (o subido a algo), estirando el dedo para casi tocarle.','Michelangelo_-_Creation_of_Adam_(cropped).jpg'],['La Última Cena','Leonardo da Vinci','Todos en fila detrás de una mesa, mirando a cámara, gesticulando como si alguien acabara de decir algo muy fuerte.','Leonardo_da_Vinci_(1452-1519)_-_The_Last_Supper_(1495-1498).jpg'],['El nacimiento de Venus','Sandro Botticelli','Uno de pie muy digno, tapándose con las manos y el pelo. El otro soplándole de lado con los mofletes inflados.','Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg'],['El caminante sobre el mar de nubes','Caspar David Friedrich','De espaldas a la cámara, de pie sobre algo alto, mirando al horizonte muy pensativo, con un bastón.','Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg'],['El beso','Gustav Klimt','Abrazo con uno inclinando la cabeza sobre el otro, que cierra los ojos. Mantas o telas con dibujos por encima.','The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg'],['Napoleón cruzando los Alpes','Jacques-Louis David','Montado en algo (una silla, un cojín, el otro), brazo señalando hacia arriba, capa al viento y mirada heroica.','David_-_Napoleon_crossing_the_Alps_-_Malmaison2.jpg'],['Los fusilamientos del 3 de mayo','Francisco de Goya','Uno con los brazos en alto, camiseta clara y cara de terror. Los otros de espaldas, en fila, apuntando con escobas.','El_Tres_de_Mayo,_by_Francisco_de_Goya,_from_Prado_thin_black_margin.jpg'],['La libertad guiando al pueblo','Eugène Delacroix','Uno subido a algo levantando una bandera (una toalla) y mirando atrás. Los demás detrás, con mucha épica.','Eugène_Delacroix_-_Le_28_Juillet._La_Liberté_guidant_le_peuple.jpg'],['Saturno devorando a su hijo','Francisco de Goya','Ojos como platos, boca enorme abierta a punto de morder algo (un muñeco, un bocadillo). Fondo oscuro.','Francisco_de_Goya,_Saturno_devorando_a_su_hijo_(1819-1823).jpg'],['Las Meninas','Diego Velázquez','Uno pintando un cuadro enorme de perfil, otro en el centro muy digno y los demás alrededor mirando a cámara.','Las_Meninas,_by_Diego_Velázquez,_from_Prado_in_Google_Earth.jpg']];
+const TITULARES=[n=>`${n} declarado patrimonio de la humanidad por error`,()=>'Vecino desaparece tras discutir con un tostador',()=>'Hallan una civilización perdida debajo del sofá',()=>'Un calcetín escapa de la lavadora y sigue en paradero desconocido',()=>'La Policía busca al responsable de comerse el último yogur',n=>`${n} gana el campeonato mundial de siestas`,()=>'Científicos confirman que el mando de la tele tiene vida propia',()=>'Una planta de salón pide el divorcio',(n,m)=>`${n} y ${m}, detenidos por exceso de estilo`,()=>'Un ovni aterriza en el balcón y pregunta la contraseña del wifi',n=>`${n} descubre un nuevo color y se niega a enseñarlo`,()=>'La nevera se declara independiente',()=>'Encuentran vida inteligente en el fondo del táper',(n,m)=>`${m} acusa a ${n} de robarle el sitio bueno del sofá`];
+const DISFRACES=['astronauta','pirata','momia','superhéroe inventado','rey o reina medieval','cantante de los 80','chef francés','turista en la playa','Papá Noel de rebajas','vikingo','científico loco','abuela de pueblo','mago','explorador de la selva','deportista olímpico','monje','estrella del rock','robot','espía','caracol (sí, caracol)'];
+const PRODUCTOS=['agua seca en polvo','calcetines con GPS','cojín que huele a abuela','gafas para ver el pasado','sartén que canta flamenco','wifi en lata','champú para calvos','despertador que te pide perdón','paraguas de interior','tostadora con wifi','perfume de lunes','silla que aplaude'];
+const TEMAS=['¿Las palomas son drones del gobierno?','¿La tortilla, con o sin cebolla? Debate a muerte','Cómo sobrevivir a una cena familiar','El misterio de los calcetines desaparecidos','¿Vivimos en una simulación?','Los peores inventos de la historia','Qué haríais con un millón de euros… en monedas de un céntimo','Por qué los lunes deberían ser ilegales','Entrevista al electrodoméstico más antiguo de la casa','¿Los peces se aburren?','Teorías sobre lo que hacen los gatos de noche','Si los animales hablaran, ¿cuál sería el más borde?'];
+const PODNOM=['Ondas del Sofá','La Hora Tonta','Radio Manta','Sin Filtro y Sin Sueño','El Programa que Nadie Pidió','Frecuencia Pijama','Charla de Salón'];
+const pn=()=>N();const rn=()=>pick(pn());const two=()=>{const a=L.shuffle(pn());return[a[0],a[1]||a[0]]};
+
+/* ---------- los retos ---------- */
+const R={
+ peli:{f:'peli',t:'🎬 Peli en 10 minutos',d:'Género, objeto y frase al azar. Diez minutos para prepararla y grabarla (máximo 1 minuto de peli). El crítico os pone nota.',run(br,st){
+  const v=brief(br,[{k:'g',lab:'Género',gen:()=>pick(GENEROS)},{k:'o',lab:'Objeto que tiene que salir',gen:()=>pick(OBJETOS)},{k:'f',lab:'Frase que alguien tiene que decir',gen:()=>pick(FRASES),show:x=>'«'+esc(x)+'»'}],'Una peli de <b>1 minuto como mucho</b>. Tiene que salir el objeto y alguien tiene que decir la frase, tal cual.');
+  const go=()=>filmFlow(st,{reto:this.t,max:75,ask:'Eres un crítico de cine muy pedante de un periódico serio. Critica esta mini peli casera.',brief:()=>`Género: ${v.g}. Objeto obligatorio: ${v.o}. Frase obligatoria: «${v.f}». Valora si se nota el género, si sale el objeto y la gracia.`,restart:()=>open(R.peli)});
+  st.innerHTML=`<button class="big" id="t10">⏱️ Empezar los 10 minutos<small>el reloj se queda en la esquina</small></button><button id="ya" style="width:100%">🎬 Ya estamos, a rodar</button>`;
+  st.querySelector('#t10').onclick=()=>{floatTimer(600,'',()=>say('¡Se acabó el tiempo! A rodar ya.'));say('Diez minutos. ¡Ya!');go()};st.querySelector('#ya').onclick=go}},
+ remake:{f:'peli',t:'📼 Remake cutre',d:'Os cuento una peli famosa en tres líneas y la rehacéis con lo que haya en casa. Sale vuestro título «suecado».',run(br,st){
+  const v=brief(br,[{k:'p',lab:'La peli',gen:()=>pick(PELIS),show:x=>`${esc(x[0])}<br><span style="font-size:17px;font-weight:500;color:#e8dccd">${esc(x[1])}</span>`,speak:x=>x[0]+'. '+x[1]}],'Rehacedla en <b>1 o 2 minutos</b> con escobas, sartenes, mantas… Cuanto más cutre, mejor.');
+  st.innerHTML='<button class="big" id="ya">🎬 A rodar</button>';st.querySelector('#ya').onclick=()=>filmFlow(st,{reto:this.t,max:120,ask:'Eres un crítico de cine. Esto es un remake casero y cutre de una peli famosa. En "titulo" pon el título «suecado» del remake, como si fuera una parodia barata.',brief:()=>`La peli original: ${v.p[0]} (${v.p[1]}). Valora si se reconoce la peli y lo ingenioso del atrezo.`,restart:()=>open(R.remake)})}},
+ trailer:{f:'peli',t:'🎞️ Tráiler de algo aburrido',d:'Un tráiler épico de algo cotidiano. La voz dice cada frase con un ¡BRAAM! y vosotros hacéis un plano en cada golpe.',run(br,st){
+  const v=brief(br,[{k:'x',lab:'La peli',gen:()=>pick(ABURRIDO)(rn())}],'Pensad 5 o 6 planos cortos (una pose, una mirada, una acción). En cada ¡BRAAM! cambiáis de plano.');
+  let lines=null;
+  const local=x=>[`En un mundo… donde nada pasa…`,`Un hombre… tuvo que enfrentarse a su destino.`,`${x}.`,`Nadie creyó que fuera posible.`,`Este invierno… nada volverá a ser igual.`,`${x.toUpperCase()}. Próximamente, en el sofá.`];
+  const getLines=async()=>{if(lines)return lines;try{if(H&&H.gem){const r=await H.gem([{text:`Escribe la voz en off de un tráiler de cine épico y exagerado, en español de España, sobre esto tan aburrido: «${v.x}». 6 frases cortas (máximo 12 palabras cada una), al estilo «En un mundo donde…». La última es el título y «Próximamente». Devuelve solo JSON: {"lineas":["...","...","...","...","...","..."]}`}],{timeout:30000});if(r&&Array.isArray(r.lineas)&&r.lineas.length>=3)lines=r.lineas.slice(0,7).map(String)}}catch(e){}return lines=lines||local(v.x)};
+  const run=async(cd,stop)=>{const Ls=await getLines();for(const l of Ls){boom();if(cd){cd.className='cd txt';cd.textContent=l}await sleep(500);await say(l);await sleep(1600)}boom();await sleep(2500);if(cd)cd.textContent='';stop&&stop()};
+  st.innerHTML=`<div class="card"><button class="big" id="here">💻 Grabarlo aquí<small>dadle a grabar y la voz arranca sola</small></button><button id="live" style="width:100%">🎭 Solo en directo, sin grabar</button></div>`;
+  st.querySelector('#live').onclick=async()=>{st.innerHTML='<p class="say" id="ln">Preparando la voz…</p>';await getLines();const ln=st.querySelector('#ln');for(const l of lines){boom();ln.textContent=l;await sleep(500);await say(l);await sleep(1600)}boom();ln.textContent='🎬 FIN';done(this.t,v.x);again(st,'🔁 Otro tráiler',()=>open(R.trailer))};
+  st.querySelector('#here').onclick=async()=>{st.innerHTML='<p class="say">Preparando la voz…</p>';await getLines();
+   filmFlow(st,{reto:this.t,ask:'Eres un crítico de cine que acaba de ver el tráiler de una peli épica sobre algo absurdamente aburrido.',brief:()=>`La peli: «${v.x}». Voz en off: ${lines.join(' / ')}`,restart:()=>open(R.trailer),max:90,noCount:false,onStart:(stop,cd)=>run(cd,stop)});st.querySelector('#here').click()}}},
+ redoblaje:{f:'peli',t:'🎙️ Redoblaje',d:'Grabáis una escena normal hablando y luego la dobláis en otro género: telenovela, documental, ópera…',run(br,st){
+  const v=brief(br,[{k:'g',lab:'Luego la doblaréis como',gen:()=>pick(DOBLA)}],'Primero grabad <b>20‑30 segundos</b> de algo normal hablando: pedir una pizza, discutir quién friega… El género lo veis ahora, pero no hace falta pensarlo todavía.');
+  st.innerHTML='<button class="big" id="go">🔴 Grabar la escena</button>';
+  st.querySelector('#go').onclick=async()=>{const r=await recVideo(st,{max:35,hint:'Hablad normal. Luego se le quita el sonido.'});if(!r)return;const vu=URL.createObjectURL(r.blob);stopFns.push(()=>URL.revokeObjectURL(vu));
+   const dubStep=()=>{st.innerHTML=`<p class="say">Ahora: ${esc(v.g)} 🎭</p><div class="shot wide"><video playsinline muted src="${vu}"></video><div class="cd"></div></div><button class="big" id="db">🎙️ Doblar (se ve sin sonido)</button>`;
+    const vv=st.querySelector('video'),cd=st.querySelector('.cd');
+    st.querySelector('#db').onclick=async e=>{e.target.disabled=true;let mic=null;try{mic=await L.mic()}catch(x){}if(!mic){cd.textContent='😕';return}stopFns.push(()=>mic.getTracks().forEach(t=>t.stop()));
+     for(let i=3;i>0;i--){cd.textContent=i;tone(660,.1);await sleep(800)}cd.textContent='';const ch=[];const mr=new MediaRecorder(mic);mr.ondataavailable=x=>{if(x.data.size)ch.push(x.data)};
+     vv.currentTime=0;await vv.play().catch(()=>{});mr.start();vv.onended=()=>{try{mr.stop()}catch(x){}};mr.onstop=()=>{mic.getTracks().forEach(t=>t.stop());const ab=new Blob(ch,{type:mr.mimeType||'audio/webm'});show(URL.createObjectURL(ab))}}};
+   const show=au=>{stopFns.push(()=>URL.revokeObjectURL(au));st.innerHTML=`<div class="shot wide"><video playsinline muted src="${vu}"></video></div><audio src="${au}" hidden></audio><div class="row"><button class="go" id="pl" style="background:var(--sun);color:#2a1600;font-weight:800">▶️ Verlo doblado</button><button id="sv">💾 Guardar el vídeo doblado</button><button id="re">🔁 Doblar otra vez</button></div><p class="fine" id="sst"></p>`;
+    const vv=st.querySelector('video'),au2=st.querySelector('audio');
+    const play=async()=>{vv.currentTime=0;au2.currentTime=0;await Promise.all([vv.play().catch(()=>{}),au2.play().catch(()=>{})])};
+    st.querySelector('#pl').onclick=play;st.querySelector('#re').onclick=dubStep;
+    st.querySelector('#sv').onclick=async e=>{e.target.disabled=true;const sst=st.querySelector('#sst');sst.textContent='Montando el vídeo… se reproduce entero una vez';try{const c=A(),dst=c.createMediaStreamDestination();const src=c.createMediaElementSource(au2);src.connect(dst);src.connect(c.destination);
+      const cv=document.createElement('canvas');cv.width=vv.videoWidth||1280;cv.height=vv.videoHeight||720;const cx=cv.getContext('2d');const cs=cv.captureStream(30);const ms=new MediaStream([...cs.getVideoTracks(),...dst.stream.getAudioTracks()]);
+      const mt=['video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';const mr=new MediaRecorder(ms,mt?{mimeType:mt}:{});const ch=[];mr.ondataavailable=x=>{if(x.data.size)ch.push(x.data)};
+      let on=true;const loop=()=>{if(!on)return;cx.drawImage(vv,0,0,cv.width,cv.height);requestAnimationFrame(loop)};
+      mr.start();await play();loop();await new Promise(r=>vv.onended=r);await sleep(300);on=false;mr.stop();await new Promise(r=>mr.onstop=r);
+      const b=new Blob(ch,{type:'video/webm'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='redoblaje-'+Date.now()+'.webm';document.body.appendChild(a);a.click();a.remove();sst.textContent='✅ Guardado en Descargas'}catch(x){sst.textContent='😕 No he podido montarlo: '+(x.message||x)}};
+    done(this.t,v.g);play()};
+   dubStep()}}},
+ plano:{f:'peli',t:'🎥 Un plano, una peli',d:'Una escena con varios momentos que hay que clavar en un solo plano sin cortar. Si alguien falla, claqueta y a empezar.',run(br,st){
+  const v=brief(br,[{k:'b',lab:'La escena, en este orden',gen:()=>L.shuffle(BEATS).slice(0,4),show:x=>`<ol class="beats">${x.map(b=>`<li>${esc(b)}</li>`).join('')}</ol>`,speak:x=>x.join('. Luego, ')}],'Todo seguido, <b>sin cortar</b>. Grabadlo con el móvil (o con la grabación de clips de la Bitácora). Si alguien se ríe o se equivoca: ¡corten! y desde el principio.');
+  let toma=1,t0=0,iv=null;const draw=()=>{st.innerHTML=`<p class="say">🎬 Toma ${toma}</p><div id="tm" class="tm"><small>tiempo de esta toma</small>0:00</div><div class="row"><button class="go" id="ac" style="background:var(--sun);color:#2a1600;font-weight:800">🎬 ¡Acción!</button><button id="ko">💥 ¡Corten! Fallo</button><button id="ok">✅ ¡Toma buena!</button></div>`;
+   st.querySelector('#ac').onclick=()=>{clearInterval(iv);ding();say('Toma '+toma+'. ¡Acción!');t0=performance.now();iv=setInterval(()=>{const s=Math.floor((performance.now()-t0)/1000);const e=st.querySelector('#tm');if(e)e.innerHTML=`<small>tiempo de esta toma</small>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},250)};
+   st.querySelector('#ko').onclick=()=>{clearInterval(iv);tone(200,.4,'sawtooth',.15);toma++;say('¡Corten! Toma '+toma);draw()};
+   st.querySelector('#ok').onclick=()=>{clearInterval(iv);const s=t0?Math.round((performance.now()-t0)/1000):0;const nota=Math.max(2,10-(toma-1)*1.5);jingle();say(toma===1?'¡A la primera! Sois unos profesionales.':'¡Toma buena! Os ha costado '+toma+' tomas.');
+    st.innerHTML=`<div class="card res"><h3>🏆 ${toma===1?'¡A la primera!':'Toma buena a la '+toma+'ª'}</h3><p>${s?`Duración: ${s} s. `:''}Nota de producción: <b>${nota}/10</b></p></div>`;done(this.t,toma+' tomas',nota);again(st,'🔁 Otra escena',()=>open(R.plano))}};
+  stopFns.push(()=>clearInterval(iv));draw()}},
+ hormiga:{f:'foto',t:'🐜 La casa vista por una hormiga',d:'Os doy una perspectiva rara. Hacéis la foto y la IA intenta adivinar desde dónde está hecha. Si no lo pilla, punto para vosotros.',run(br,st){
+  const v=brief(br,[{k:'p',lab:'La foto, hecha',gen:()=>pick(PERSP)}],'Mejor con el móvil. Que se vea raro pero que sea de verdad desde ahí.');
+  const lab={h:'🧑 Vosotros',ia:'🤖 La IA'};
+  const go=async()=>{const ph=await getPhoto(st,{title:'🐜 Foto de hormiga',sub:esc(v.p),phoneSub:v.p});if(!ph){go();return}
+   st.innerHTML=`<div class="shot"><img alt="Vuestra foto" src="${ph}"></div><div class="card"><p>🤖 La IA está pensando desde dónde es…</p></div>`;const card=st.querySelector('.card');
+   try{if(!H||!H.gem)throw new Error('Abrid esto desde la Bitácora');const g=await H.gem([{text:'Esta foto está hecha dentro de una casa desde una perspectiva rara. Adivina desde dónde exactamente está hecha (qué sitio o mueble, y mirando hacia dónde). Respuesta corta. Español de España. Devuelve solo JSON: {"adivina":"Desde …","razon":"una frase con lo que te ha dado la pista"}'},{inline_data:{mime_type:'image/jpeg',data:ph.split(',')[1]}}],{timeout:60000});
+    card.innerHTML=`<p class="say" style="font-size:26px">🤖 «${esc(g.adivina||'?')}»</p><p class="fine">${esc(g.razon||'')}</p><p>…y la verdad era: <b>${esc(v.p)}</b></p><p id="jj">⚖️ Comprobando…</p>`;await say('Creo que está hecha '+(g.adivina||'').replace(/^desde/i,'desde'));
+    let ok=false,com='';try{const j=await H.gem([{text:`Juego de fotos. Perspectiva real: «${v.p}». Lo que adivinó la IA: «${g.adivina}». ¿Ha acertado en lo esencial (el mismo sitio o mueble, aunque lo diga con otras palabras)? Devuelve solo JSON: {"acierta":true o false,"comentario":"una frase graciosa y corta en español de España"}`}],{timeout:30000});ok=!!j.acierta;com=j.comentario||''}catch(e){ok=false}
+    sc('hormiga',ok?'ia':'h',1);card.querySelector('#jj').innerHTML=`${ok?'🤖 <b>Ha acertado.</b> Punto para la IA.':'🧑 <b>¡No lo ha pillado!</b> Punto para vosotros.'} ${esc(com)}`;card.insertAdjacentHTML('beforeend',scHTML('hormiga',lab));say((ok?'Punto para la IA. ':'¡Punto para vosotros! ')+com);done(this.t,v.p,ok?3:9)}
+   catch(e){card.innerHTML=`<p>😕 ${esc(e.message||e)}</p>`}
+   again(st,'➡️ Otra perspectiva',()=>open(R.hormiga))};
+  st.innerHTML='<button class="big" id="go">📸 Hacer la foto</button>';st.querySelector('#go').onclick=go}},
+ macro:{f:'foto',t:'🔍 Macro misterioso',d:'Por turnos: uno hace una foto pegadísima a algo de casa y los demás adivinan qué es.',run(br,st){
+  let turn=0;const ps=P();const lab={};ps.forEach(p=>lab[p.i]=p.n);
+  const round=()=>{const a=ps[turn%ps.length];br.innerHTML=`<div class="card brief"><p class="say" style="font-size:28px;margin:4px 0">Le toca a ${esc(a.n)} 📸</p><p style="margin:0">Que los demás no miren. Foto <b>pegadísima</b> a algo de casa: que se vea la textura, no el objeto.</p></div>`;
+   getPhoto(st,{title:'🔍 Foto de '+a.n,sub:'Superpegada. Que no se adivine a la primera.',phoneSub:'Foto pegadísima a algo de casa, que no se adivine a la primera'}).then(ph=>{if(!ph){round();return}
+    st.innerHTML=`<div class="shot"><img alt="Foto misteriosa" src="${ph}"></div><p class="say">¿Qué es? Decidlo en voz alta 🗣️</p><div class="row">${ps.filter(p=>p.i!==a.i).map(p=>`<button data-w="${p.i}">✅ Lo ha pillado ${esc(p.n)}</button>`).join('')}<button data-w="x">❌ Nadie lo pilla</button></div><button class="ghost" id="ia" style="width:100%;margin-top:8px">🤖 ¿Y la IA qué cree?</button><p id="iat" class="say" style="font-size:24px"></p>`;
+    say('¿Qué es esto?');
+    st.querySelector('#ia').onclick=async e=>{e.target.disabled=true;const o=st.querySelector('#iat');o.textContent='🤖 Pensando…';try{const g=await H.gem([{text:'Foto macro muy de cerca de un objeto de una casa. ¿Qué objeto es? Responde corto. Devuelve solo JSON: {"objeto":"..."}'},{inline_data:{mime_type:'image/jpeg',data:ph.split(',')[1]}}],{timeout:40000});o.textContent='🤖 «'+(g.objeto||'?')+'»';say('Yo digo: '+(g.objeto||''))}catch(x){o.textContent='😕 La IA no contesta'}};
+    st.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w;if(w==='x'){sc('macro',a.i,2);say('¡Nadie! Dos puntos para '+a.n)}else{sc('macro',+w,1);say('Punto para '+lab[w])}ding();turn++;
+     st.innerHTML=scHTML('macro',lab);again(st,'➡️ Siguiente turno',round);done(R.macro.t,'turno de '+a.n)})})};round()}},
+ cuadro:{f:'foto',t:'🖼️ Recrear un cuadro famoso',d:'Os toca un cuadro y lo recreáis con lo que haya. El crítico de arte puntúa el parecido.',run(br,st){
+  const v=brief(br,[{k:'c',lab:'El cuadro',gen:()=>pick(CUADROS),show:x=>`${esc(x[0])} <span style="font-size:15px;font-weight:500;color:var(--mut)">· ${esc(x[1])}</span><div class="paint" style="margin-top:8px"><img alt="${esc(x[0])}" src="https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(x[3])}?width=640" onerror="this.remove()"><p style="font-size:17px;font-weight:500;margin:0;color:#e8dccd">🧍 ${esc(x[2])}</p></div>`,speak:x=>x[0]+', de '+x[1]+'. '+x[2]}],'Montadlo con mantas, toallas, escobas… La foto mejor con la cámara del ordenador y cuenta atrás, para salir todos.');
+  st.innerHTML='<button class="big" id="go">📸 Hacer la foto</button>';st.querySelector('#go').onclick=async()=>{const ph=await getPhoto(st,{title:'🖼️ '+v.c[0],sub:'Todos en posición. Cuenta atrás de 5.',pcFirst:1,secs:5,phoneSub:'Recread '+v.c[0]});if(!ph)return;
+   st.innerHTML=`<div class="shot"><img alt="Vuestra versión" src="${ph}"></div><div id="cr"></div>`;const cr=st.querySelector('#cr');
+   await critic(cr,{reto:this.t,ask:`Eres un crítico de arte pedante y exigente pero divertido. Esta foto es una recreación casera de «${v.c[0]}» de ${v.c[1]}. Puntúa el parecido de 0 a 10 (sé justo: si no se parece, nota baja). Di 2 cosas que han clavado y 1 que no. En "titulo" pon el título de su obra como si estuviera en un museo.`,photos:[ph]});again(cr,'🔁 Otro cuadro',()=>open(R.cuadro))}}},
+ portada:{f:'foto',t:'📰 Portada del periódico',d:'Un titular absurdo y vosotros hacéis la foto de portada. Sale el periódico entero para guardar.',run(br,st){
+  const v=brief(br,[{k:'h',lab:'Titular de mañana',gen:()=>{const [a,b]=two();return pick(TITULARES)(a,b)}}],'Haced <b>la foto que acompañaría</b> esa noticia: posad, montad la escena, poned caras de periódico.');
+  st.innerHTML='<button class="big" id="go">📸 Hacer la foto</button>';st.querySelector('#go').onclick=async()=>{const ph=await getPhoto(st,{title:'📰 La foto de portada',sub:esc(v.h),pcFirst:1,secs:5,phoneSub:v.h});if(!ph)return;
+   st.innerHTML='<div class="card"><p>🗞️ Maquetando la portada…</p></div>';let r=null;try{r=await H.gem([{text:`Eres el redactor jefe de un periódico sensacionalista español. Titular: «${v.h}». La foto es la de portada. Escribe un subtítulo, una entradilla de unas 50 palabras con datos inventados pero basados en lo que se ve, y un pie de foto. Humor de colegas sin crueldad. Si salen personas, no adivines quién es quién. Devuelve solo JSON: {"subtitulo":"...","entradilla":"...","pie":"..."}`},{inline_data:{mime_type:'image/jpeg',data:ph.split(',')[1]}}],{timeout:60000})}catch(e){}
+   r=r||{subtitulo:'Testigos aseguran que fue todo muy raro',entradilla:'Fuentes cercanas al sofá confirman los hechos, aunque nadie se pone de acuerdo en cómo empezó todo. Se esperan novedades a lo largo de la noche.',pie:'Imagen exclusiva de los hechos.'};
+   const cv=await paper(v.h,r,ph);st.innerHTML='';st.appendChild(cv);const u=cv.toDataURL('image/jpeg',.9);st.insertAdjacentHTML('beforeend',`<div class="row"><a class="btn" href="${u}" download="portada-${Date.now()}.jpg" style="text-decoration:none;text-align:center;flex:1">💾 Guardar la portada</a></div>`);
+   say(v.h+'. '+r.subtitulo+'. '+r.entradilla);done(this.t,v.h);again(st,'🔁 Otra noticia',()=>open(R.portada))}}},
+ detective:{f:'foto',t:'🕵️ Detective de casa',d:'Uno esconde algo y hace 3 fotos‑pista, de muy difícil a fácil. El otro tiene que encontrarlo con las menos pistas posibles.',run(br,st){
+  const ps=P();br.innerHTML=`<div class="card brief"><p style="margin:0">¿Quién esconde?</p><div class="row" style="margin-top:8px">${ps.map(p=>`<button data-h="${p.i}">${esc(p.n)}</button>`).join('')}</div></div>`;st.innerHTML='';
+  br.querySelectorAll('[data-h]').forEach(b=>b.onclick=async()=>{const a=ps[+b.dataset.h],others=ps.filter(p=>p!==a).map(p=>p.n).join(' y ');
+   br.innerHTML=`<div class="card brief"><p class="say" style="font-size:26px;margin:4px 0">🙈 ${esc(others)}, no miréis</p><p style="margin:0">${esc(a.n)}: esconde algo (un mando, un mechero, una cuchara…) y haz <b>3 fotos‑pista</b>: la 1 muy difícil, la 2 media y la 3 fácil.</p></div>`;say(others+', no miréis.');
+   const pist=[];for(let i=1;i<=3;i++){const ph=await getPhoto(st,{title:`🕵️ Pista ${i} de 3`,sub:['Muy difícil: algo de muy cerca o muy de lejos.','Media: que ya dé una idea.','Fácil: casi regalada.'][i-1],phoneSub:['Pista 1: muy difícil','Pista 2: media','Pista 3: fácil'][i-1]});if(!ph){i--;continue}pist.push(ph)}
+   br.innerHTML=`<div class="card brief"><p class="say" style="font-size:26px;margin:4px 0">👀 ${esc(others)}: ¡ya podéis mirar!</p><p style="margin:0">Encontrad lo escondido con las menos pistas posibles.</p></div>`;say('¡Ya podéis mirar! A buscar.');
+   let k=0;const show=()=>{st.innerHTML=`<p class="say" style="font-size:26px">Pista ${k+1} de 3</p><div class="shot"><img alt="Pista ${k+1}" src="${pist[k]}"></div><div id="tt"></div><div class="row"><button class="go" id="fd" style="background:var(--sun);color:#2a1600;font-weight:800">🙌 ¡Encontrado!</button><button id="nx">${k<2?'➡️ Siguiente pista':'🏳️ Nos rendimos'}</button></div>`;
+    const T=bigTimer(st.querySelector('#tt'),90,'para buscar',()=>nx());const nx=()=>{T.stop();if(k<2){k++;tone(500,.2);show()}else{T.stop();sc('det',a.i,2);fin(false)}};
+    st.querySelector('#nx').onclick=nx;st.querySelector('#fd').onclick=()=>{T.stop();const pts=3-k;ps.filter(p=>p!==a).forEach(p=>sc('det',p.i,pts));fin(true,pts)}};
+   const fin=(ok,pts)=>{jingle();const lab={};ps.forEach(p=>lab[p.i]=p.n);st.innerHTML=`<div class="card res"><h3>${ok?`🙌 ¡Encontrado con la pista ${k+1}! +${pts}`:`🏳️ Gana ${esc(a.n)}: nadie lo encontró. +2`}</h3>${scHTML('det',lab)}</div>`;say(ok?'¡Encontrado!':'Gana '+a.n);done(R.detective.t,ok?'encontrado con la pista '+(k+1):'no lo encontraron');again(st,'🔁 Otra ronda',()=>open(R.detective))};
+   show()})}},
+ foley:{f:'son',t:'🍳 Ruidos para una peli muda',d:'Se pone un trozo de peli antigua sin sonido y le hacéis todos los ruidos con cosas de casa mientras se ve.',run(br,st){
+  br.innerHTML=`<div class="card brief"><p style="margin:0">Preparad antes el «estudio»: <b>sartén y cuchara</b> (golpes), <b>bolsa de plástico</b> (fuego, lluvia), <b>zapatos en la mano</b> (pasos), <b>soplar</b> (viento), <b>apio o lechuga</b> (huesos 😬), <b>una puerta</b> que chirríe…</p><p class="fine" style="margin:8px 0 0">Solo ruidos, nada de voces. Se graba y luego lo veis con vuestro sonido.</p></div>`;
+  st.innerHTML='<button class="big" id="go">🎬 Elegir la peli muda</button>';st.querySelector('#go').onclick=()=>{done(this.t);location.href='doblaje.html?foley=1'}}},
+ podcast:{f:'son',t:'🎙️ Podcast falso',d:'Tema al azar, sintonía, pausa publicitaria de un producto absurdo y llamada de un oyente. La web lleva el tiempo y os corta.',run(br,st){
+  const v=brief(br,[{k:'n',lab:'El programa',gen:()=>pick(PODNOM)},{k:'t',lab:'El tema de hoy',gen:()=>pick(TEMAS)},{k:'p',lab:'Patrocinador',gen:()=>pick(PRODUCTOS)}],'Unos <b>4 minutos</b>. La web pone la sintonía, os dice cuándo cambiar de bloque y lo graba todo.');
+  const SEG=()=>[['👋 Presentación: cada uno con su nombre artístico',30],['🗣️ El tema: '+v.t,120],['💰 Pausa publicitaria: '+v.p,30],['☎️ Llamada de un oyente: uno pone voz rara y llama',40],['👋 Despedida y cierre',20]];
+  st.innerHTML='<button class="big" id="go">🔴 Empezar el programa</button>';st.querySelector('#go').onclick=async()=>{let mic=null;try{mic=await L.mic()}catch(e){}const ch=[];let mr=null;
+   if(mic){stopFns.push(()=>mic.getTracks().forEach(t=>t.stop()));mr=new MediaRecorder(mic);mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};mr.start(1000)}
+   const S=SEG();let i=0,T=null,stop=false,gen=0;
+   const draw=()=>{st.innerHTML=`<p class="say" style="font-size:26px">🔴 EN EL AIRE · ${esc(v.n)}</p><ul class="seg">${S.map((s,j)=>`<li class="${j<i?'done':j===i?'on':''}">${esc(s[0])}</li>`).join('')}</ul><div id="tt"></div><div class="row"><button id="nx">⏭️ Siguiente bloque</button><button id="end">⏹️ Terminar</button></div>`;
+    st.querySelector('#nx').onclick=()=>next();st.querySelector('#end').onclick=()=>{i=S.length;next(true)}};
+   const next=async force=>{const my=++gen;if(T){T.stop();T=null}if(!force)i++;if(i>=S.length){if(stop)return;stop=true;jingle();await sleep(1500);if(mr&&mr.state!=='inactive'){mr.onstop=()=>{mic.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:mr.mimeType||'audio/webm'}),u=URL.createObjectURL(b);
+      st.innerHTML=`<div class="card res"><h3>📻 ${esc(v.n)}: programa terminado</h3><audio controls src="${u}" style="width:100%"></audio><div class="row" style="margin-top:8px"><a class="btn" href="${u}" download="podcast-${Date.now()}.webm" style="text-decoration:none;text-align:center;flex:1">💾 Guardar el programa</a></div></div>`;again(st,'🔁 Otro programa',()=>open(R.podcast))};mr.stop()}else{st.innerHTML='<div class="card res"><h3>📻 Programa terminado</h3><p class="fine">No he podido grabarlo (sin micro).</p></div>'}
+     done(R.podcast.t,v.n+': '+v.t);return}
+    draw();ding();await say(S[i][0].replace(/^\S+\s/,''));if(stop||my!==gen)return;T=bigTimer(st.querySelector('#tt'),S[i][1],'',()=>next())};
+   jingle();i=0;draw();await sleep(2200);await say('Bienvenidos a '+v.n);if(!stop){i=-1;next()}}}},
+ coreo:{f:'movi',t:'💃 Coreografía de anuncio',d:'Treinta segundos de baile para vender un producto absurdo. La web pone la música; el jurado puntúa.',run(br,st){
+  const v=brief(br,[{k:'p',lab:'El producto',gen:()=>pick(PRODUCTOS)}],'Ensayad un poco. Cuando le deis, suenan <b>30 segundos</b> de música: bailad y vended. Al final, gritad el nombre del producto.');
+  st.innerHTML=`<div class="card"><button class="big" id="here">💻 Grabarlo aquí<small>la música arranca al grabar y para sola</small></button><button id="live" style="width:100%">🎵 Solo la música, sin grabar</button><button class="ghost" id="try" style="width:100%;margin-top:8px">🎧 Escuchar 5 s para ensayar</button></div>`;
+  st.querySelector('#try').onclick=()=>{const s=beat(5);setTimeout(s,5200)};
+  st.querySelector('#live').onclick=async()=>{st.innerHTML='<div id="tt"></div>';for(let i=3;i>0;i--){tone(660,.1);await sleep(700)}const s=beat(30);bigTimer(st.querySelector('#tt'),30,'¡a bailar!',()=>{s();say('¡Y ahora, el nombre del producto!');done(R.coreo.t,v.p);again(st,'🔁 Otro producto',()=>open(R.coreo))})};
+  st.querySelector('#here').onclick=()=>{filmFlow(st,{reto:this.t,max:40,ask:'Eres el jurado de un concurso de talentos de la tele, muy dramático. Acabas de ver un anuncio bailado de 30 segundos.',brief:()=>`Producto que venden bailando: ${v.p}.`,restart:()=>open(R.coreo),onStart:(stop)=>{const s=beat(30);setTimeout(()=>{s();setTimeout(stop,2500)},30500)}});st.querySelector('#here').click()}}},
+ atrezzo:{f:'movi',t:'🎭 Disfraz en 60 segundos',d:'Un tema y un minuto para disfrazaros con lo que pilléis. Foto y el jurado decide quién gana.',run(br,st){
+  const v=brief(br,[{k:'d',lab:'Disfrazaos de',gen:()=>pick(DISFRACES)}],'Cada uno el suyo. Vale todo lo que haya en casa: mantas, ollas, papel de aluminio…');
+  st.innerHTML='<button class="big" id="go">⏱️ ¡Ya! 60 segundos</button>';st.querySelector('#go').onclick=()=>{say('¡Un minuto! ¡Ya!');st.innerHTML='<div id="tt"></div>';
+   bigTimer(st.querySelector('#tt'),60,'para disfrazaros',async()=>{say('¡Tiempo! Todos a la foto.');const ph=await getPhoto(st,{title:'🎭 Foto de grupo',sub:'Todos con el disfraz, que se os vea enteros.',pcFirst:1,secs:5,phoneSub:'Foto con los disfraces de '+v.d});if(!ph)return;
+    st.innerHTML=`<div class="shot"><img alt="Los disfraces" src="${ph}"></div><div id="cr"></div>`;const cr=st.querySelector('#cr');
+    await critic(cr,{reto:R.atrezzo.t,ask:`Eres el jurado de un concurso de disfraces exprés: tenían 60 segundos para disfrazarse de «${v.d}» con lo que hubiera en casa. Comenta cada disfraz (por su sitio en la foto), di quién gana y por qué. La nota es para el mejor.`,photos:[ph],words:110});again(cr,'🔁 Otro disfraz',()=>open(R.atrezzo))})}}}
+};
+const FAM=[['peli','🎬 Mini pelis'],['foto','📸 Fotos raras'],['son','🔊 Sonido'],['movi','🏃 Movimiento']];
+let fam='peli';try{const k=sessionStorage.getItem('xk');if(k){fam=k.replace(/^d_/,'');sessionStorage.removeItem('xk')}}catch(e){}if(!FAM.some(f=>f[0]===fam))fam='peli';
+function home(){cleanup();
+ app.innerHTML=`<p class="sub">Retos con más chicha, para cuando tengáis la cabeza despierta. La web os da la idea, lleva el tiempo y Gemini hace de jurado.</p>
+ <div class="tabs">${FAM.map(f=>`<button data-f="${f[0]}" class="${f[0]===fam?'on':''}">${f[1]}</button>`).join('')}</div>
+ ${Object.entries(R).filter(([k,r])=>r.f===fam).map(([k,r])=>`<div class="card rcard"><h3>${r.t}</h3><p>${r.d}</p><button class="go" data-r="${k}">Empezar</button></div>`).join('')}`;
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fam=b.dataset.f;home()});
+ app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>open(R[b.dataset.r]))}
+function open(r){cleanup();scrollTo(0,0);app.innerHTML=`<div class="row" style="align-items:center;margin-bottom:6px"><button class="ghost" id="bk" style="flex:0 0 auto">↩️ Retos</button><h2 style="margin:0;flex:1">${r.t}</h2></div><div id="br"></div><div id="st"></div>`;
+ app.querySelector('#bk').onclick=home;try{A()}catch(e){}r.run(app.querySelector('#br'),app.querySelector('#st'))}
+/* papel de periódico dibujado en un canvas, para poder guardarlo */
+function paper(head,r,ph){return new Promise(res=>{const W=1200,c=document.createElement('canvas');c.className='paper';const im=new Image();im.onload=()=>{const ih=Math.round(W*.86*im.naturalHeight/im.naturalWidth),Hh=Math.min(1900,560+ih+420);c.width=W;c.height=Hh;const x=c.getContext('2d');
+  x.fillStyle='#f3eee2';x.fillRect(0,0,W,Hh);x.fillStyle='#111';x.textAlign='center';x.font='900 92px Georgia,serif';x.fillText('EL SOFÁ',W/2,110);x.font='italic 22px Georgia,serif';x.fillText('Diario independiente de la noche · '+new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),W/2,148);
+  x.fillRect(60,165,W-120,4);x.fillRect(60,173,W-120,1.5);
+  const wrap=(t,y,font,lh,max)=>{x.font=font;const w=t.split(' ');let line='',n=0;for(const p of w){const tt=line?line+' '+p:p;if(x.measureText(tt).width>max&&line){x.fillText(line,W/2,y+n*lh);n++;line=p}else line=tt}x.fillText(line,W/2,y+n*lh);return y+(n+1)*lh};
+  let y=wrap(head.toUpperCase(),250,'900 64px Georgia,serif',70,W-140);y=wrap(r.subtitulo||'',y+10,'italic 32px Georgia,serif',40,W-200);
+  const iw=W*.86,ix=(W-iw)/2,iy=y+10;x.drawImage(im,ix,iy,iw,ih);x.strokeStyle='#111';x.lineWidth=2;x.strokeRect(ix,iy,iw,ih);
+  x.textAlign='left';x.font='italic 22px Georgia,serif';x.fillStyle='#333';x.fillText((r.pie||'').slice(0,110),ix,iy+ih+32);
+  x.fillStyle='#111';x.font='26px Georgia,serif';const words=(r.entradilla||'').split(' ');let line='',yy=iy+ih+80;for(const p of words){const tt=line?line+' '+p:p;if(x.measureText(tt).width>iw&&line){x.fillText(line,ix,yy);yy+=36;line=p}else line=tt}x.fillText(line,ix,yy);res(c)};im.src=ph})}
+home();
+}
+</script>
+</body></html>
