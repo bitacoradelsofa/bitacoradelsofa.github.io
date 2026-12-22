@@ -111,6 +111,7 @@ textarea{min-height:100px}
 .mis .acts button{background:#ffffff14;padding:6px 14px}
 .mis .acts button.go{background:var(--fire);color:#1a0d05;font-weight:600}
 .mis.done{opacity:.6}
+#bwho{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}#bwho p{width:100%;text-align:center;margin:0;opacity:.8}#bwho button{min-width:130px;min-height:56px;font-size:19px;font-weight:800;border-radius:16px;border:2px solid #ff8a3d;background:#ff8a3d22;color:#fff}#bwho button.on{background:#ff8a3d;color:#1a0f08}
 .sens button.on{background:#ff8a3d;color:#1a0f08;border-color:#ff8a3d;font-weight:800}
 .awakeH{background:linear-gradient(90deg,#ffd54a,#ff9e3d);color:#2a1600;padding:8px 12px;border-radius:12px}
 details.sec.awake{border:2px solid #ffd54a;border-radius:14px;background:#2a2210}
@@ -359,7 +360,7 @@ body.mando #gate,body.mando .stage,body.mando .chips,body.mando .dock,body.mando
 <canvas id="c" aria-hidden="true"></canvas>
 <video id="bg" muted loop playsinline preload="auto" aria-hidden="true"></video>
 <div class="vig" id="vig"></div>
-<div id="body" role="status"><div id="bbox"></div><div id="blab"></div></div>
+<div id="body" role="status"><div id="bbox"></div><div id="blab"></div><div id="bwho" hidden></div></div>
 <div id="gate"><h2>Bitácora del Sofá</h2><p class="sub" style="font-size:18px">Ponte cómodo, baja la luz y sube el volumen.</p><div id="gateBtns" style="display:flex;flex-direction:column;gap:4px;width:min(90vw,360px)"></div></div>
 <div class="hint" id="hint">toca la pantalla para esconder o sacar los botones</div>
 <div class="say" id="say" aria-live="polite"></div>
@@ -639,7 +640,7 @@ let lastTalkAt=0;async function talk(text){text=fixNames(text);lastTalkAt=Date.n
  const q=ctxQ;ctxQ='';const who=S.who;
  const sc=localScene(text);if(sc&&sc!==S.amb){setAmb(sc);toast('Os llevo a '+SCENE[sc]);if(text.length<70){add({type:'talk',who,text,q,reply:'→ '+SCENE[sc]});showSay(SCENE[sc],'“'+text+'”');return}}
  const e=add({type:'talk',who,text,q});
- const BM=bodyMentions(text);if(BM.length){const shown=bodyLive.n||0,bw=whoInText(text);if(bw!=null&&bw!==who){e.who=bw;save();share(e)}BM.forEach((lb,i)=>{const ee=i===0?e:add({type:'talk',who:bw??who,text,q});ee.x=ZONES[lb[0]][0];ee.y=ZONES[lb[0]][1];ee.s=lb[1];ee.zona=lb[0];ee.side=lb[2];ee.tipo='cuerpo';save();share(ee)});const nw=BM.slice(shown);if(nw.length)bodyQ(nw,bw);bodyLive={n:0};hideSay();return}
+ const BM=bodyMentions(text);if(BM.length){const shown=bodyLive.n||0,bw=whoInText(text);if(bw!=null&&bw!==who){e.who=bw;save();share(e)}const tids=[];BM.forEach((lb,i)=>{const ee=i===0?e:add({type:'talk',who:bw??who,text,q});tids.push(ee.id);ee.x=ZONES[lb[0]][0];ee.y=ZONES[lb[0]][1];ee.s=lb[1];ee.zona=lb[0];ee.side=lb[2];ee.tipo='cuerpo';save();share(ee)});const nw=BM.slice(shown);if(nw.length)bodyQ(nw,bw,bw==null?tids.slice(shown):null);else if(bw==null&&tids.length){bodyFX.ask=tids;const z=ZONES[BM[0][0]];bodyFX(z[0],z[1],BM[0][1],who,false,BM[0][0],BM[0][2])}bodyLive={n:0};hideSay();return}
  bodyLive={n:0};
  if(!ask){showSay(pick(CANNED),'“'+text+'”');return}
  $('#orb').classList.add('think');showSay('…','“'+text+'”',true);
@@ -2061,7 +2062,7 @@ function bodyMentions(t){const out=[];String(t||'').toLowerCase().split(/[.,;:!?
  const Z=hits(ZW),Sx=hits(SW);if(!Z.length||!Sx.length)return;const seen=new Set();
  Z.forEach(([z,zi])=>{const s=Sx.reduce((b,x)=>Math.abs(x[1]-zi)<Math.abs(b[1]-zi)?x:b);const k=z+s[0];if(seen.has(k))return;seen.add(k);out.push([z,s[0],sideOf(c),zi])})});return out}
 function bodyPeek(t){if(!t||(typeof pt!=='undefined'&&pt.open)||(typeof gm!=='undefined'&&gm))return;const M=bodyMentions(t);if(M.length<=bodyLive.n)return;const nw=M.slice(bodyLive.n);bodyLive.n=M.length;bodyQ(nw,whoInText(t))}
-let bqT=0;function bodyQ(list,who){const w=who??S.who;list.forEach(lb=>{const now=Date.now(),at=Math.max(now,bqT);bqT=at+2200;setTimeout(()=>{const z=ZONES[lb[0]];bodyFX(z[0],z[1],lb[1],w,false,lb[0],lb[2])},at-now)})}
+let bqT=0;function bodyQ(list,who,ids){const w=who??S.who;list.forEach((lb,k)=>{const now=Date.now(),at=Math.max(now,bqT);bqT=at+(ids?4200:2200);setTimeout(()=>{const z=ZONES[lb[0]];if(ids&&ids[k]){const e=S.entries.find(x=>x.id===ids[k]);bodyFX.ask=[ids[k]];bodyFX(z[0],z[1],lb[1],e?e.who:w,false,lb[0],lb[2])}else bodyFX(z[0],z[1],lb[1],w,false,lb[0],lb[2])},at-now)})}
 function localBody(t){t=t.toLowerCase();const z=ZW.find(([,r])=>r.test(t)),s=SW.find(([,r])=>r.test(t));return z&&s?[z[0],s[0],sideOf(t)]:null}
 
 /* ---------- escucha continua: «Oye, jefe» y momentos icónicos ---------- */
@@ -2099,8 +2100,8 @@ function bodyMeToo(t,who){const now=Date.now();if(!METOO.test(String(t).trim()))
  if(!busyUI())bodyQ(same.map(o=>[o.zona,o.s,o.side]));return true}
 function bodyFromHeard(t,who){if(!t||!S.cur)return;t=fixNames(t);if(wakeAt(t))return;const BM=bodyMentions(t);if(!BM.length){bodyMeToo(t,who);return}const now=Date.now(),wt=whoInText(t),w=wt!=null?wt:(isP(who)?who:S.who);
  const nw=BM.filter(lb=>{const k=w+'|'+lb[0]+'|'+lb[1];if(bodyRecent[k]&&now-bodyRecent[k]<45000)return false;bodyRecent[k]=now;return true});if(!nw.length)return;
- nw.forEach(lb=>{const e=add({type:'talk',who:w,text:String(t).slice(0,240)});e.x=ZONES[lb[0]][0];e.y=ZONES[lb[0]][1];e.s=lb[1];e.zona=lb[0];e.side=lb[2];e.tipo='cuerpo';e.auto=1;save();share(e)});
- if(!busyUI())bodyQ(nw,w)}
+ const ids=[];nw.forEach(lb=>{const e=add({type:'talk',who:w,text:String(t).slice(0,240)});e.x=ZONES[lb[0]][0];e.y=ZONES[lb[0]][1];e.s=lb[1];e.zona=lb[0];e.side=lb[2];e.tipo='cuerpo';e.auto=1;save();share(e);ids.push(e.id)});
+ if(!busyUI())bodyQ(nw,w,wt==null&&!isP(who)?ids:(wt==null&&who===S.who?ids:null))}
 function lmFinal(t){if(!(dict&&dict.accurate&&dict.accurate()))addHeard(t);else if(typeof MANDO!=='undefined'&&MANDO&&!LM.cap&&!wakeAt(t))fastBody(t);if(LM.cap){LM.buf+=(LM.buf?'. ':'')+noWake(t);bodyPeek(LM.buf);LM.part='';armCap(DONE.test(LM.buf.trim())?600:0);return}
  const m=wakeAt(t);if(m){beginCap();const rest=t.slice(m.e).trim();if(rest){LM.buf=rest;bodyPeek(rest);armCap()}}else if(!(typeof MANDO!=='undefined'&&MANDO))bodyFromHeard(t,S.who)}
 function lmState(was,now,reason){setLm();orbLbl();if(now){LM.fails=0;if(LM.capNext){LM.capNext=false;beginCap()}return}
@@ -2148,6 +2149,12 @@ function regsFor(zona,side){let r=REG[zona]||REG.pecho;if(r.length===2&&side){r=
 function sideOf(t){t=(t||'').toLowerCase();if(/izquierd/.test(t))return'i';if(/derech/.test(t))return'd';return''}
 const ZNAME={cabeza:'la cabeza',cara:'la cara',oreja:'las orejas',cuello:'el cuello',pecho:'el pecho',espalda:'la espalda',tripa:'la tripa',brazo:'los brazos',mano:'las manos',pierna:'las piernas',pie:'los pies',todo:'todo el cuerpo'};
 let fxRun=0,fxHide;
+/* cuando la voz no dice de quién es, en la animación salen botones para elegirlo */
+function bodyWhoAsk(ids){const bw=$('#bwho');if(!bw)return;if(!ids||!ids.length||PL().length<2){bw.hidden=true;bw.innerHTML='';return}
+ const cur=(S.entries.find(e=>e.id===ids[0])||{}).who;bw.hidden=false;bw.innerHTML='<p>¿De quién es?</p>'+PL().map(i=>`<button data-bw="${i}" class="${i===cur?'on':''}">${esc(nm(i))}</button>`).join('');
+ bw.querySelectorAll('[data-bw]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const w=+b.dataset.bw;ids.forEach(id=>{const e=S.entries.find(x=>x.id===id);if(e){e.who=w;share(e)}});save();
+  bw.querySelectorAll('[data-bw]').forEach(x=>x.classList.toggle('on',x===b));const l=$('#blab');if(l)l.textContent=l.textContent.replace(/ · [^·]*$/,' · '+nm(w));buzz();
+  clearTimeout(fxHide);fxHide=setTimeout(()=>{fxRun++;$('#body').classList.remove('on')},1300)})}
 function bodyFX(x,y,s,who,remote,zona,side){
  zona=zona&&REG[zona]?zona:zoneOf(x,y);
  if(!remote&&room)try{room.emit('fx',{x,y,s,who,zona,side})}catch(e){}
@@ -2155,7 +2162,7 @@ function bodyFX(x,y,s,who,remote,zona,side){
  const sv=sensOf(s),regs=regsFor(zona,side);
  const ZS={oreja:['la oreja','izquierda','derecha'],brazo:['el brazo','izquierdo','derecho'],mano:['la mano','izquierda','derecha'],pierna:['la pierna','izquierda','derecha'],pie:['el pie','izquierdo','derecho']};
  let zl=ZNAME[zona]||zone(x,y);if(side&&ZS[zona])zl=ZS[zona][0]+' '+ZS[zona][side==='i'?1:2];
- $('#blab').textContent=sv[1]+' '+sv[2]+' en '+zl+' · '+nm(who);
+ $('#blab').textContent=sv[1]+' '+sv[2]+' en '+zl+' · '+nm(who);bodyWhoAsk(bodyFX.ask||null);bodyFX.ask=null;
  ov.classList.add('on');clearTimeout(fxHide);const id=++fxRun;
  const c=$('#fxc'),d=Math.min(2,devicePixelRatio||1),w=box.clientWidth,h=box.clientHeight;c.width=w*d;c.height=h*d;const g=c.getContext('2d');
  const k=w/200,body=new Path2D(SIL),det=new Path2D(DET),[C1,C2]=FXC[s]||FXC.raro,ps=[],arcs=[],t0=performance.now(),DUR=8000;
