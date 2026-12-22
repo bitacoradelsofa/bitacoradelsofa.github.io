@@ -111,6 +111,9 @@ textarea{min-height:100px}
 .mis .acts button{background:#ffffff14;padding:6px 14px}
 .mis .acts button.go{background:var(--fire);color:#1a0d05;font-weight:600}
 .mis.done{opacity:.6}
+#lmTick{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:6;max-width:min(680px,92vw);background:#000b;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:6px 14px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .4s}
+#lmTick.on{opacity:1;pointer-events:auto}#lmTick b{color:#ff8a3d;margin-right:6px}
+ol.steps{padding-left:22px;font-size:18px;line-height:1.5}ol.steps li{margin:6px 0}
 #bwho{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}#bwho p{width:100%;text-align:center;margin:0;opacity:.8}#bwho button{min-width:130px;min-height:56px;font-size:19px;font-weight:800;border-radius:16px;border:2px solid #ff8a3d;background:#ff8a3d22;color:#fff}#bwho button.on{background:#ff8a3d;color:#1a0f08}
 .sens button.on{background:#ff8a3d;color:#1a0f08;border-color:#ff8a3d;font-weight:800}
 .awakeH{background:linear-gradient(90deg,#ffd54a,#ff9e3d);color:#2a1600;padding:8px 12px;border-radius:12px}
@@ -2072,13 +2075,31 @@ const WAKE={test:t=>W1.test(t)||W2.test(t)},wakeAt=t=>{const m=t.match(W1)||t.ma
 function setLm(){const b=$('#lm');b.classList.toggle('rec',LM.on&&listening);if(window.PH&&!MANDO&&!LM.on){b.textContent='📱 Escuchan los móviles';return}b.textContent=!LM.on?'🎧 Escucha: no':(listening?'🔴 Escuchando':'🎧 Reanudar escucha')}
 $('#lm').addEventListener('click',()=>{wake();
  if(!dict){toast('La escucha continua solo funciona en Chrome o en la app de escritorio de Claude 💻');return}
- if(LM.on&&listening){LM.on=false;S.lmAuto=false;save();stopMic();analyze();setLm();orbLbl();toast('Escucha apagada');return}
+ if(LM.on&&listening){heardSheet();return}
  if(LM.on&&!listening){document.body.classList.remove('resume');startMic();return}
- openSheet('lm',`<h2>🎧 Escucha continua</h2><p class="sub">Dejadlo escuchando y olvidaos.</p>
- <div class="card"><p><b>🗣️ «Oye, jefe»</b>: decidlo en voz alta y sonará un «tilín». Hablad con calma: espera hasta 8 segundos de silencio. Si queréis que conteste ya, terminad con «ya está» o «gracias, jefe». Si empezáis con «soy …» (vuestro nombre), sabe quién habla. Sin tocar nada. La brasa se pone azul mientras os escucha.</p><p><b>✨ Momentos icónicos</b>: cada pocos minutos elijo los mejores momentos de lo que se ha dicho y los guardo en la noche.</p></div>
- <p class="fine">Lo que se oye se transcribe y se guarda solo en este dispositivo. Para elegir los momentos, cada 8 minutos se envía un trozo del texto a Claude. Que tu colega lo sepa y le parezca bien 🤝. Para apagarlo, el botón 🔴 de arriba.</p>
+ openSheet('lm',`<h2>🎧 Escucha continua</h2><p class="sub">La web oye lo que habláis, lo apunta y guarda lo mejor. No graba el audio: solo el texto.</p>
+ <ol class="steps">
+ <li><b>Dadle al botón de abajo</b> «🔴 Empezar a escuchar». La primera vez Chrome pide el micro: <b>Permitir</b>.</li>
+ <li><b>Hablad normal</b>, sin tocar nada. Arriba irá saliendo <b>👂 lo último que ha oído</b>. Si sale, funciona.</li>
+ <li><b>Para pedirle algo</b>: «<b>Oye, jefe</b>…», suena un tilín y lo decís. Para que conteste ya: «ya está».</li>
+ <li><b>Si decís lo que notáis</b> («calor en el cuello»), sale el cuerpo. Decid el nombre («yo, Isra…») o tocad de quién es.</li>
+ <li><b>Cada 8 minutos</b> elige los momentos icónicos y os avisa.</li>
+ <li><b>Si arriba pone «🎧 Reanudar escucha»</b>, Chrome lo ha cortado: tocad la pantalla y sigue.</li>
+ <li><b>Para ver qué ha oído o apagarlo</b>: tocad «🔴 Escuchando» arriba.</li></ol>
+ <p class="fine">El texto se guarda solo en este ordenador. Para elegir los momentos, cada 8 minutos se manda un trozo a la IA. Que tu colega lo sepa y le parezca bien 🤝.</p>
  <button class="big" data-a="lmGo">🔴 Empezar a escuchar</button>`);
  act.lmGo=()=>{LM.on=true;LM.lastAn=Date.now();startMic();closeSheetKeep();setLm();S.lmAuto=true;save();orbLbl();toast('Escuchando. Decid «Oye, jefe» para hablarle 🔥')}});
+/* 👂 lo que ha oído: para comprobar que escucha, elegir momentos ya o apagar */
+function heardSheet(){const L=((S.heard||{})[S.cur]||[]),M=S.entries.filter(e=>e.nid===S.cur&&e.type==='moment');const mins=Math.max(0,Math.ceil((LM.lastAn+8*6e4-Date.now())/6e4));
+ openSheet('oido',`<h2>👂 Lo que he oído</h2><p class="sub">${LM.on?(listening?'🔴 <b>Escuchando ahora.</b> Si aquí abajo van saliendo vuestras frases, funciona.':'⏸️ <b>En pausa.</b> Toca la pantalla o «🎧 Reanudar escucha» y sigo.'):'La escucha está apagada.'}</p>
+ <div class="card"><p style="margin:0">📝 <b>${L.length}</b> frases oídas esta noche · ✨ <b>${M.length}</b> momentos icónicos${LM.on?` · próximo repaso en ${mins} min`:''}</p></div>
+ <div class="card heardlist">${L.slice(-15).reverse().map(h=>`<p style="margin:4px 0"><small style="opacity:.6">${hm(h.t)}</small> ${(h.w===0||h.w===1)?'<b>'+esc(nm(h.w))+':</b> ':''}${esc(h.x)}</p>`).join('')||'<p class="fine">Todavía nada. Hablad un poco cerca del ordenador.</p>'}</div>
+ ${M.length?`<div class="card"><h3 style="margin:0 0 6px">✨ Momentos de esta noche</h3>${M.slice(-5).reverse().map(e=>`<p style="margin:4px 0">«${esc(e.text)}»${e.who>=0?' — '+esc(nm(e.who)):''}</p>`).join('')}</div>`:''}
+ <button class="big" data-a="anNow">✨ Elegir momentos ahora</button>${LM.on?'<button class="big ghost" data-a="lmOff">⏹️ Apagar la escucha</button>':''}`);
+ act.anNow=async b=>{b.disabled=true;b.textContent='✨ Repasando…';await analyze();heardSheet()};
+ act.lmOff=()=>{LM.on=false;S.lmAuto=false;save();stopMic();analyze();setLm();orbLbl();closeSheet();toast('Escucha apagada')}}
+function lmTick(t){if(typeof MANDO!=='undefined'&&MANDO)return;let el=$('#lmTick');if(!el){el=document.createElement('button');el.id='lmTick';el.setAttribute('aria-label','Lo que he oído');el.onclick=e=>{e.stopPropagation();heardSheet()};document.body.appendChild(el)}
+ const n=((S.heard||{})[S.cur]||[]).length;el.innerHTML=`<b>👂 ${n}</b> <span>«${esc(String(t).slice(-70))}»</span>`;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),7000)}
 function closeSheetKeep(){sheet.classList.remove('open');kind='';dTarget=dLive=null}
 function beginCap(){if(dict&&dict.mark)dict.mark();LM.capStart=Date.now();LM.cap=true;LM.buf='';LM.part='';bodyLive={n:0};buzz();tone(1);if(narA&&narrating){try{narA.volume=.25}catch(e){}}if(amb)fadeTo(amb,ambLevel()*.35,400);heardLive('');$('#orb').classList.add('listen');orbLbl();armCap(12000)}
 function armCap(ms){clearTimeout(LM.capT);ms=ms||(((LM.buf||'')+(LM.part||'')).trim()?3500:8000);if(LM.capStart)ms=Math.max(200,Math.min(ms,LM.capStart+25000-Date.now()));LM.capT=setTimeout(endCap,ms)}
@@ -2118,7 +2139,7 @@ let actx=null;function tone(up){if(S.snd===false)return;try{actx=actx||new (wind
 /* «ponte un poco de jazz» dicho en la conversación → club de jazz (sin tener que llamar al compi) */
 let jazzAt=0;let rondaAt=0;function voiceScene(t){const x=String(t).toLowerCase();if(/\bronda de apuestas?\b/.test(x)&&Date.now()-rondaAt>90000&&!(ar&&!ar.dead)){rondaAt=Date.now();toast('🎰 ¡Ronda de apuestas!');rondaStart();return}if(!/\b(?:pon(?:te|me|nos|er|go|ga)?|mete(?:te|me|nos)?|pinch(?:a|ate|ame)|quiero|apetece)\b[^.?!]{0,25}\bjazz\b/.test(x))return;
  const now=Date.now();if(now-jazzAt<60000||S.amb==='club')return;jazzAt=now;const b=document.querySelector('[data-amb="club"]');if(b){b.click();toast('🎷 Marchando un poco de jazz')}}
-var LV=0;function addHeard(t,w){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}t=fixNames(t);if(w!==0&&w!==1){const ww=whoInText(t,true);if(ww===0||ww===1)w=ww}try{voiceScene(t)}catch(e){}if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push(Object.assign({t:Date.now(),x:String(t).slice(0,400)},(w===0||w===1)?{w}:{}));if(L.length>800)L.splice(0,L.length-800);save()}
+var LV=0;function addHeard(t,w){if(MANDO){rEmit('heard',{p:MP,x:String(t).slice(0,400),lvl:LV});return}t=fixNames(t);if(w!==0&&w!==1){const ww=whoInText(t,true);if(ww===0||ww===1)w=ww}try{voiceScene(t)}catch(e){}if(!S.cur||!nightOf(S.cur))newNight();S.heard=S.heard||{};const L=(S.heard[S.cur]=S.heard[S.cur]||[]);L.push(Object.assign({t:Date.now(),x:String(t).slice(0,400)},(w===0||w===1)?{w}:{}));if(L.length>800)L.splice(0,L.length-800);save();try{lmTick(t)}catch(e){}}
 setInterval(()=>{if(LM.on&&Date.now()-LM.lastAn>8*6e4)analyze()},60000);
 async function analyze(){if(MANDO)return;const H=((S.heard||{})[S.cur]||[]).filter(h=>h.t>LM.lastAn);LM.lastAn=Date.now();if(!ask){if(H.length>3)toast('👂 Oigo, pero sin la clave de Gemini (🔑) no puedo elegir los momentos');return}
  const txt=H.map(h=>'['+hm(h.t)+'] '+((h.w===0||h.w===1)?nm(h.w)+': ':'')+h.x).join('\n');if(txt.length<80)return;
