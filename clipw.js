@@ -5,7 +5,7 @@ importScripts('mp4-muxer.js');
 const W=1280,H=720,KEYUS=2e6,BLKUS=10e6;
 let root=null,dir=null,venc=null,aenc=null,cv=null,cx=null,mode='pantalla',T0=0,wall0=0,on=false;
 let vMeta=null,aMeta=null,acodec='opus',sr=48000,ch=2;
-let colF=null,colC=null,colRd=null,shot=null,lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=null,aBase=-1,aSamples=0;
+let corner='l',colF=null,colC=null,colRd=null,shot=null,lastKey=-1e12,lastEnc=-1e12,lastTs=-1,camF=null,scrF=null,tick=null,aBase=-1,aSamples=0;
 let cur=null,bi=0,blocks=[],pins=[],WINDOW=12*60e3,busy=Promise.resolve();
 const now=()=>performance.now(),tsNow=()=>Math.round((now()-T0)*1000),wallOf=ts=>wall0+ts/1000;
 const post=(t,o)=>postMessage(Object.assign({t},o||{}));
@@ -29,9 +29,10 @@ function draw(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(mode==='camara'){if(camF)cover(camF,0,0,W,H);return}
   if(scrF)fit(scrF,0,0,W,H);
   let y0=0;const lw=4;
-  if(mode==='ambos'&&camF){const ar=(camF.displayWidth||16)/(camF.displayHeight||9),bw=360,bh=Math.round(360/ar),rr=colF?0:18;cx.save();cx.beginPath();cx.roundRect(0,0,bw,bh,[0,0,rr,0]);cx.clip();cover(camF,0,0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(lw/2,lw/2,bw-lw,bh-lw,[0,0,Math.max(0,rr-lw/2),0]);cx.stroke();y0=bh-lw}
-  if(colF){const c=colC||{x:0,y:0,w:1,h:1},fw=colF.displayWidth,fh=colF.displayHeight,sx=c.x*fw,sy=c.y*fh,sw=Math.max(8,c.w*fw),sh=Math.max(8,c.h*fh);let bw=360,bh=Math.round(bw*sh/sw);const mx=H-y0;if(bh>mx){bh=mx;bw=Math.round(bh*sw/sh)}
-   cx.save();cx.beginPath();cx.roundRect(0,y0,bw,bh,[0,0,18,0]);cx.clip();cx.drawImage(colF,sx,sy,sw,sh,0,y0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(lw/2,y0+lw/2,bw-lw,bh-lw,[0,0,18-lw/2,0]);cx.stroke()}}
+  const RT=corner==='r',rad=r=>RT?[0,0,0,r]:[0,0,r,0];
+  if(mode==='ambos'&&camF){const ar=(camF.displayWidth||16)/(camF.displayHeight||9),bw=360,bh=Math.round(360/ar),rr=colF?0:18,x0=RT?W-bw:0;cx.save();cx.beginPath();cx.roundRect(x0,0,bw,bh,rad(rr));cx.clip();cover(camF,x0,0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(x0+lw/2,lw/2,bw-lw,bh-lw,rad(Math.max(0,rr-lw/2)));cx.stroke();y0=bh-lw}
+  if(colF){const c=colC||{x:0,y:0,w:1,h:1},fw=colF.displayWidth,fh=colF.displayHeight,sx=c.x*fw,sy=c.y*fh,sw=Math.max(8,c.w*fw),sh=Math.max(8,c.h*fh);let bw=360,bh=Math.round(bw*sh/sw);const mx=H-y0;if(bh>mx){bh=mx;bw=Math.round(bh*sw/sh)}const x0=RT?W-bw:0;
+   cx.save();cx.beginPath();cx.roundRect(x0,y0,bw,bh,rad(18));cx.clip();cx.drawImage(colF,sx,sy,sw,sh,x0,y0,bw,bh);cx.restore();cx.lineWidth=lw;cx.strokeStyle='#ffffffdd';cx.beginPath();cx.roundRect(x0+lw/2,y0+lw/2,bw-lw,bh-lw,rad(18-lw/2));cx.stroke()}}
 function encodeNow(force){if(!on||!venc||venc.state!=='configured')return;const ts=tsNow();if(!force&&ts-lastTs<30000)return;if(venc.encodeQueueSize>6)return;
   try{draw()}catch(e){}const f=new VideoFrame(cv,{timestamp:ts});const key=ts-lastKey>=KEYUS;if(key)lastKey=ts;try{venc.encode(f,{keyFrame:key})}catch(e){post('err',{m:'venc '+e.message})}f.close();lastTs=ts;lastEnc=ts}
 async function pump(stream,kind){const rd=stream.getReader();for(;;){let r;try{r=await rd.read()}catch(e){break}if(r.done)break;const f=r.value;
@@ -92,6 +93,7 @@ onmessage=e=>{const d=e.data||{};
   else if(d.t==='stop')stop().catch(err=>post('err',{m:'stop '+err.message}));
   else if(d.t==='col'){colC=d.crop||null;if(d.col)pumpCol(d.col)}
   else if(d.t==='colcrop')colC=d.crop||null;
+  else if(d.t==='corner')corner=d.c==='r'?'r':'l';
   else if(d.t==='colstop'){const r=colRd;colRd=null;if(r)try{r.cancel()}catch(e){}if(colF){try{colF.close()}catch(e){}colF=null}}
   else if(d.t==='pins'){pins=Array.isArray(d.pins)?d.pins:[];stats()}
   else if(d.t==='export')busy=busy.then(()=>exportClip(d)).catch(err=>post('exported',{name:d.name,ok:false,why:err.message}));
