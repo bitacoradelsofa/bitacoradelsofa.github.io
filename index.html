@@ -111,8 +111,8 @@ textarea{min-height:100px}
 .mis .acts button{background:#ffffff14;padding:6px 14px}
 .mis .acts button.go{background:var(--fire);color:#1a0d05;font-weight:600}
 .mis.done{opacity:.6}
-#lmTick{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:6;max-width:min(680px,92vw);background:#000b;border:1px solid #ffffff2a;color:#f3e4cf;border-radius:999px;padding:6px 14px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .4s}
-#lmTick.on{opacity:1;pointer-events:auto}#lmTick b{color:#ff8a3d;margin-right:6px}
+#lmTick{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;width:14px;height:14px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff5;background:#e5322d;box-shadow:0 0 6px #e5322daa;opacity:0;pointer-events:none;transition:opacity .4s}
+#lmTick.on{opacity:.9;pointer-events:auto}#lmTick.hit{animation:lmhit .8s}@keyframes lmhit{0%{transform:translateX(-50%) scale(1)}35%{transform:translateX(-50%) scale(1.7);box-shadow:0 0 14px #ff5a52}100%{transform:translateX(-50%) scale(1)}}
 ol.steps{padding-left:22px;font-size:18px;line-height:1.5}ol.steps li{margin:6px 0}
 #bwho{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}#bwho p{width:100%;text-align:center;margin:0;opacity:.8}#bwho button{min-width:130px;min-height:56px;font-size:19px;font-weight:800;border-radius:16px;border:2px solid #ff8a3d;background:#ff8a3d22;color:#fff}#bwho button.on{background:#ff8a3d;color:#1a0f08}
 .sens button.on{background:#ff8a3d;color:#1a0f08;border-color:#ff8a3d;font-weight:800}
@@ -2080,12 +2080,12 @@ $('#lm').addEventListener('click',()=>{wake();
  openSheet('lm',`<h2>🎧 Escucha continua</h2><p class="sub">La web oye lo que habláis, lo apunta y guarda lo mejor. No graba el audio: solo el texto.</p>
  <ol class="steps">
  <li><b>Dadle al botón de abajo</b> «🔴 Empezar a escuchar». La primera vez Chrome pide el micro: <b>Permitir</b>.</li>
- <li><b>Hablad normal</b>, sin tocar nada. Arriba irá saliendo <b>👂 lo último que ha oído</b>. Si sale, funciona.</li>
+ <li><b>Hablad normal</b>, sin tocar nada. Arriba en el centro sale un <b>puntito rojo 🔴</b>: está escuchando, y late cada vez que entiende una frase. Tocándolo veis lo que ha oído.</li>
  <li><b>Para pedirle algo</b>: «<b>Oye, jefe</b>…», suena un tilín y lo decís. Para que conteste ya: «ya está».</li>
  <li><b>Si decís lo que notáis</b> («calor en el cuello»), sale el cuerpo. Decid el nombre («yo, Isra…») o tocad de quién es.</li>
  <li><b>Cada 8 minutos</b> elige los momentos icónicos y os avisa.</li>
  <li><b>Si arriba pone «🎧 Reanudar escucha»</b>, Chrome lo ha cortado: tocad la pantalla y sigue.</li>
- <li><b>Para ver qué ha oído o apagarlo</b>: tocad «🔴 Escuchando» arriba.</li></ol>
+ <li><b>Para ver qué ha oído o apagarlo</b>: tocad el puntito rojo o «🔴 Escuchando».</li></ol>
  <p class="fine">El texto se guarda solo en este ordenador. Para elegir los momentos, cada 8 minutos se manda un trozo a la IA. Que tu colega lo sepa y le parezca bien 🤝.</p>
  <button class="big" data-a="lmGo">🔴 Empezar a escuchar</button>`);
  act.lmGo=()=>{LM.on=true;LM.lastAn=Date.now();startMic();closeSheetKeep();setLm();S.lmAuto=true;save();orbLbl();toast('Escuchando. Decid «Oye, jefe» para hablarle 🔥')}});
@@ -2098,8 +2098,10 @@ function heardSheet(){const L=((S.heard||{})[S.cur]||[]),M=S.entries.filter(e=>e
  <button class="big" data-a="anNow">✨ Elegir momentos ahora</button>${LM.on?'<button class="big ghost" data-a="lmOff">⏹️ Apagar la escucha</button>':''}`);
  act.anNow=async b=>{b.disabled=true;b.textContent='✨ Repasando…';await analyze();heardSheet()};
  act.lmOff=()=>{LM.on=false;S.lmAuto=false;save();stopMic();analyze();setLm();orbLbl();closeSheet();toast('Escucha apagada')}}
-function lmTick(t){if(typeof MANDO!=='undefined'&&MANDO)return;let el=$('#lmTick');if(!el){el=document.createElement('button');el.id='lmTick';el.setAttribute('aria-label','Lo que he oído');el.onclick=e=>{e.stopPropagation();heardSheet()};document.body.appendChild(el)}
- const n=((S.heard||{})[S.cur]||[]).length;el.innerHTML=`<b>👂 ${n}</b> <span>«${esc(String(t).slice(-70))}»</span>`;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),7000)}
+function lmTick(t){if(typeof MANDO!=='undefined'&&MANDO)return;const el=lmDot();el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+/* puntito rojo pequeño: está escuchando (late cuando entiende una frase). Al tocarlo, lo que ha oído */
+setTimeout(()=>{const _s=setLm;setLm=function(){_s.apply(this,arguments);try{if(!(typeof MANDO!=='undefined'&&MANDO))lmDot()}catch(e){}}},0);
+function lmDot(){let el=$('#lmTick');if(!el){el=document.createElement('button');el.id='lmTick';el.setAttribute('aria-label','Escuchando: ver lo que he oído');el.onclick=e=>{e.stopPropagation();heardSheet()};document.body.appendChild(el)}el.classList.toggle('on',!!(LM.on&&listening));return el}
 function closeSheetKeep(){sheet.classList.remove('open');kind='';dTarget=dLive=null}
 function beginCap(){if(dict&&dict.mark)dict.mark();LM.capStart=Date.now();LM.cap=true;LM.buf='';LM.part='';bodyLive={n:0};buzz();tone(1);if(narA&&narrating){try{narA.volume=.25}catch(e){}}if(amb)fadeTo(amb,ambLevel()*.35,400);heardLive('');$('#orb').classList.add('listen');orbLbl();armCap(12000)}
 function armCap(ms){clearTimeout(LM.capT);ms=ms||(((LM.buf||'')+(LM.part||'')).trim()?3500:8000);if(LM.capStart)ms=Math.max(200,Math.min(ms,LM.capStart+25000-Date.now()));LM.capT=setTimeout(endCap,ms)}
