@@ -2102,6 +2102,8 @@ function lmTick(t){if(typeof MANDO!=='undefined'&&MANDO)return;const el=lmDot();
 /* puntito rojo pequeño: está escuchando (late cuando entiende una frase). Al tocarlo, lo que ha oído */
 setTimeout(()=>{const _s=setLm;setLm=function(){_s.apply(this,arguments);try{if(!(typeof MANDO!=='undefined'&&MANDO))lmDot()}catch(e){}}},0);
 function lmDot(){let el=$('#lmTick');if(!el){el=document.createElement('button');el.id='lmTick';el.setAttribute('aria-label','Escuchando: ver lo que he oído');el.onclick=e=>{e.stopPropagation();heardSheet()};document.body.appendChild(el)}el.classList.toggle('on',!!(LM.on&&listening));return el}
+/* al empezar a grabar clips, que también escuche (para el cuerpo, las frases y los momentos) */
+window.bsLmEnsure=()=>{if(typeof MANDO!=='undefined'&&MANDO)return;if(!dict||(LM.on&&listening))return;if(LM.on){try{startMic()}catch(e){}return}LM.on=true;LM.lastAn=Date.now();S.lmAuto=true;save();try{startMic()}catch(e){}setLm();orbLbl();toast('🎧 Y escucho a la vez: lo que notéis en el cuerpo y las frases también cuentan')};
 function closeSheetKeep(){sheet.classList.remove('open');kind='';dTarget=dLive=null}
 function beginCap(){if(dict&&dict.mark)dict.mark();LM.capStart=Date.now();LM.cap=true;LM.buf='';LM.part='';bodyLive={n:0};buzz();tone(1);if(narA&&narrating){try{narA.volume=.25}catch(e){}}if(amb)fadeTo(amb,ambLevel()*.35,400);heardLive('');$('#orb').classList.add('listen');orbLbl();armCap(12000)}
 function armCap(ms){clearTimeout(LM.capT);ms=ms||(((LM.buf||'')+(LM.part||'')).trim()?3500:8000);if(LM.capStart)ms=Math.max(200,Math.min(ms,LM.capStart+25000-Date.now()));LM.capT=setTimeout(endCap,ms)}
@@ -2796,6 +2798,7 @@ async function recStart(mode){if(REC.on||REC.starting)return;if(!recOK()){toast(
   edLiveStart(dstM.stream);
   if(scr&&!scr.getAudioTracks().length)setTimeout(()=>toast('⚠️ No has marcado «Compartir audio»: grabo vuestras voces, pero no el sonido del juego. Para tenerlo, para y vuelve a empezar marcándolo'),2500);
   mic.getAudioTracks()[0].addEventListener('ended',()=>{if(REC.on)toast('🎙️ El micro se ha desconectado: sigo grabando la imagen y el sonido de la pantalla')});
+  try{window.bsLmEnsure&&window.bsLmEnsure()}catch(e){}
   if(cam)cam.getVideoTracks()[0].addEventListener('ended',()=>{});
   if(scr)scr.getVideoTracks()[0].addEventListener('ended',()=>{if(REC.on){toast('🎬 Has dejado de compartir la pantalla: creo los clips');recStop()}});
   try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}
