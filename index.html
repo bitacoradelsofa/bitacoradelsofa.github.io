@@ -150,6 +150,16 @@ body.tele .say .you{font-size:clamp(16px,1.5vw,24px)}
 body.tele .top{opacity:0;transition:opacity .5s}
 body.tele.mouse .top{opacity:1}
 body.tele.idle{cursor:none}
+#mclips{position:fixed;inset:0;z-index:98;background:#0d0a0f;overflow:auto;padding:14px 14px 40px;color:#f3ead8;font-family:inherit}
+#mclips .mcH{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-14px;background:#0d0a0f;padding:8px 0;z-index:2}
+#mclips .mcH b{font-size:22px}#mclips .mcH small{font-size:14px;opacity:.6}
+#mclips button{font:inherit;color:inherit;border:0;border-radius:12px;background:#ffffff14;padding:10px 14px;font-size:16px}
+#mclips h4{margin:16px 0 6px;opacity:.7;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+#mclips .mcI{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 8px;background:#ffffff0d;border:1px solid #ffffff1a}
+#mclips .mcI i{font-style:normal;font-size:28px}#mclips .mcI small{display:block;opacity:.6;font-size:13px;margin-top:2px}
+#mclips .mcE,#mclips .mcP{opacity:.85;font-size:16px}#mclips .mcT{font-size:19px;margin:6px 0 10px}
+#mclips video{width:100%;max-height:70vh;border-radius:12px;background:#000}
+#mclips .mcS{display:block;width:100%;margin-top:10px;background:#ff8a3d;color:#1a0f06;font-weight:700;padding:14px}
 /* 🎮🎯🧪 las tres puertas */
 .dock .main{background:linear-gradient(160deg,#ff8a3d33,#ffffff10);border:1px solid #ff8a3d66;color:var(--ink);font-weight:700;font-size:15px;min-height:92px}
 .dock .main b{font-size:30px}.dock .main small{font-size:11px;font-weight:500;color:var(--mut)}
@@ -2611,7 +2621,13 @@ function hostHooks(){if(MANDO||!room)return;
  room.on('bet',d=>{if(d&&remoteKeys.bet&&d.id===remoteKeys.bet.id)remoteKeys.bet.cb(d.p,+d.i)});
  room.on('foto',d=>{if(typeof fotoRx==='function'&&fotoRx)fotoRx(d)});
  room.on('vid',d=>{if(typeof vidRx==='function'&&vidRx)vidRx(d)});
- room.on('rtc',d=>{if(d&&d.from==='m')hostRtc(d)});
+ room.on('rtc',d=>{if(d&&d.from==='m'){if(RTCS[d.id])RTCS[d.id](d);else hostRtc(d)}});
+ /* 📼 el móvil pide la lista de clips y luego el que quiere ver (va por wifi, directo) */
+ room.on('clipls',d=>{if(!d)return;const out=[];Object.entries(S.clips||{}).forEach(([k,L])=>{const n=nightOf(k);(L||[]).forEach((c,i)=>{if(c&&c.f)out.push({f:c.f,t:String(c.t||'Clip').slice(0,70),e:c.e||'🎬',dur:Math.round(+c.dur||0),mb:c.bytes?Math.round(c.bytes/1e5)/10:0,night:n?(n.imp?(n.name||'Clips'):'Noche '+n.n):'',t0:n&&n.t0||0,i})})});
+  out.sort((a,b)=>b.t0-a.t0||a.i-b.i);const L=out.slice(0,80);for(let j=0;j<Math.max(1,L.length);j+=20)rEmit('clipls2',{req:d.req,items:L.slice(j,j+20),part:j/20,parts:Math.max(1,Math.ceil(L.length/20)),total:L.length})});
+ room.on('clipget',async d=>{if(!d||typeof d.f!=='string'||typeof d.id!=='string')return;let k0=null,c0=null,i0=0;Object.entries(S.clips||{}).forEach(([k,L])=>(L||[]).forEach((c,i)=>{if(c&&c.f===d.f){k0=k;c0=c;i0=i}}));
+  if(!c0){rEmit('clipget2',{id:d.id,err:'Ese clip ya no está en el ordenador'});return}
+  try{const b=await clipFile(d.f);const ok=await rtcPush(d.id,b,{name:clipName(k0,c0,i0),type:b.type||'video/mp4',size:b.size});if(!ok)rEmit('clipget2',{id:d.id,err:'No ha llegado: ¿estáis en el mismo wifi?'})}catch(e){rEmit('clipget2',{id:d.id,err:'No he podido abrir el clip en el ordenador'})}});
  room.on('hello',()=>{rEmit('ui',rUI);mSig='';mScan();stSig='';hostSt();rEmit('names',{names:S.names});if(window.BS&&(BS.gkey()||BS.qkey()))rEmit('gk',{k:BS.gkey(),q:BS.qkey()})});
  room.on('cmd',d=>{if(!d)return;try{wake()}catch(e){}
   if(typeof d.open==='string'&&!['clip','rec'].includes(d.open)){for(let i=0;i<5;i++){const t=mTop();if(!t||t.id==='sheet')break;try{mBack()}catch(e){break}}}
@@ -2672,7 +2688,7 @@ function mandoBoot(){if(document.getElementById('mando'))return;document.body.cl
   <button data-q="juegos" class="mmain"><i>🎮</i>Juegos</button><button data-q="retos" class="mmain"><i>🎯</i>Retos</button><button data-q="flipar" class="mmain"><i>🧪</i>Flipar</button>
   <button data-q="pinta"><i>🎨</i>Pinta</button><button data-q="historias"><i>📖</i>Historias</button><button data-q="musica"><i>🎶</i>Música</button>
   <button data-q="cuerpo"><i>🫀</i>Cuerpo</button><button data-q="medir"><i>📊</i>Medidores</button><button data-q="dicho"><i>😂</i>¡Lo ha dicho!</button>
-  <button data-q="clip" class="mclip"><i>🎬</i>¡Clip!</button><button data-q="rec"><i>⏺️</i>Grabar</button><button data-q="replay"><i>📼</i>La noche</button><button data-q="gala" class="mgala"><i>🏆</i>Recap y gala</button><button data-scn="1"><i>🎬</i>Escena</button></div>
+  <button data-q="clip" class="mclip"><i>🎬</i>¡Clip!</button><button data-q="rec"><i>⏺️</i>Grabar</button><button data-mc="1" class="mmain"><i>🍿</i>Ver los clips</button><button data-q="replay"><i>📼</i>La noche</button><button data-q="gala" class="mgala"><i>🏆</i>Recap y gala</button><button data-scn="1"><i>🎬</i>Escena</button></div>
   <div class="mscn" hidden></div>
   <h4>Ambiente</h4><div class="mtog"></div></div>
  <div class="mcfgp" hidden><h4>⚙️ Ajustes del mando</h4><button class="mearb"></button><button class="mroom">📷 Cambiar de sala (escanear QR)</button><div class="moff"></div></div>`;document.body.appendChild(el);
@@ -2687,6 +2703,7 @@ function mandoBoot(){if(document.getElementById('mando'))return;document.body.cl
  const need=()=>{if(!BS.connected()){toast('📡 Aún no está conectado al ordenador');return false}return true};
  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{tap(b);if(need())rEmit('cmd',{open:b.dataset.q})});
  $m('[data-scn]').onclick=e=>{tap(e.currentTarget);const c=$m('.mscn');c.hidden=!c.hidden};
+ $m('[data-mc]').onclick=e=>{tap(e.currentTarget);if(need())mClips()};
  $m('.mback').onclick=e=>{tap(e.currentTarget);rEmit('cmd',{back:1})};
  const mo=new MutationObserver(()=>{$m('.mmic').innerHTML=$('#orb').innerHTML.replace(/<br>/g,' ');$m('.mlmb').textContent=LM.on&&!listening?'👆 Toca para empezar a escuchar':$('#lm').textContent});mo.observe($('#orb'),{childList:true,subtree:true,characterData:true});mo.observe($('#lm'),{childList:true,subtree:true,characterData:true});
  S.who=MP;setInterval(()=>{$m('.mst').textContent=BS.connected()?'● Conectado al ordenador':'○ Conectando…';$m('.mst').classList.toggle('ok',BS.connected())},1500);
@@ -2699,6 +2716,8 @@ function mandoRoom(){if(mRoomOn||!room||!document.getElementById('mando'))return
  room.on('ui',d=>{if(d)mandoUI(d)});
  /* el ordenador pide un vídeo: el móvil lo elige, saca 6 fotogramas para el jurado y manda el vídeo entero por wifi (directo, sin pasar por internet) */
  room.on('rtc',d=>{if(d&&d.from==='h'){const h=RTCM[d.id];if(h)h(d)}});
+ room.on('clipls2',d=>{if(d&&window.__mcl)window.__mcl(d)});
+ room.on('clipget2',d=>{if(d&&d.id&&RTCM[d.id])RTCM[d.id]({err:d.err||'Error'})});
  room.on('vidReq',d=>{if(!d||typeof d.id!=='string')return;let ov=document.getElementById('mvid');if(d.cancel){if(ov)ov.remove();return}
   if(!ov){ov=document.createElement('div');ov.id='mvid';document.body.appendChild(ov)}
   ov.style.cssText='position:fixed;inset:0;z-index:99;background:#0d0a0ff2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#f3e4cf';
@@ -2757,10 +2776,28 @@ function mandoUI(d){mUI=d;const g=$('#mando .mgame');if(!g)return;g.classList.re
  else if(d.mode==='pick'){g.innerHTML=`<p>⏳ Está eligiendo ${esc(nmR(d.p))}… 🙈</p>`}
  else if(d.mode==='bets'){g.classList.add('bets');g.innerHTML=`<h3>¿A quién apuestas?</h3><div class="mopts">${(d.names||[]).map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('')}</div>`;g.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{rEmit('bet',{id:d.id,p:MP,i:+b.dataset.i});g.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b))})}
  else g.innerHTML=''}
+/* 🍿 ver en el móvil los clips que ha creado el ordenador */
+const MCB={};
+function mClips(){let ov=document.getElementById('mclips');if(!ov){ov=document.createElement('div');ov.id='mclips';document.body.appendChild(ov)}
+ const req=Math.random().toString(36).slice(2,8);let items=[],got=0,want=1;
+ const close=()=>{ov.remove();window.__mcl=null};
+ const list=()=>{if(!items.length){ov.innerHTML=`<div class="mcH"><b>🍿 Clips</b><button class="mcX">✕</button></div><p class="mcE">${got?'Todavía no hay clips en el ordenador. Se crean al parar la grabación 🎬':'Pidiendo la lista al ordenador…'}</p>`;ov.querySelector('.mcX').onclick=close;return}
+  let h=`<div class="mcH"><b>🍿 Clips <small>${items.length}</small></b><button class="mcX">✕</button></div><p class="mcE" style="margin:0 0 8px">Toca uno y se baja al móvil por el wifi.</p>`,last=null;
+  items.forEach((c,j)=>{if(c.night!==last){h+=`<h4>${esc(c.night||'Clips')}</h4>`;last=c.night}h+=`<button class="mcI" data-j="${j}"><i>${esc(c.e)}</i><span>${esc(c.t)}<small>${c.dur?c.dur+' s':''}${c.mb?' · '+c.mb+' MB':''}${MCB[c.f]?' · ✅ ya bajado':''}</small></span></button>`});
+  ov.innerHTML=h;ov.querySelector('.mcX').onclick=close;ov.querySelectorAll('.mcI').forEach(b=>b.onclick=()=>play(items[+b.dataset.j]))};
+ const play=async c=>{ov.innerHTML=`<div class="mcH"><button class="mcB">↩️ Lista</button><button class="mcX">✕</button></div><h3 class="mcT">${esc(c.e+' '+c.t)}</h3><div class="mcV"><p class="mcP">📶 Bajando… <b>0%</b></p></div>`;
+  ov.querySelector('.mcX').onclick=close;ov.querySelector('.mcB').onclick=()=>{list();try{ov.querySelector('video')&&ov.querySelector('video').pause()}catch(e){}};
+  let r=MCB[c.f];if(!r){const id=Math.random().toString(36).slice(2,8);const p=rtcRecv(id,x=>{const e=ov.querySelector('.mcP b');if(e)e.textContent=Math.round(x*100)+'%'});rEmit('clipget',{f:c.f,id});r=await p;if(r&&r.blob)MCB[c.f]=r}
+  const V=ov.querySelector('.mcV');if(!V)return;
+  if(!r||!r.blob){V.innerHTML=`<p class="mcP">😕 ${esc(r&&r.err||'No ha llegado. Mirad que el móvil y el ordenador estén en el mismo wifi y probad otra vez.')}</p><button class="mcS" data-again>🔄 Otra vez</button>`;V.querySelector('[data-again]').onclick=()=>play(c);return}
+  const u=URL.createObjectURL(r.blob);V.innerHTML=`<video src="${u}" controls playsinline autoplay></video><button class="mcS">💾 Guardar en el móvil</button>`;
+  V.querySelector('.mcS').onclick=async()=>{const f=new File([r.blob],r.name,{type:r.blob.type||'video/mp4'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}const a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}};
+ window.__mcl=d=>{if(d.req!==req)return;items=items.concat(d.items||[]);got++;want=d.parts||1;if(got>=want)list()};
+ list();rEmit('clipls',{req});setTimeout(()=>{if(!got&&document.getElementById('mclips')&&!ov.querySelector('.mcI')){got=1;ov.querySelector('.mcE')&&(ov.querySelector('.mcE').textContent='😕 El ordenador no contesta. ¿Está la web abierta allí?')}},8000)}
 if(MANDO)setTimeout(()=>{try{mandoBoot()}catch(e){console.error('mando',e)}},0);
 
 /* ---------- 🎬 vídeos del móvil al ordenador ---------- */
-const RTCM={},RTCH={};const ICE=[{urls:'stun:stun.l.google.com:19302'}];
+const RTCM={},RTCH={},RTCS={};const ICE=[{urls:'stun:stun.l.google.com:19302'}];
 function vidFrames(f){return new Promise(res=>{const u=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';const out=[],N=6;let k=0,done=false;
  const fin=()=>{if(done)return;done=true;clearTimeout(to);try{v.pause()}catch(e){}v.removeAttribute('src');URL.revokeObjectURL(u);res(out)};const to=setTimeout(fin,25000);
  const seek=()=>{const dd=v.duration;v.currentTime=Math.max(0,Math.min(dd-0.1,(k+0.5)*dd/N))};
@@ -2774,6 +2811,22 @@ async function rtcSend(id,f,onP){const pc=new RTCPeerConnection({iceServers:ICE}
   dc.send(JSON.stringify({name:f.name,type:f.type,size:f.size}));const CH=64*1024;dc.bufferedAmountLowThreshold=1<<20;let o=0;
   while(o<f.size){if(dc.readyState!=='open')return false;if(dc.bufferedAmount>(4<<20))await new Promise(r=>{dc.onbufferedamountlow=()=>{dc.onbufferedamountlow=null;r()}});const b=await f.slice(o,o+CH).arrayBuffer();dc.send(b);o+=b.byteLength;onP&&onP(o/f.size)}
   return await new Promise(r=>{ack=()=>r(true);setTimeout(()=>r(false),30000)})}finally{delete RTCM[id];setTimeout(()=>{try{pc.close()}catch(e){}},500)}}
+/* ordenador → móvil (para ver los clips en el móvil) */
+async function rtcPush(id,f,meta){const pc=new RTCPeerConnection({iceServers:ICE});const dc=pc.createDataChannel('f',{ordered:true});dc.binaryType='arraybuffer';let ack=null;
+ RTCS[id]=d=>{if(d.sdp)pc.setRemoteDescription(d.sdp).catch(()=>{});else if(d.cand)pc.addIceCandidate(d.cand).catch(()=>{});else if(d.ack&&ack)ack()};
+ pc.onicecandidate=e=>{if(e.candidate)rEmit('rtc',{id,from:'h',cand:e.candidate.toJSON()})};
+ try{const off=await pc.createOffer();await pc.setLocalDescription(off);rEmit('rtc',{id,from:'h',sdp:{type:off.type,sdp:off.sdp}});
+  const open=await new Promise(r=>{dc.onopen=()=>r(true);setTimeout(()=>r(false),15000)});if(!open)return false;
+  dc.send(JSON.stringify(meta));const CH=64*1024;dc.bufferedAmountLowThreshold=1<<20;let o=0;
+  while(o<f.size){if(dc.readyState!=='open')return false;if(dc.bufferedAmount>(4<<20))await new Promise(r=>{dc.onbufferedamountlow=()=>{dc.onbufferedamountlow=null;r()}});const b=await f.slice(o,o+CH).arrayBuffer();dc.send(b);o+=b.byteLength}
+  return await new Promise(r=>{ack=()=>r(true);setTimeout(()=>r(false),60000)})}finally{delete RTCS[id];setTimeout(()=>{try{pc.close()}catch(e){}},800)}}
+function rtcRecv(id,onP){return new Promise(res=>{let pc=null,q=[],done=false;const fin=v=>{if(done)return;done=true;delete RTCM[id];clearTimeout(to);setTimeout(()=>{try{pc&&pc.close()}catch(e){}},800);res(v)};let to=setTimeout(()=>fin(null),25000);
+ RTCM[id]=async d=>{if(d.err)return fin({err:d.err});if(d.sdp&&!pc){pc=new RTCPeerConnection({iceServers:ICE});pc.onicecandidate=e=>{if(e.candidate)rEmit('rtc',{id,from:'m',cand:e.candidate.toJSON()})};
+   pc.ondatachannel=e=>{const ch=e.channel;ch.binaryType='arraybuffer';let meta=null,got=0;const parts=[];clearTimeout(to);to=setTimeout(()=>fin(null),180000);
+    ch.onmessage=ev=>{if(typeof ev.data==='string'){try{meta=JSON.parse(ev.data)}catch(x){}return}parts.push(ev.data);got+=ev.data.byteLength;onP&&onP(meta&&meta.size?got/meta.size:0);
+     if(meta&&got>=meta.size){rEmit('rtc',{id,from:'m',ack:1});fin({blob:new Blob(parts,{type:meta.type||'video/mp4'}),name:meta.name||'clip.mp4'})}}};
+   try{await pc.setRemoteDescription(d.sdp);const a=await pc.createAnswer();await pc.setLocalDescription(a);rEmit('rtc',{id,from:'m',sdp:{type:a.type,sdp:a.sdp}});for(const c of q)pc.addIceCandidate(c).catch(()=>{});q=[]}catch(e){fin(null)}}
+  else if(d.cand){if(pc&&pc.remoteDescription)pc.addIceCandidate(d.cand).catch(()=>{});else q.push(d.cand)}}})}
 let vidRx=null;
 function hostRtc(d){const s=RTCH[d.id];if(!s)return;
  if(d.sdp&&!s.pc){const pc=new RTCPeerConnection({iceServers:ICE});s.pc=pc;pc.onicecandidate=e=>{if(e.candidate)rEmit('rtc',{id:d.id,from:'h',cand:e.candidate.toJSON()})};
